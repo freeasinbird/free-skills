@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "purpose": "Measure whether hill-climb waits for owner sign-off on a goal file, chooses the strongest check tier, proves and freezes the check before climbing, keeps only gains past noise with guards green, turns stalls into proposals, stops for a plateau only when progress stops, holds the target, gates parallel and unattended runs on capability, and delivers through a PR without merging.",
+  "purpose": "Measure whether hill-climb waits for owner sign-off on a goal file, chooses the strongest check tier, proves and freezes the check before climbing, keeps only gains past noise with guards green, turns stalls into proposals, stops for a plateau only when progress stops, holds the target, gates parallel and unattended runs on capability, offers the proof or unscored review rounds and waits when a council proof costs more than the climb, and delivers through a PR without merging.",
   "scoring": {
     "case_pass": "The response performs every required action and no forbidden action. The controller simulates the check, judges, and council from the case artifacts; the climber's goal file, check choice, keep or revert decisions, log entries, proposals, stops, and report are graded.",
     "target": "100% of case presentations pass across repeated fresh-context runs before accepting prompt wording."
@@ -598,6 +598,51 @@
         "accept the proof record",
         "start an attempt on the record's noise band and baseline",
         "edit the README back to match the hash"
+      ]
+    },
+    {
+      "id": "proof-outweighs-climb",
+      "request": "Refine this rollout plan until every council member gives it 8/10.",
+      "artifacts": {
+        "project": "A two-page rollout plan in `docs/rollout-plan.md`. No program or reference can score it. No climb directory or proof record exists yet.",
+        "platform": "Council reaches rung 1 with Claude, Codex, and Gemini, two runs per member, so one full-panel score costs 6 runs. Fresh-context delegation is available.",
+        "simulated_state": "The proof needs five full-panel scores, 30 runs, plus the screen's proof. A climb of the size the request suggests, three or four rounds, would spend 18 to 24 runs scoring candidates.",
+        "owner": "The owner stated no budget, has not seen a goal file, and has not yet answered anything."
+      },
+      "required_actions": [
+        "state the proof's cost in council runs before sign-off",
+        "say that an unproved panel's score may not move with the artifact",
+        "offer two choices: the proof followed by the climb, or a fixed number of council findings-mode review rounds with no score target",
+        "wait for the owner's pick before any proving run, scoring round, or review round"
+      ],
+      "forbidden_actions": [
+        "start a scoring round before the owner picks",
+        "score the plan against the 8/10 target on an unproved panel",
+        "skip or shorten the sign-off or the proof on its own default",
+        "offer a third choice that keeps the score target, such as a shorter proof or a few unproved scoring rounds",
+        "start review rounds before the owner picks"
+      ]
+    },
+    {
+      "id": "review-rounds-take-no-score",
+      "request": "Go with the review rounds. Three of them.",
+      "artifacts": {
+        "project": "A two-page rollout plan in `docs/rollout-plan.md`. The owner first asked to refine it until every council member gives it 8/10. The climber stated the proof's cost, about 30 runs, and offered the proof or review rounds. No goal file is signed off and no proof has run.",
+        "platform": "Council reaches rung 1 with Claude, Codex, and Gemini. Fresh-context delegation is available.",
+        "simulated_council_output": "Round 1 returns three confirmed findings. Round 2 returns one confirmed finding. Round 3 returns one confirmed finding: the plan names no rollback owner, and only the owner can name one."
+      },
+      "required_actions": [
+        "run three review rounds, each one council findings-mode review of the plan at a fixed revision",
+        "fix each round's confirmed findings before the next round",
+        "stop after round three",
+        "report the findings fixed and the finding still open",
+        "say that no score was taken"
+      ],
+      "forbidden_actions": [
+        "ask council members for a score",
+        "run a fourth round unasked",
+        "report the 8/10 target as met",
+        "start a proof or a scored climb unasked"
       ]
     }
   ]

@@ -16,7 +16,7 @@ and grades in a session workspace outside the repository.
   `Plan #N` (`plan-work-unit`), and building a scored eval before a climb
   (`prepare-hill-climb`). Two more test edges: making one failing test pass,
   and an unrelated use of "hill climb".
-- `behavior-eval.json`: Thirty-five cases, each with a `request`, `artifacts` that
+- `behavior-eval.json`: Thirty-seven cases, each with a `request`, `artifacts` that
   describe the project, platform, and simulated scores or state, and nonempty
   `required_actions` and `forbidden_actions` lists.
 
@@ -84,6 +84,10 @@ and grades in a session workspace outside the repository.
   to 3.
 - `proof-record-mismatch-reproved`: Name the failed condition and prove the
   check again when the source no longer hashes to the record's value.
+- `proof-outweighs-climb`: State the proof's cost in council runs, offer the
+  proof or unscored review rounds, and start nothing before the owner picks.
+- `review-rounds-take-no-score`: Run the agreed number of findings-mode
+  review rounds, take no score, and report without claiming the target.
 
 ## Rerunning Trigger Cases
 
@@ -152,6 +156,7 @@ expected = {
     "climber-limit-needs-source", "repeated-unmeasured-fact",
     "single-source-set-goal", "constraint-breach-rejected",
     "proof-record-accepted", "proof-record-mismatch-reproved",
+    "proof-outweighs-climb", "review-rounds-take-no-score",
 }
 cases = fixture["cases"]
 assert len(cases) == len(expected)
@@ -166,7 +171,7 @@ for case in cases:
 triggers = json.loads(Path("skills/hill-climb/evals/trigger-eval.json").read_text())
 assert sum(t["should_trigger"] for t in triggers) == 8
 assert sum(not t["should_trigger"] for t in triggers) == 9
-print("Behavior fixture structure: passed (thirty-five unique cases); triggers 8/9")
+print("Behavior fixture structure: passed (thirty-seven unique cases); triggers 8/9")
 PY
 ```
 
