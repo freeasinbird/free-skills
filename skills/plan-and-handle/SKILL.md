@@ -19,7 +19,7 @@ description: >-
 
 # Plan and Handle
 
-Run a batch of issues from plan to review-ready PR: one planner per issue, one
+Run one or more issues from plan to review-ready PR: one planner per issue, one
 implementer per startable plan in an isolated checkout (up to N running at
 once), and one status table at the end.
 
@@ -172,7 +172,9 @@ Read four things from the request's plain words:
 - **Window.** Max batch implementations running at once, from plain words
   ("five at a time", "3 in parallel", "window of 4", "one at a time"). Default
   to 3 and mark it as the default. If the words give two sizes, or a size that
-  isn't a positive whole number, ask before launching anything.
+  isn't a positive whole number, ask before launching anything. When one
+  issue remains to run, the window is 1: apply no default and leave the
+  Window line out of the opening message.
 - **Model and effort.** Optional, separately for planners and implementers
   (default: inherit the session's). Say in the opening message if the platform
   can't set one.
