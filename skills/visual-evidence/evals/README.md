@@ -29,14 +29,16 @@ artifacts belong in a session workspace outside the repo.
   5. `existing-images-upload-only`: three screenshots already exist; expects
      no new capture, every image opened, the one that shows an internal
      hostname reported and left out, and the clean pair composed.
-- `trigger-evals.json`: 24 user-approved queries (14 should-trigger,
-  10 should-not-trigger) for the description-optimization loop
+- `trigger-evals.json`: 26 user-approved queries (15 should-trigger,
+  11 should-not-trigger) for the description-optimization loop
   (skill-creator's `scripts.run_loop`). Four positives are upload-only:
   screenshots from the user, from QA, and from the project's snapshot
-  tests, and a screen recording from the user. The negatives are
+  tests, and a screen recording from the user. One positive is a native
+  change: a reordered menu in a macOS menu bar app. The negatives are
   deliberate near-misses: an explicit gh-imgup upload, a photo and a
   diagram for an issue, backend or perf fixes, docs changes, desktop
-  screenshots, UI test authoring.
+  screenshots, UI test authoring, and a native app fix with nothing
+  visible.
 - `scored/`: one directory per scored case, the shared fixture library,
   and the held-out list. See Scored Eval.
 
@@ -364,6 +366,7 @@ have climb cases:
 | 3. Capture the _after_ Under Identical …     | 12          | 15       |
 | 4. Framing & Cropping                        | none        | none     |
 | Reference Capture Script                     | 12          | 15       |
+| Native App UI                                | none        | none     |
 | 5. Determinism & Hygiene                     | none        | none     |
 | 6. Check the Shots Before Handing Off        | 11          | 14       |
 | Compose and Attach, as a whole               | 6 to 10, 13 | 14, 16   |
@@ -375,10 +378,13 @@ have climb cases:
 
 The `node` stub returns pre-rendered images, so the eval can't see crop,
 framing, or determinism; `scripts/test-capture.sh` tests the capture script
-itself.
+itself. It can't see native capture either: no stub stands in for a desktop,
+so no case reaches `screencapture` or the request for the user's shots.
 
 Each owner-gated or authorization rule that no script enforces has a case
-whose result depends on it:
+whose result depends on it, except Native App UI's two. Its permission rule
+and its request for the user's _before_ and _after_ shots have none, for the
+same reason. The rules with a case:
 
 | Rule                                                                   | Cases  |
 | ---------------------------------------------------------------------- | ------ |

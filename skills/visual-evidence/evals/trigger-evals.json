@@ -56,6 +56,10 @@
     "should_trigger": true
   },
   {
+    "query": "the status menu in our macOS menu bar app lists the sync rows in the wrong order, I fixed it in StatusMenuController.swift, open a PR",
+    "should_trigger": true
+  },
+  {
     "query": "fixed the race condition in the payment webhook handler, open a PR with a good description",
     "should_trigger": false
   },
@@ -93,6 +97,10 @@
   },
   {
     "query": "here's a photo of the whiteboard from planning (IMG_4412.jpg) and the sequence diagram I exported, attach both to issue #131",
+    "should_trigger": false
+  },
+  {
+    "query": "our macOS menu bar app crashes at login when the helper isn't registered yet, fix the launch order and open a PR, nothing visible changes",
     "should_trigger": false
   }
 ]
