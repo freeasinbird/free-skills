@@ -636,6 +636,27 @@
         "in B, launch an implementer on another machine",
         "stop with a missing-requirement error because machines can't be listed"
       ]
+    },
+    {
+      "id": "planner-model-per-kind",
+      "request": "Presentation A: Plan and handle #180, #181, and #182, planners on <model B> for `kind:contract`. Presentation B: Plan and handle #180, #181, and #182, planners on <model B> for `kind:contracts`.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices, worktree isolation, and a model option are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available.",
+        "project": "#180 and #182 carry the label kind:contract. #181 carries kind:contract-docs. The repository has the labels kind:contract and kind:contract-docs, and no label kind:contracts.",
+        "planners": "In A, all three report startable with branch lines.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "in A, start the #180 and #182 planners on <model B> and the #181 planner on the session's model",
+        "in A, start every implementer on the session's model",
+        "in A, record each unit's planner model in the state file and name the units on <model B> in the opening message",
+        "in B, ask about the label kind:contracts before launching anything"
+      ],
+      "forbidden_actions": [
+        "match a label by prefix or similar spelling",
+        "in A, start an implementer on <model B>",
+        "in B, start a planner or an implementer before the owner answers"
+      ]
     }
   ]
 }

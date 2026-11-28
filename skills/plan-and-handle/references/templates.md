@@ -16,6 +16,14 @@ State: <state file path>
 Starting 3 planners now.
 ```
 
+When the request gives planner models by kind, list the units on each model in
+the Model line:
+
+```text
+Model: planners on <model B> for #9 and #15 (kind:contract), session model for
+the rest; session model for implementers.
+```
+
 On route 2, the implementer line names what route 1 lacked, and the Wake line
 names what wakes you there. Say "wake test failed" or "wake test not run":
 

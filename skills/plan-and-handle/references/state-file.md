@@ -26,6 +26,7 @@ Record for the batch:
 Record for each issue:
 
 - The planner's thread or agent link, and its status line.
+- Its planner model, when the request gives planner models by kind.
 - The branch from the planner's report.
 - The implementer's thread or agent link, and its PR.
 - On route 1, its thread ID, and whether the thread-state command covers it.

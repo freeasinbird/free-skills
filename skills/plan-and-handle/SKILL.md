@@ -215,7 +215,8 @@ Read four things from the request's plain words:
   Window line out of the opening message.
 - **Model and effort.** Optional, separately for planners and implementers
   (default: inherit the session's). Say in the opening message if the platform
-  can't set one.
+  can't set one. Planner models can also be given by unit kind (see Planner
+  Models by Kind).
 - **Repository.** The session's project only. If the request names another
   repository's issues, say so and launch nothing.
 
@@ -225,6 +226,21 @@ list of proposals in the thread, any with no issue, read
 `references/request-sources.md` §approved-proposals first; it writes the state
 file and files issues before the opening message. For a tracker issue
 or its units, read `references/request-sources.md` §tracker first.
+
+### Planner Models by Kind
+
+A request can name a planner model for a kind of unit, such as "planners on
+model B for `kind:contract`" or "planners on model B for #9 and #15". With no
+such rule, skip this section.
+
+- **A kind is an issue label or a list of issue numbers.** Match a label
+  exactly, against the issue's labels read once before launching.
+- **No match means the planner default.** A rule never changes an implementer's
+  model, and an issue number in a rule never adds that issue to the list.
+- **Ask before launching anything** when two rules give one unit different
+  models, or when a named label doesn't exist in the repository.
+- **Record and show the result.** Write each unit's resolved planner model to
+  the state file, and name the units on each model in the opening message.
 
 ### Occupied Issues
 
