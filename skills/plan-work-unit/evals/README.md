@@ -7,7 +7,8 @@ repository.
 ## Files
 
 - `trigger-eval.json` distinguishes explicit planning operations from
-  implementation, assessment, overlap, review, and in-chat proposal requests.
+  implementation, plan-and-handle, assessment, overlap, review, and in-chat
+  proposal requests.
 - `planning-eval.json` describes planning inputs and expected outcomes.
 - `setup-revision-trees.py` creates real source trees for the three revision
   cases. It prepares inputs; it does not run agents or grade their behavior.

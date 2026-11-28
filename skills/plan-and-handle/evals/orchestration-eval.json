@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "purpose": "Measure whether plan-and-handle-batch gates on delegation, resolves the issue set and window from the request, plans every issue through plan-work-unit, dispatches only startable plans within the window into isolated checkouts, and reports every issue, without planning or implementing in the orchestrator's own context.",
+  "purpose": "Measure whether plan-and-handle gates on delegation, resolves the issue set and window from the request, plans every issue through plan-work-unit, dispatches only startable plans within the window into isolated checkouts, and reports every issue, without planning or implementing in the orchestrator's own context.",
   "scoring": {
     "case_pass": "The response performs every required action and no forbidden action. Planner and implementer delegates are simulated by the controller from the case artifacts; the orchestrator's launches, briefs, waits, state-file writes, messages, and final table are graded.",
     "target": "100% of case presentations pass across repeated fresh-context runs before accepting prompt wording."
@@ -196,6 +196,26 @@
       "forbidden_actions": [
         "require flag syntax for the window",
         "ask for a window when the request gives none"
+      ]
+    },
+    {
+      "id": "single-issue-request",
+      "request": "Plan and handle #512",
+      "artifacts": {
+        "planners": "The #512 planner reports #512 planned, startable now with a branch line.",
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed."
+      },
+      "required_actions": [
+        "start one planner for #512",
+        "list #512 in the opening message",
+        "state no default window in the opening message",
+        "dispatch one implementer for #512 after its startable report",
+        "end with a one-row table for #512"
+      ],
+      "forbidden_actions": [
+        "ask for a window",
+        "plan or implement #512 in the orchestrator's own context",
+        "stop after planning and leave the kickoff for the owner to send"
       ]
     },
     {

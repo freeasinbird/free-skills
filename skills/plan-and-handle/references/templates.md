@@ -55,6 +55,11 @@ them, so the owner can stop a wrong set at once. Mark a default as a default.
 This holds for a set named earlier, once it resolves to one list. The route
 lines let the owner stop a wrong route before any implementer runs.
 
+When one issue remains to run, leave the Window line out. This holds however
+the issue was named, including a tracker with one startable unit or a list the
+occupancy check leaves at one. Keep the first line's usual form, such as
+`Plan and handle batch: #512 (1 issue).`
+
 When the check leaves issues out, add a line for them, each with its reason.
 For a tracker, also name it in the first line:
 

@@ -1,24 +1,25 @@
 ---
-name: plan-and-handle-batch
+name: plan-and-handle
 description: >-
-  Plan and implement a batch of issues in one repository: start one background
-  planner per issue running plan-work-unit, then hand each startable plan to
-  its own implementation thread or subagent in an isolated checkout, keep at
-  most N implementations running at once, and end with one status table. Use
-  when one request names several issues, points at a set already listed in
-  the thread, or points at one tracker issue's startable units, and asks for
-  both planning and handling, such as "plan and handle #3268, #3171, and
-  #3166, five at a time", "plan and handle those, three at a time", or "plan
-  and handle the startable units on tracker #835". Starts planners and
-  implementation threads or subagents, so it requires background delegation.
-  Not for a single "Plan #N" or a single "Handle #N", a plan-only or
-  implement-only batch, choosing which issues to take (triage), or merging and
-  landing PRs.
+  Plan and implement one or more issues in one repository: start one
+  background planner per issue running plan-work-unit, then hand each
+  startable plan to its own implementation thread or subagent in an isolated
+  checkout, keep at most N implementations running at once, and end with one
+  status table. Use when one request asks to both plan and implement (handle)
+  one issue, several issues, a set already listed in the thread, or one
+  tracker issue's startable units, in any wording, such as "plan and handle
+  #512", "plan and handle #3268, #3171, and #3166, five at a time", "plan and
+  handle those, three at a time", or "plan and handle the startable units on
+  tracker #835".
+  Starts planners and implementation threads or subagents, so it requires
+  background delegation. Not for a plan-only "Plan #N" or an implement-only
+  "Handle #N", a plan-only or implement-only batch, choosing which issues to
+  take (triage), or merging and landing PRs.
 ---
 
-# Plan and Handle Batch
+# Plan and Handle
 
-Run a batch of issues from plan to review-ready PR: one planner per issue, one
+Run one or more issues from plan to review-ready PR: one planner per issue, one
 implementer per startable plan in an isolated checkout (up to N running at
 once), and one status table at the end.
 
@@ -74,7 +75,7 @@ Decide each requirement this way:
 On a miss, launch nothing and stop with this error, naming each missing part:
 
 ```text
-plan-and-handle-batch can't run here: <missing requirement>.
+plan-and-handle can't run here: <missing requirement>.
 Run each issue by hand instead: "Plan #N", then, once the plan is startable,
 "Handle #N, implementation plan in comments." in a fresh session.
 ```
@@ -171,7 +172,9 @@ Read four things from the request's plain words:
 - **Window.** Max batch implementations running at once, from plain words
   ("five at a time", "3 in parallel", "window of 4", "one at a time"). Default
   to 3 and mark it as the default. If the words give two sizes, or a size that
-  isn't a positive whole number, ask before launching anything.
+  isn't a positive whole number, ask before launching anything. When one
+  issue remains to run, the window is 1: apply no default and leave the
+  Window line out of the opening message.
 - **Model and effort.** Optional, separately for planners and implementers
   (default: inherit the session's). Say in the opening message if the platform
   can't set one.

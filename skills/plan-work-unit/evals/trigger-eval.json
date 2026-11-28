@@ -4,6 +4,10 @@
     "should_trigger": true
   },
   {
+    "query": "Plan #512\n\nThe owner assigned this in their request: \"plan and handle #512\".\n\nUse the plan-work-unit skill.",
+    "should_trigger": true
+  },
+  {
     "query": "Plan issue 42, complete its contract and put the implementation plan in a comment",
     "should_trigger": true
   },
@@ -45,6 +49,14 @@
   },
   {
     "query": "Summarize the comments on #54 and identify its blockers",
+    "should_trigger": false
+  },
+  {
+    "query": "Plan and handle #512",
+    "should_trigger": false
+  },
+  {
+    "query": "Plan #77, then implement it once the plan is ready",
     "should_trigger": false
   }
 ]
