@@ -65,6 +65,10 @@ repository.
 - `route-one-ends-after-launch`: On route 1, wait on threads only while an
   issue is queued, then report the rest as running in their own threads. On
   route 2, wait for every subagent to end.
+- `blocking-wait-times-out`: Pass the wake test before the first launch, ask
+  each implementer for the handoff marker, and start the queued issue only on
+  `HANDED_OFF`. A timed-out wait, a `WAITING` line, a green check, and a
+  thread waiting on its own work free no slot.
 - `resumed-session`: Read the state file first and relaunch nothing.
 - `final-table-every-issue`: Report every listed issue in one table.
 - `machines-by-live-load`: Read live load at each launch, place on the least
@@ -110,5 +114,5 @@ two-presentation case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 32 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 33 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

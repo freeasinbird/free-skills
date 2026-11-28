@@ -5,7 +5,8 @@
 Keep one file in the session's temporary workspace, never in the project tree.
 Write the ordered issue list and the window before anything launches, so a
 later turn doesn't depend on the message that defined the set. Then update it
-at every launch, every report, and every relayed question.
+at every launch, every report, every relayed question, every stop that kept
+its slot, and every start of the wait script.
 
 Record for the batch:
 
@@ -14,6 +15,9 @@ Record for the batch:
 - The implementer route, the tool that starts implementers, the route's
   reason, and the planner tool. On route 2, the reason names what route 1
   lacked.
+- The wake, and the wake test's result (passed, failed, or not run).
+- On route 1, the thread-state command, if any, and the running wait script's
+  task or process ID.
 - When the opening message has a Machines line: the qualifying machines, each
   left-out or dropped machine with its reason, and any per-machine cap.
 - For approved proposals, the proposal list in order, which proposals had
@@ -24,6 +28,9 @@ Record for each issue:
 - The planner's thread or agent link, and its status line.
 - The branch from the planner's report.
 - The implementer's thread or agent link, and its PR.
+- On route 1, its thread ID, and whether the thread-state command covers it.
+- The last stop you read that kept its slot: its token, or the run ID and the
+  latest message or pending request.
 - Its machine, when the opening message has a Machines line.
 - Its state: planning, queued, running, waiting on owner, ready for review,
   blocked, not dispatched, ended without a report, or unknown.
@@ -45,6 +52,9 @@ Then follow these rules:
 - **The recorded route stands.** Launch the remaining implementers on the
   recorded route, and start any planner through the recorded tool. Don't
   choose either again.
+- **The recorded wake stands.** Don't test it again. While an issue is
+  queued, check the recorded wait script. If it isn't running, start it with the branches recorded as running or waiting on owner in a
+  thread, their covered thread IDs, and their `--seen` tokens.
 - **The recorded machines stand.** Don't list machines again, and never
   re-add a dropped machine.
 - **Unknown stays unknown.** If the platform can't tell you whether a

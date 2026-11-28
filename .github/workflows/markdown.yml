@@ -81,6 +81,7 @@ jobs:
           - test-prompt-verification.sh
           - test-run-scored-eval.sh
           - test-trial-records.sh
+          - test-wait-for-handoff.sh
           - test-watch-review.sh
     steps:
       - uses: actions/checkout@v4

@@ -11,19 +11,34 @@ Window: 3 implementations at a time (default; tell me a number to change it).
 Model: session model for planners and implementers.
 Planners: background delegates through <planner tool>.
 Implementers: new top-level threads with worktrees (route 1).
+Wake: wait-for-handoff.sh as a background command (wake test passed).
 State: <state file path>
 Starting 3 planners now.
 ```
 
-On route 2, the implementer line names what route 1 lacked:
+On route 2, the implementer line names what route 1 lacked, and the Wake line
+names what wakes you there. Say "wake test failed" or "wake test not run":
 
 ```text
-Implementers: background subagents through <tool> (route 2: no tool waits
-on a thread's end).
+Implementers: background subagents through <tool> (route 2: no tested wake
+on thread end).
+Wake: completion notices from <tool> (route 1's wake test failed).
 ```
 
-When the host can name machines, add one Machines line after the
-Implementers line. Name the machines and the placement rule:
+On route 1, when no thread-state command covers some running threads, add to
+the Wake line how you see them stop. Where you can't read them either (this
+machine only, since another machine then doesn't qualify), say that instead:
+
+```text
+Stopped threads on <machine> are read when the script exits.
+```
+
+```text
+A thread that stops here without a handoff marker, or whose PR is merged or
+closed before I see the marker, holds its slot until you tell me.
+```
+
+When the host can name machines, add one Machines line after the Wake line. Name the machines and the placement rule:
 
 ```text
 Machines: <this machine> and <other>, least loaded at each launch (the window
@@ -125,6 +140,18 @@ If you need an owner decision, stop and return the question with your
 recommendation. When you finish, return the PR link and your handoff report,
 or your blocked report.
 ```
+
+## §handoff-marker
+
+Append this line to every implementer kickoff, on both routes, as its last
+line:
+
+```text
+When your handoff is final and the PR's required checks have concluded, post a PR comment with `<!-- plan-and-handle-handoff:v1 head=<head SHA> -->` and `Handed off for review.`, where <head SHA> is the full SHA of the PR's head commit. Post a new one after any later push, once its checks have concluded.
+```
+
+Send it with `<head SHA>` unfilled. The implementer fills it in, because only
+it knows the commit it hands off.
 
 ## §report
 
