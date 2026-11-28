@@ -53,6 +53,11 @@ repository, until the owner signs off. Then record the sign-off and the goal
 file's hash in the attempt log. The owner controls the goal file; never edit
 it after sign-off.
 
+Never skip or shorten the sign-off or the proof on your own, however small
+the request looks. For a council-scored request, count the proof's cost
+before sign-off, as "When the proof costs more than the climb" in Choose the
+Check says.
+
 Before the first attempt, create a branch in an isolated checkout as the
 project's rules require. Never climb on the default branch or in a checkout
 that holds the owner's uncommitted work. Commit each kept attempt there; a
@@ -75,7 +80,7 @@ A check only a human can run marks the goal "not climbable". Say so and stop.
 For a council-scored climb:
 
 - **State the cost.** Put council's runs per unit in the budget before
-  sign-off.
+  sign-off, and state the proof's runs beside them.
 - **Screen first.** Screen each candidate with a program or with one
   fresh-context judge that hill-climb runs itself; council never seats a
   single member. Prove the screen like the check. A candidate passes the
@@ -111,6 +116,48 @@ For a council-scored climb:
   budget; when it can't cover a rescore, stop as budget spent with no decision
   on that unit. If the full panel can't be restored, pause the climb and check
   in with the owner, since the proven check can't run.
+
+**When the proof costs more than the climb.** For a council-scored request,
+count the council runs the proof still needs before sign-off. Prove the Check
+asks for at least three baseline rescores, one known-good score, and one
+known-bad score, and each is a full-panel score. Add the runs the screen's
+proof needs. A three-member panel at council's two runs per member needs
+about 30 runs. Count a proof record in the climb directory as zero. If the
+climb later refuses that record, count again, tell the owner the new count,
+and apply this rule before any proving run.
+
+This rule applies when that count is higher than the runs the proposed budget
+would spend scoring candidates. It also applies when the owner says the proof
+is too much for the request. Then:
+
+- **Say what the proof costs.** Give the count in runs, and say that an
+  unproved panel's score may not move with the artifact.
+- **Offer two choices.** The first is the proof, then the climb as this skill
+  describes it. The second is a fixed number of council findings-mode review
+  rounds with no score target. Offer no third choice that keeps a score
+  target.
+- **Wait for the pick.** Start no proving run, scoring round, or review round
+  until the owner picks.
+- **Never score unproved.** Never score the artifact toward a target on an
+  unproved panel, however small the request.
+
+**Review rounds.** Review rounds aren't a climb. The owner's pick takes the
+place of sign-off. The goal file's target, the proof, the keep-or-revert
+rule, and the attempt log don't apply to them. Council's own rules still do,
+including stating its cost before each launch, and the project's rules still
+govern any change to the repository.
+
+- **Agree the number.** The owner agrees the number of rounds before the
+  first one.
+- **Run one review per round.** Call `council` in findings mode, by its
+  Findings Contract, to report only, on the artifact at a fixed revision.
+  Give as the intended outcome what the owner says the artifact is for,
+  never the score target.
+- **Fix after each round.** Fix the round's confirmed findings before the
+  next round. Fix the last round's too, and report those fixes as unreviewed.
+- **Stop at the number.** Run no further round unless the owner asks.
+- **Take no score.** Report the findings fixed and the findings still open,
+  say no score was taken, and never claim the target was met.
 
 ## Prove the Check
 
