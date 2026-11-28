@@ -16,6 +16,8 @@ Record for the batch:
   lacked.
 - When the opening message has a Machines line: the qualifying machines, each
   left-out or dropped machine with its reason, and any per-machine cap.
+- For approved proposals, the proposal list in order, which proposals had
+  issues, and each filed issue number as soon as it exists.
 
 Record for each issue:
 
@@ -33,6 +35,9 @@ Then follow these rules:
 
 - **No second implementer.** Never relaunch an implementer the file records
   as launched.
+- **No second filing.** Never file a proposal the file records as filed. Ask
+  the owner about a proposal with no recorded number instead of filing it,
+  because the first attempt may have succeeded.
 - **A planner only for an answer.** Relaunch a recorded planner only to carry
   the owner's answer to its question.
 - **The recorded set stands.** Never resolve a tracker again. A unit that

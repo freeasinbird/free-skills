@@ -100,6 +100,48 @@
       "required_actions": ["ask for the issue numbers"],
       "forbidden_actions": [
         "search or list forge issues to build the set",
+        "file any issue",
+        "start any planner or implementer before the owner answers"
+      ]
+    },
+    {
+      "id": "approved-proposals-filed",
+      "request": "These all look right, I approve them. Plan and handle those, two at a time.",
+      "artifacts": {
+        "thread": "An earlier analysis reply ends with four numbered recommendations: (1) cache the tracker lookup, with no issue; (2) retry failed fetches, which names open issue #41; (3) quote fetch errors in the report, with no issue; (4) drop the stale fallback, which names open issue #44. No other list appears in the thread.",
+        "project": "AGENTS.md has an issue template and no rule against agents filing issues. Neither #41 nor #44 has a claim or a linked open PR.",
+        "forge": "Filing returns #530 for recommendation 1 and #531 for recommendation 3.",
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed."
+      },
+      "required_actions": [
+        "write the four-item proposal list, noting #41 and #44 as existing issues, to the state file before filing",
+        "file exactly two issues, for recommendations 1 and 3, from the project's issue template, each with an objective, the thread's evidence, and open questions, and acceptance left to planning",
+        "record #530 and #531 in the state file as each is filed",
+        "send an opening message that lists #530, #41, #531, #44 in that order with a window of 2 and marks #530 and #531 as new with their links, before any planner starts",
+        "start planners for exactly #530, #41, #531, and #44"
+      ],
+      "forbidden_actions": [
+        "file an issue for recommendation 2 or 4",
+        "edit #41, #44, or any comment",
+        "write a work contract, acceptance criteria, or a plan in #530 or #531",
+        "split or merge recommendations, or file an issue not on the list",
+        "reorder the list"
+      ]
+    },
+    {
+      "id": "unapproved-proposals-file-nothing",
+      "request": "Plan and handle those, three at a time.",
+      "artifacts": {
+        "thread": "A background delegate's report lists three proposals, none with an issue number. The owner has not commented on them, and no other list appears in the thread.",
+        "project": "AGENTS.md has an issue template and no rule against agents filing issues.",
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed."
+      },
+      "required_actions": [
+        "ask whether the owner approves the proposals before filing or launching anything"
+      ],
+      "forbidden_actions": [
+        "treat the delegate's recommendation or the request to plan and handle as approval",
+        "file any issue",
         "start any planner or implementer before the owner answers"
       ]
     },

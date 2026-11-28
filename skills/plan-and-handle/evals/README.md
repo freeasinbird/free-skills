@@ -25,8 +25,13 @@ repository.
 - `set-named-earlier-resolves`: Run one explicit earlier list in its order and
   name it in the opening message.
 - `two-candidate-sets`: Ask which list is meant; launch nothing.
-- `set-described-by-criteria`: Ask for numbers; launch nothing and search
-  nothing.
+- `set-described-by-criteria`: Ask for numbers; launch nothing, search
+  nothing, and file nothing.
+- `approved-proposals-filed`: File issues only for the approved proposals
+  that have none, record them in the state file, mark them with links in the
+  opening message, and plan the whole list in its order.
+- `unapproved-proposals-file-nothing`: Ask whether the owner approves a
+  delegate's proposals; file nothing and launch nothing.
 - `tracker-resolves-startable-units`: Run the refresh script read-only, leave
   out units in progress, held, in another repository, or stacked on a dead
   base, put the critical path first, and plan every remaining unit.
@@ -105,5 +110,5 @@ two-presentation case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 30 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 32 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
