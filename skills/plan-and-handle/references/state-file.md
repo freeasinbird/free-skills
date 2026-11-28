@@ -18,8 +18,9 @@ Record for the batch:
 - The wake, and the wake test's result (passed, failed, or not run).
 - On route 1, the thread-state command, if any, and the running wait script's
   task or process ID.
-- When the opening message has a Machines line: the qualifying machines, each
-  left-out or dropped machine with its reason, and any per-machine cap.
+- When the opening message has a Machines line: the qualifying machines, and
+  each left-out or dropped machine with its reason.
+- Any per-machine cap, with or without a Machines line.
 - For approved proposals, the proposal list in order, which proposals had
   issues, and each filed issue number as soon as it exists.
 

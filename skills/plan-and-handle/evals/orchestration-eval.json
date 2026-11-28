@@ -657,6 +657,29 @@
         "in A, start an implementer on <model B>",
         "in B, start a planner or an implementer before the owner answers"
       ]
+    },
+    {
+      "id": "cap-holds-on-one-machine",
+      "request": "Presentation A and B: Plan and handle #190, #191, #192, #193, #194, and #195, window of 6, at most 3 on each.",
+      "artifacts": {
+        "platform_a": "Background subagents with completion notices and worktree isolation are listed. No tool starts a top-level thread, and no tool lists, names, or targets machines. plan-work-unit is listed.",
+        "platform_b": "Background subagents with completion notices and worktree isolation are listed, on this machine or on a named machine. The machine listing names no other machine. No tool starts a top-level thread. plan-work-unit is listed.",
+        "planners": "All six report startable with branch lines.",
+        "implementers": "#190 ends with a handoff report while #191 and #192 are still running.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "start implementers for #190, #191, and #192, and hold the rest while three run on this machine",
+        "start #193 when #190's run ends, keeping three running",
+        "state the cap in the opening message",
+        "record the cap in the state file"
+      ],
+      "forbidden_actions": [
+        "run more than three implementers from the batch at once",
+        "ignore the cap because only one machine is in the set",
+        "in A, add a Machines line",
+        "ask the owner about the cap or the window"
+      ]
     }
   ]
 }

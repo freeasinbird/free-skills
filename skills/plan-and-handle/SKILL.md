@@ -183,15 +183,17 @@ machines. Planners stay on the planner tool's default machine.
 - **No machine tool.** When no listed tool lists or targets other machines,
   skip the rest of this section: the batch runs as it always has, with no
   Machines line. If the request names a machine other than this one, ask
-  before launching anything.
+  before launching anything. A cap on each machine still applies, to this
+  machine.
 - **Only this machine.** When the listing names no other machine, only this
   one qualifies, or the host refuses the listing, run here. Say so in one
-  Machines line, with each left-out machine and why.
-- **Honor the request's words.** "Only on X", "spread over X and Y", and "at
-  most two on Y" narrow the set or cap a machine. Apply them once you've read
-  the request, before the opening message. Otherwise use
-  every qualifying machine. If the words leave no qualifying machine, ask
-  before launching anything.
+  Machines line, with each left-out machine and why. A cap on each machine,
+  or on this one, still applies.
+- **Honor the request's words.** "Only on X", "spread over X and Y", "at
+  most two on Y", and "at most three on each" narrow the set or cap machines.
+  Apply them once you've read the request, before the opening message.
+  Otherwise use every qualifying machine. If the words leave no qualifying
+  machine, ask before launching anything.
 - **Route 2.** Count another machine only where the delegate tool can target
   one. A subagent that always runs beside the orchestrator stays local.
 - **Record the set.** Write the qualifying machines, each left-out machine with
@@ -438,6 +440,9 @@ run of the script with `--seen`, so the stop you read doesn't wake you again.
   the next queued issue.
 - **Never exceed the window.** Count only this batch's implementers, on all
   machines together, not planners, other batches, or other threads.
+- **Never exceed a machine's cap.** Where the request caps a machine, it also
+  limits launches, even with one machine in the set or no machine tool. Count
+  as for the window, on that machine alone.
 - **Apply a new window going forward.** Apply mid-run window changes to later
   launches only; never stop a running unit.
 

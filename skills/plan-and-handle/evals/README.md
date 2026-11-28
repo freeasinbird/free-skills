@@ -90,6 +90,8 @@ repository.
   Machine column; with a refused listing, run here and say so in one line.
 - `planner-model-per-kind`: Give only the units with the named label the named
   planner model, and ask about a label that doesn't exist before launching.
+- `cap-holds-on-one-machine`: With a cap on each machine and only this one,
+  never run more than the cap, whatever the window.
 
 ## Rerunning Trigger Cases
 
@@ -116,5 +118,5 @@ two-presentation case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 34 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 35 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

@@ -70,8 +70,21 @@ Machines: this machine only (the machine listing was refused: <error>).
 Machines: this machine only (no other machine linked).
 ```
 
+When the request caps each machine and several are in the set, end the line's
+placement rule with the cap:
+
+```text
+Machines: <this machine> and <other>, at most 3 on each, least loaded at each
+launch (the window counts both).
+```
+
 Leave the Machines line out when no listed tool lists or targets other
-machines.
+machines. A cap then goes in the Window line, as it does when the Machines
+line names only this machine:
+
+```text
+Window: 6 implementations at a time, at most 3 on this machine.
+```
 
 List the issue numbers in dispatch order, even when the request already gave
 them, so the owner can stop a wrong set at once. Mark a default as a default.
