@@ -1,0 +1,50 @@
+[
+  {
+    "query": "$trial-model gemini-4-neon high for implementation",
+    "should_trigger": true
+  },
+  {
+    "query": "Handle #42, implementation plan in comments. Trial Gemini 4 Neon high for implementation.",
+    "should_trigger": true
+  },
+  {
+    "query": "Plan #17. Trial gpt-6.2-astra on the planning stage and record how it does.",
+    "should_trigger": true
+  },
+  {
+    "query": "Let's trial Sonnet 5.5 on this unit: have it write the code, you check it, and log a trial record.",
+    "should_trigger": true
+  },
+  {
+    "query": "Plan #17 with a Gemini 4 Neon trial, and trial it again for the implementation.",
+    "should_trigger": true
+  },
+  {
+    "query": "Council this PR before I merge it.",
+    "should_trigger": false
+  },
+  {
+    "query": "Get a multi-model review of the diff from Codex and Gemini.",
+    "should_trigger": false
+  },
+  {
+    "query": "Have Gemini give this change a second opinion.",
+    "should_trigger": false
+  },
+  {
+    "query": "Use Haiku for the Explore subagent on this search.",
+    "should_trigger": false
+  },
+  {
+    "query": "Which is better at writing tests, Gemini 4 Neon or GPT-6?",
+    "should_trigger": false
+  },
+  {
+    "query": "Handle #42, implementation plan in comments.",
+    "should_trigger": false
+  },
+  {
+    "query": "Plan #17.",
+    "should_trigger": false
+  }
+]
