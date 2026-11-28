@@ -32,10 +32,13 @@ Checked against the T3 Code tool schemas on 2026-11-28.
 - **Route 1 launch.** `t3_thread_launch` with the machine's `environmentId`,
   its `projectId` for this repository, and a `workspaceStrategy` of
   `{type: "worktree", baseRef: "origin/<default>", branch: <plan branch>, startFromOrigin: true}`.
-- **Route 1 wake.** `t3_thread_wait` with the same `environmentId` and the
-  thread's `threadId`. If the loaded schema has no `environmentId` field,
-  another machine fails the wake test for route 1, so leave it out with that
-  reason.
+- **Route 1 stopped thread.** The `t3` command reads this machine's threads
+  only, so `--thread-state` covers none on another machine. There, read the
+  thread with `t3_thread_read`, its `threadId`, and the same `environmentId`
+  once each time the wait script exits. Match a finished run by its run ID
+  and latest message against the unit's recorded ones. If the loaded schema has no `environmentId`
+  field, leave the machine out with that reason. The handoff signal needs
+  nothing here, since it comes from the forge.
 - **Route 2 launch.** `delegate_task` with `target.environmentId`,
   `target.projectId`, and `isolation: "worktree"`. That checkout starts from
   the parent's commit, so the implementer brief's branch setup supplies the

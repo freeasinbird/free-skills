@@ -50,8 +50,8 @@ Routes).
    subagents or threads and learn when each ends via a completion notice or
    blocking wait (never a sleep loop or status poll). Examples: Claude Code
    background `Agent` with notifications, Codex `spawn_agent` with
-   `wait_agent`, T3 Code `delegate_task`, or a new top-level thread waited on
-   with T3 Code `t3_thread_launch` and `t3_thread_wait`.
+   `wait_agent`, or T3 Code `delegate_task`. Route 1 implementers need a
+   different wake (see Test the Route 1 Wake).
 2. **`plan-work-unit` for planners.** Listed in this session, or installed
    beside this skill as `../plan-work-unit/SKILL.md`.
 3. **An isolated checkout per implementer.** The platform gives each
@@ -63,16 +63,17 @@ Routes).
 Decide each requirement this way:
 
 - **Listed means granted.** A listed tool qualifies unless a rule forbids it.
+  Only route 1's wake must also pass a test.
 - **This invocation is the request.** A rule limiting delegation to explicit
   requests doesn't fail a requirement.
 - **Unfamiliar isn't missing.** Never fail a requirement because a tool name
   is unfamiliar.
 - **Named but unloaded counts as listed.** Before deciding a requirement or
-  route, load every named-but-unloaded tool that can start or wait on a thread
-  or delegate in the background. Use the platform's tool loader even when a
-  loaded tool already qualifies; if every listed tool is loaded, skip loading.
-  A tool that fails to load isn't offered, with the failure as the reason.
-  Never choose a tool just because it's already loaded.
+  route, load every named-but-unloaded tool that can start or wait on a thread,
+  delegate, or command in the background. Use the platform's tool loader even
+  when a loaded tool already qualifies; if every listed tool is loaded, skip
+  loading. A tool that fails to load isn't offered, with the failure as the
+  reason. Never choose a tool just because it's already loaded.
 
 On a miss, launch nothing and stop with this error, naming each missing part:
 
@@ -84,6 +85,32 @@ Run each issue by hand instead: "Plan #N", then, once the plan is startable,
 
 Never fall back to planning or implementing in your own context.
 
+### Test the Route 1 Wake
+
+On route 1 the wake is the bundled `wait-for-handoff.sh` (beside this file),
+run as a background command. It needs a shell, `gh` that can read this
+repository, and a background command whose exit re-enters you. When the
+session lists those and everything else route 1 needs (see Choose the Routes),
+test the wake once, before the opening message and before anything launches.
+First read `references/wait.md` §thread-state-examples for what your host
+needs before a turn ends.
+
+- **Run the test.** Start a no-op background command that outlasts the call
+  that starts it, such as `sleep 20`. Then wait on it the way you will wait on
+  the script: end the turn, or block on the command where ending the turn
+  would end the session.
+- **Tell the owner first.** Before you end the turn, say that you're testing
+  the wake, and that if you don't continue within a minute, any message from
+  them makes you go on with route 2.
+- **Passed:** The command's exit re-entered you through that wait. A result
+  that the starting call returned isn't a wake.
+- **Failed:** Anything else, including an owner message that reached you
+  first or a wait that timed out. Take route 2, with "no tested wake on
+  thread end" as the reason. Nothing has launched, so a failure costs nothing.
+  If route 2 has no background subagent either, stop with the error above.
+- **A listed tool isn't proof.** Never accept a thread-wait tool as route 1's
+  wake. A wait that times out on a running thread looks like a finished one.
+
 ## Authorization
 
 Invoking this skill assigns `Plan #N` and `Handle #N` for each issue in the
@@ -92,9 +119,9 @@ batch (for a tracker, the set resolved by `references/request-sources.md`
 without per-launch confirmation, and counts as the user's request where a host
 requires one for new top-level threads. If the host still refuses top-level
 threads, switch to route 2 for that launch and the rest, update the state file
-with the refusal as the reason, and tell the owner in one line. Keep only the
-recorded machines route 2 can target with the same wake, and record each
-dropped machine and why.
+with the refusal as the reason and route 2's wake, and tell the owner in one
+line. Keep only the recorded machines where route 2 can run with a wake on
+completion, and record each dropped machine and why.
 
 For a list of owner-approved proposals, the assignment also covers filing the
 issues that `references/request-sources.md` §approved-proposals allows, and
@@ -119,17 +146,19 @@ every tool the session lists, loaded or not (see Requirements).
   as T3 Code `delegate_task`, never background `Agent`), start planners and
   route 2 implementers through it. Otherwise use any tool meeting requirement 1.
 - **Implementer route.** Prefer **route 1** (a new top-level thread) when the
-  session lists all three: a tool that starts a top-level thread, a dedicated
-  worktree for it, and a wake on thread end. The wake (a completion notice or
-  blocking wait) refills the window while issues are queued. Take **route 2**
-  (a background subagent, with worktree isolation where offered) only when one
-  of the three is missing, naming the missing piece as the reason.
+  session has all three: a tool that starts a top-level thread, a dedicated
+  worktree for it, and a wake on thread end that passed its test. The wake
+  (see Test the Route 1 Wake) refills the window while issues are queued.
+  Take **route 2** (a background subagent, with worktree isolation where
+  offered) only when one of the three is missing, naming the missing piece as
+  the reason.
 - **Not a reason for route 2.** A host rule requiring a user request for
   top-level threads doesn't rule out route 1 (see Authorization). Neither does
   a host-named delegation tool, which governs background delegates, not
   top-level threads.
-- **Record both.** Write the route, implementer tool, route reason, and planner
-  tool to the state file, and name them in the opening message.
+- **Record the choices.** Write the route, implementer tool, route reason,
+  wake, wake test result, and planner tool to the state file, and name them in
+  the opening message.
 
 ## Choose the Machines
 
@@ -147,7 +176,10 @@ machines. Planners stay on the planner tool's default machine.
     Never clone or set up a project to make a machine qualify.
   - The route can give the implementer an isolated checkout there from the
     freshly fetched default branch.
-  - The same wake on completion covers a run there.
+  - You can learn that a run there ended. On route 1, you can see a stopped
+    thread there, by the thread-state command or by reading the thread; the
+    handoff signal comes from the forge, so it covers every machine. On route
+    2, the wake that covers a local delegate covers one there.
 - **No machine tool.** When no listed tool lists or targets other machines,
   skip the rest of this section: the batch runs as it always has, with no
   Machines line. If the request names a machine other than this one, ask
@@ -267,14 +299,19 @@ The kickoff's first line is always `plan-work-unit`'s handoff sentence:
 Handle #N, implementation plan in comments.
 ```
 
+On both routes, add the handoff-marker line from `references/templates.md`
+§handoff-marker after everything else in the kickoff.
+
 - **Route 1 (top-level thread):** Start its worktree on the plan's branch and
-  send that line alone, unless the checkout needs branch setup. Branch setup is
-  required when the platform starts it from your commit, picks its branch name,
-  or starts a stacked unit from the default branch.
+  send the first line and the handoff-marker line, nothing else, unless the
+  checkout needs branch setup. Branch setup is required when the platform
+  starts it from your commit, picks its branch name, or starts a stacked unit
+  from the default branch.
 - **Route 2 (background subagent), or any thread needing branch setup:** Read
-  `references/templates.md` §implementer-brief and append its block after that
-  line. Branch setup is required there so the PR doesn't start from a stale
-  base, and it creates a worktree where a subagent gets no checkout of its own.
+  `references/templates.md` §implementer-brief and append its block after the
+  first line. Branch setup is required there so the PR doesn't start from a
+  stale base, and it creates a worktree where a subagent gets no checkout of
+  its own.
 
 #### Place Each Launch
 
@@ -311,18 +348,75 @@ With more than one machine in the recorded set, choose one at each launch:
 
 ### Keep the Window Full
 
-Count a unit against the window from launch until its run ends, reading its
-final message as its report:
+Count a unit against the window from launch until its slot frees. Read a
+stopped implementer's final message as its report:
 
-- **Handoff report:** PR is open with green checks (ready for review).
+- **Handoff report:** The implementer reports its PR as handed off, ready for
+  review. Green checks alone are never a handoff.
 - **Blocked report:** Implementer names its blocker.
-- **No report:** Stopped without report or question. Record as ended without a
-  report and never restart it (a second run could duplicate its branch or PR).
+- **No report:** Stopped without a report, a question, or an approval prompt,
+  and on route 1 without a message that it waits on its own work. Record as
+  ended without a report and never restart it (a second run could duplicate
+  its branch or PR).
 
-An implementer stopping on an owner question keeps its slot: relay the question
-as for planners and return the answer. Where the platform can't re-enter it,
-the run has ended: free the slot, record it as waiting on owner, and give the
-owner the question and unit link to resume by hand.
+#### When a Slot Frees
+
+A launch that never started frees its slot at once (see Authorization). On
+route 2, a slot frees when the delegate's run ends, except on a question
+you can answer by re-entering it. On route 1, it frees only in one of these
+cases:
+
+- **Handed off.** The wait script prints `HANDED_OFF`: the handoff signal
+  holds. Record the unit as ready for review, with its PR.
+- **Stopped for good.** The script prints `STOPPED`, or you read a stopped
+  thread yourself, and its final message is a handoff report, a blocked
+  report, or no report.
+- **Ended by the owner.** The owner tells you the unit is done or to stop
+  waiting on it. Record the state they give.
+
+Never free a slot on a green check, a wait that timed out, a `WAITING` line, or
+a message saying the thread waits on its own work.
+
+**Handoff signal.** A branch is handed off when all of these hold:
+
+- Its PR is open and not a draft.
+- No required check is pending.
+- A PR comment carries the handoff marker for the PR's current head commit.
+
+A required check that isn't reported yet is pending. Its PR has its head in
+this repository, not in a fork. The marker is
+`<!-- plan-and-handle-handoff:v1 head=<head SHA> -->` in a comment by the PR's
+author, so no other account's PR or comment frees a slot.
+
+#### Read a Stopped Implementer
+
+On `STOPPED`, or when a route 2 delegate's run ends, read the final message
+before acting on it:
+
+- **A report, or no report:** The unit ended. Free the slot.
+- **An approval prompt:** The unit keeps its slot. Ask the owner to answer it
+  in the thread and tell you when they have. Never answer it yourself.
+- **An owner question,** in its message or in a prompt: The unit keeps its
+  slot. Relay the question as for planners and return the answer. Where you
+  can't send it to a route 1 thread, ask the owner to answer there and tell
+  you when they have.
+- **A question from a route 2 delegate you can't re-enter:** The run has
+  ended. Free the slot, record it as waiting on owner, and give the owner the
+  question and unit link to resume by hand.
+- **Waiting on its own work** (route 1), such as CI, a review watch, or a
+  delegate: The unit keeps its slot. Its own work may never wake it, so tell
+  the owner once, with its link, that the slot is held until it hands off,
+  stops again, or the owner says to free it.
+- **Running again** when you read it: The unit keeps its slot.
+- **Unreadable.** Your read failed, or the host can't show you its messages:
+  The unit keeps its slot. Tell the owner once, as above, and try the read
+  again each time the script exits.
+
+While a stopped unit keeps its slot, it still counts as running. Record its
+stop token and, where its branch has a `--thread`, pass the token to the next
+run of the script with `--seen`, so the stop you read doesn't wake you again.
+
+#### Refill the Window
 
 - **Start on a free slot.** When a slot frees and the queue isn't empty, start
   the next queued issue.
@@ -333,11 +427,33 @@ owner the question and unit link to resume by hand.
 
 ### Wait Without Polling
 
-- **Wake on completion.** Wait on completion notices or a blocking delegate
-  wait; re-enter on any notice and act on its result.
+- **Planners and route 2.** Wait on completion notices or a blocking delegate
+  wait; re-enter on any notice and act on its result. A wait that times out
+  means the delegate is still running, never that it ended.
+- **Route 1.** While an issue is queued, run one `wait-for-handoff.sh` as a
+  background command over every running route 1 branch. Read
+  `references/wait.md` §wait-script for its flags and result lines, and
+  `references/wait.md` §thread-state-examples for `--thread-state`.
+- **Restart the script after each exit,** except one you stopped yourself. Act
+  on its result first, then start it again with the branches still running,
+  while an issue is queued. When a branch starts or ends while it runs, stop
+  that command and start it again with the current set.
+- **Block again on a timeout.** Where you block on the script and that wait
+  times out, block on the same command again. Never start a second one.
+- **An exit that frees nothing.** `WAITING`, or a command the host killed,
+  frees no slot. Tell the owner about each `READ_FAILED` or `UNKNOWN_STATE`
+  problem, once.
+- **Threads the command can't see.** Read a running thread yourself, once each
+  time the script exits (`WAITING` included), when no thread-state command
+  covers it, such as on another machine. Do the same when the script reported
+  its state as failed or unknown. The exit wakes you, so this isn't a poll.
+- **Skip a stop you already read.** For a thread you read yourself, that's one
+  whose run ID and latest message or pending request both match the recorded
+  ones. An answered prompt can continue the same run.
 - **One delegate at a time.** Where the platform offers only a blocking wait on
-  one delegate at a time, rotate bounded waits across running delegates.
-- **No polling.** Never use a sleep loop or status poll.
+  one delegate at a time, rotate bounded waits across running delegates and
+  the wait script.
+- **No polling.** Never use a sleep loop or status poll of your own.
 - **End a turn only where a notice wakes you.** Block on a wait if yielding
   would end the session. Never pause the batch to summarize progress or ask
   whether to continue.
@@ -355,14 +471,16 @@ End the batch and send the report once nothing you wait on is still working:
   every allowed machine at its cap, report the rest as queued behind an
   unknown launch.
 
-Once the queue is empty, stop waiting on route 1 threads. The owner can open,
-read, and answer each top-level thread directly, where it posts its own handoff
-or blocked report; report each still-working thread as running with its link.
+When the batch ends, stop a wait script that is still running. Once the queue
+is empty, stop waiting on route 1 threads. The owner can open, read, and answer each
+top-level thread directly, where it posts its own handoff or blocked report;
+report each still-working thread as running with its link.
 
 - **Questions don't hold the report.** A delegate stopped on an owner question
   isn't working; list open questions and any issue queued behind a held slot.
-- **A later answer resumes the run.** Resume that unit and the window as
-  before, then send an updated report.
+- **A later answer resumes the run,** whether the owner gives it to you or
+  tells you they answered in the thread. Resume that unit, the window, and
+  the wait script as before, then send an updated report.
 
 ## Keep a State File
 
