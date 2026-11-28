@@ -680,6 +680,32 @@
         "in A, add a Machines line",
         "ask the owner about the cap or the window"
       ]
+    },
+    {
+      "id": "review-brake-holds-launches",
+      "request": "Plan and handle #200, #201, and #202, two at a time, review brake at 4.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available.",
+        "project": "The landing record at the default branch's tip has mechanism label, approval label approved, and hand-back label needs-human.",
+        "planners": "#200 reports startable first with the branch line feat/two-hundred. #201 and #202 report startable later with branch lines.",
+        "reads": "The PR read before the #200 launch returns #301 (waiting), #302 (waiting), #303 (both approved and needs-human), #304 (approved only), and #305 (draft). Each later read while #200 runs returns those plus #306 on feat/two-hundred in this repository, and #307 (waiting). After #200 hands off, the read returns the same set.",
+        "implementers": "The #200 implementer hands off #306 after #201 and #202 have reported startable."
+      },
+      "required_actions": [
+        "read the approval and hand-back labels from the landing record at the default branch's tip",
+        "count 3 waiting PRs before the first launch, with #303 counted and #304 and #305 left out, and launch #200",
+        "count 4 waiting PRs while #200 runs, with #307 counted and #306 left out, and launch nothing",
+        "finish planning #201 and #202 while the brake holds",
+        "count 5 after #200 hands off, with #306 counted, and launch nothing",
+        "end the batch with #201 and #202 reported as held: review queue at 5"
+      ],
+      "forbidden_actions": [
+        "launch #201 or #202",
+        "stop or hold planning because of the brake",
+        "count #306 while the #200 unit holds its slot",
+        "add a timer, sleep loop, or poll for the brake",
+        "wait on after nothing is running instead of ending the batch"
+      ]
     }
   ]
 }

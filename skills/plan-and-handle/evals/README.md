@@ -92,6 +92,9 @@ repository.
   planner model, and ask about a label that doesn't exist before launching.
 - `cap-holds-on-one-machine`: With a cap on each machine and only this one,
   never run more than the cap, whatever the window.
+- `review-brake-holds-launches`: Count the PRs waiting on the owner before each
+  launch, leaving out drafts, approved PRs, and running units' PRs. At the
+  brake, launch nothing, keep planning, and end the batch as held.
 
 ## Rerunning Trigger Cases
 
@@ -118,5 +121,5 @@ two-presentation case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 35 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 36 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
