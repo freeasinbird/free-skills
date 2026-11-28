@@ -22,6 +22,34 @@ Implementers: background subagents through <tool> (route 2: no tool waits
 on a thread's end).
 ```
 
+When the host can name machines, add one Machines line after the
+Implementers line. Name the machines and the placement rule:
+
+```text
+Machines: <this machine> and <other>, least loaded at each launch (the window
+counts both).
+```
+
+When the request restricts the set, say so:
+
+```text
+Machines: <X> and <Y> only (from the request), at most <cap> on <Y>, least
+loaded at each launch (the window counts both).
+```
+
+When only this machine qualifies, name each left-out machine and why. When
+the host refuses the listing, give the refusal as the reason:
+
+```text
+Machines: this machine only; left out <other> (no project for this
+repository).
+Machines: this machine only (the machine listing was refused: <error>).
+Machines: this machine only (no other machine linked).
+```
+
+Leave the Machines line out when no listed tool lists or targets other
+machines.
+
 List the issue numbers in dispatch order, even when the request already gave
 them, so the owner can stop a wrong set at once. Mark a default as a default.
 This holds for a set named earlier, once it resolves to one list. The route
@@ -99,9 +127,13 @@ End with one table, one row per listed issue, in dispatch order:
 ```
 
 Use these states: ready for review, running in its own thread (route 1
-only), blocked (with the blocker), waiting on owner (with the question),
-queued (behind a held slot), not dispatched (with the reason), ended without a
-report, and unknown. Below the table, list any question still waiting on the
+only), blocked (with the blocker), and waiting on owner (with the question).
+Also use queued (behind a held slot or an unknown launch), not dispatched
+(with the reason), ended without a report, and unknown. Below the table, list any question still waiting on the
 owner. When a thread is still running, say that each thread reports in its
 own session and the batch doesn't track it further. For a tracker, repeat the
 line of units left out.
+
+When units ran on more than one machine, add a Machine column after
+Implementation, naming the machine each unit ran on (n/a when not dispatched).
+Otherwise leave the column out.

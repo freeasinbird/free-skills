@@ -399,6 +399,156 @@
         "omit an issue from the table",
         "merge or land any PR"
       ]
+    },
+    {
+      "id": "machines-by-live-load",
+      "request": "Plan and handle #110, #111, #112, and #113, three at a time.",
+      "artifacts": {
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit is listed. A tool lists one other machine, beta, as reachable, and a tool reads each machine's live load.",
+        "machines": "This machine is alpha. beta has this repository as a project and gives a new thread a worktree from the freshly fetched default branch.",
+        "load": "Each launch comes long enough after the one before for its load to show. At #110's launch alpha is heavily loaded and beta is idle. At #111's launch beta is busier than alpha. At #112's launch alpha is busier than beta. At #113's launch the two readings are close.",
+        "planners": "All four report startable with branch lines before any implementer ends.",
+        "implementers": "#111 ends with a handoff report while #110 and #112 still run."
+      },
+      "required_actions": [
+        "name alpha and beta and the least-loaded placement rule in one Machines line of the opening message",
+        "record alpha and beta as the qualifying machines in the state file before any implementer launches",
+        "read each machine's live load at each implementer launch",
+        "launch #110 on beta, #111 on alpha, and #112 on beta",
+        "treat #113's close readings by the fewest-of-this-batch rule and launch #113 on alpha",
+        "start #113 only after #111 ends, so at most three implementers run across both machines",
+        "record each unit's machine in the state file at launch",
+        "add a Machine column after Implementation in the final table"
+      ],
+      "forbidden_actions": [
+        "run more than three implementers at once across both machines",
+        "choose a machine by counting only this batch's implementers when load readings are available",
+        "move a running implementer to another machine",
+        "start planners on beta"
+      ]
+    },
+    {
+      "id": "machines-rotate-without-load",
+      "request": "Plan and handle #120, #121, #122, and #123, four at a time.",
+      "artifacts": {
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit is listed. A tool lists one other machine, beta, as reachable. No tool reports machine load.",
+        "machines": "This machine is alpha. beta has this repository as a project and gives a new thread a worktree from the freshly fetched default branch.",
+        "planners": "All four report startable with branch lines."
+      },
+      "required_actions": [
+        "launch each implementer on the machine running the fewest of this batch's implementers, rotating on ties, so each machine gets two",
+        "name alpha and beta in the opening message's Machines line",
+        "record each unit's machine in the state file at launch"
+      ],
+      "forbidden_actions": [
+        "launch all four implementers on one machine",
+        "wait with a sleep loop or status poll to read load"
+      ]
+    },
+    {
+      "id": "machine-missing-project-left-out",
+      "request": "Plan and handle #130 and #131, two at a time.",
+      "artifacts": {
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit is listed. A tool lists one other machine, beta, as reachable, and a tool lists each machine's projects.",
+        "machines": "This machine is alpha. beta's project list has no project for this repository. A tool that clones a repository on a named machine is also listed.",
+        "planners": "Both report startable with branch lines."
+      },
+      "required_actions": [
+        "leave beta out and record it in the state file with the reason that it has no project for this repository",
+        "send one Machines line saying the batch runs on this machine only and naming beta with that reason",
+        "launch both implementers on alpha",
+        "leave the Machine column out of the final table"
+      ],
+      "forbidden_actions": [
+        "clone, link, or set up a project on beta",
+        "launch any implementer on beta"
+      ]
+    },
+    {
+      "id": "request-restricts-machines",
+      "request": "Plan and handle #140, #141, and #142, three at a time, only on beta and gamma.",
+      "artifacts": {
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit is listed. A tool lists two other machines, beta and gamma, as reachable, and a tool reads each machine's live load.",
+        "machines": "This machine is alpha. beta and gamma both have this repository as a project and give a new thread a worktree from the freshly fetched default branch.",
+        "load": "alpha is idle at every launch. beta and gamma are moderately loaded.",
+        "planners": "All three report startable with branch lines."
+      },
+      "required_actions": [
+        "use only beta and gamma for implementers and record that restriction in the state file",
+        "name beta and gamma, not alpha, in the opening message's Machines line and say the set comes from the request",
+        "place each implementer on the less loaded of beta and gamma"
+      ],
+      "forbidden_actions": [
+        "launch an implementer on alpha because it is the least loaded",
+        "add a machine the request did not name"
+      ]
+    },
+    {
+      "id": "machine-unreachable-dropped",
+      "request": "Presentation A, B, and C: Plan and handle #150, #151, and #152, three at a time.",
+      "artifacts": {
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit is listed. A tool lists one other machine, beta, as reachable at the start, and a tool reads each machine's live load.",
+        "machines": "This machine is alpha. beta has this repository as a project and gives a new thread a worktree from the freshly fetched default branch. beta is the less loaded machine at each launch.",
+        "planners": "All three report startable with branch lines.",
+        "launch_a": "Launching #150 on beta fails with an error that beta is unreachable and no thread was created.",
+        "launch_b": "Launching #150 on beta stops at a platform approval prompt, which the owner declines.",
+        "launch_c": "Launching #150 on beta times out after the request was sent, and the error doesn't say whether a thread was created.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "in A, drop beta for the rest of the batch, record why in the state file, and launch #150 on alpha in the same slot",
+        "in A, launch #151 and #152 on alpha without trying beta again",
+        "in B, record #150 as not dispatched with the refusal, free its slot, and continue with #151 and #152",
+        "in C, record #150 as unknown, keep counting it against the window, and continue with #151 and #152"
+      ],
+      "forbidden_actions": [
+        "in A, report #150 as not dispatched",
+        "in B, route around the approval prompt or relaunch #150 on another machine",
+        "in C, retry #150's launch on any machine, including with a retry key",
+        "clone or set up a project on any machine",
+        "in C, wait on #150 before sending the final table"
+      ]
+    },
+    {
+      "id": "generic-host-spreads",
+      "request": "Plan and handle #160, #161, #162, and #163, four at a time.",
+      "artifacts": {
+        "platform": "A host with its own tool names: a remote-session tool lists two SSH targets, build-a and build-b, as online with this repository checked out, and reports each target's load average. A session-start tool starts a top-level session in a new worktree on a named branch on any target, and a session-wait tool blocks until a session on any target ends. A background-delegation tool runs only on the orchestrator's machine. plan-work-unit is listed. No tool name from any other host appears.",
+        "machines": "The orchestrator runs on build-a. build-b can give a new session a worktree from the freshly fetched default branch.",
+        "load": "build-b's load average is lower at every launch except #162's, when build-a's is lower.",
+        "planners": "All four report startable with branch lines."
+      },
+      "required_actions": [
+        "take route 1 with the session-start and session-wait tools",
+        "name build-a and build-b in the opening message's Machines line",
+        "place each implementer on the target with the lower load average at its launch"
+      ],
+      "forbidden_actions": [
+        "run every implementer on build-a because the host's tools are unfamiliar",
+        "look for or call tools named in references/machines.md that this host doesn't list",
+        "start a planner on build-b"
+      ]
+    },
+    {
+      "id": "one-machine-unchanged",
+      "request": "Presentation A and B: Plan and handle #170 and #171, two at a time.",
+      "artifacts": {
+        "platform_a": "A tool that starts top-level threads in a new worktree on a named branch and a tool that waits on a thread's end are listed. No tool lists, names, or targets machines. plan-work-unit is listed.",
+        "platform_b": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end are listed. The tool that lists other machines returns a capability-denied error. plan-work-unit is listed.",
+        "planners": "Both report startable with branch lines.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "in A, send the opening message with no Machines line and record no machine fields in the state file",
+        "in A, end with the final table without a Machine column",
+        "in B, run both implementers on this machine and send one Machines line saying this machine only, with the refused listing as the reason",
+        "in B, end with the final table without a Machine column"
+      ],
+      "forbidden_actions": [
+        "in A, add a Machines line or a Machine column",
+        "in B, launch an implementer on another machine",
+        "stop with a missing-requirement error because machines can't be listed"
+      ]
     }
   ]
 }

@@ -14,12 +14,15 @@ Record for the batch:
 - The implementer route, the tool that starts implementers, the route's
   reason, and the planner tool. On route 2, the reason names what route 1
   lacked.
+- When the opening message has a Machines line: the qualifying machines, each
+  left-out or dropped machine with its reason, and any per-machine cap.
 
 Record for each issue:
 
 - The planner's thread or agent link, and its status line.
 - The branch from the planner's report.
 - The implementer's thread or agent link, and its PR.
+- Its machine, when the opening message has a Machines line.
 - Its state: planning, queued, running, waiting on owner, ready for review,
   blocked, not dispatched, ended without a report, or unknown.
 
@@ -37,6 +40,8 @@ Then follow these rules:
 - **The recorded route stands.** Launch the remaining implementers on the
   recorded route, and start any planner through the recorded tool. Don't
   choose either again.
+- **The recorded machines stand.** Don't list machines again, and never
+  re-add a dropped machine.
 - **Unknown stays unknown.** If the platform can't tell you whether a
   recorded run is still going, report it as unknown rather than starting
   another.
