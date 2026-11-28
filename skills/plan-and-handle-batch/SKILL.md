@@ -29,7 +29,7 @@ comment edits, and no branches, commits, or code changes in your checkout.
 Follow this procedure:
 
 1. Check the requirements.
-2. Choose the planner tool and the implementer route.
+2. Choose the planner tool, the implementer route, and the machines.
 3. Read the request into an ordered issue list and a window.
 4. Write the state file, then send the opening message.
 5. Plan every issue.
@@ -89,14 +89,19 @@ batch (for a tracker, the set resolved by `references/request-sources.md`
 without per-launch confirmation, and counts as the user's request where a host
 requires one for new top-level threads. If the host still refuses top-level
 threads, switch to route 2 for that launch and the rest, update the state file
-with the refusal as the reason, and tell the owner in one line.
+with the refusal as the reason, and tell the owner in one line. Keep only the
+recorded machines route 2 can target with the same wake, and record each
+dropped machine and why.
 
 This assignment doesn't authorize choosing, adding, or dropping issues beyond
-Read the Request, merging or landing, restarting an ended implementer run, or
-working in another repository.
+Read the Request, merging or landing, restarting an ended implementer run,
+setting up a project on another machine, or working in another repository.
 
 Never route around a platform approval prompt. On a refused or failed launch,
 record the issue as not dispatched with the error, free its slot, and continue.
+With more than one machine, Place Each Launch decides instead for a launch
+on another machine that fails before anything starts, and for an unclear
+launch.
 
 ## Choose the Routes
 
@@ -118,6 +123,43 @@ every tool the session lists, loaded or not (see Requirements).
   top-level threads.
 - **Record both.** Write the route, implementer tool, route reason, and planner
   tool to the state file, and name them in the opening message.
+
+## Choose the Machines
+
+Choose where implementers may run before the opening message, which names the
+machines. Planners stay on the planner tool's default machine.
+
+- **Load the machine tools first.** Load every named-but-unloaded tool that
+  lists machines, reads their load, or lists their projects, as Requirements
+  says for thread tools. Decide what the host can name only after that.
+- **Find the machines.** List the machines the recorded implementer route can
+  target. The orchestrator's own machine always counts. Another machine
+  qualifies only when all of these hold:
+  - The host reports it reachable now.
+  - It already has this repository as a project the host can start work in.
+    Never clone or set up a project to make a machine qualify.
+  - The route can give the implementer an isolated checkout there from the
+    freshly fetched default branch.
+  - The same wake on completion covers a run there.
+- **No machine tool.** When no listed tool lists or targets other machines,
+  skip the rest of this section: the batch runs as it always has, with no
+  Machines line. If the request names a machine other than this one, ask
+  before launching anything.
+- **Only this machine.** When the listing names no other machine, only this
+  one qualifies, or the host refuses the listing, run here. Say so in one
+  Machines line, with each left-out machine and why.
+- **Honor the request's words.** "Only on X", "spread over X and Y", and "at
+  most two on Y" narrow the set or cap a machine. Apply them once you've read
+  the request, before the opening message. Otherwise use
+  every qualifying machine. If the words leave no qualifying machine, ask
+  before launching anything.
+- **Route 2.** Count another machine only where the delegate tool can target
+  one. A subagent that always runs beside the orchestrator stays local.
+- **Record the set.** Write the qualifying machines, each left-out machine with
+  its reason, and any per-machine cap to the state file.
+
+For one host's tools, read `references/machines.md` §host-examples. The neutral
+text above governs on any host that file doesn't cover.
 
 ## Read the Request
 
@@ -223,6 +265,39 @@ Handle #N, implementation plan in comments.
   line. Branch setup is required there so the PR doesn't start from a stale
   base, and it creates a worktree where a subagent gets no checkout of its own.
 
+#### Place Each Launch
+
+With more than one machine in the recorded set, choose one at each launch:
+
+- **Least loaded first.** Read each machine's live load where the host reports
+  it, and pick the least loaded. Live load beats counting this batch's runs,
+  because other batches and sessions share the machines.
+- **Fewest of this batch on a close call.** Where the readings are close, or
+  the host reports no load, pick the machine running the fewest of this
+  batch's implementers, rotating on ties.
+- **Add a burst's launches to one reading.** A reading taken minutes after a
+  launch doesn't show that launch's load yet. Launches minutes apart share
+  the reading taken before the first: add each of this batch's launches since
+  then to its machine's load, then pick the least loaded.
+- **Caps apply on top of the window.** Skip a machine at its cap from the
+  request. When every allowed machine is at its cap, the next unit waits for
+  a capped machine's slot to free, even after a drop.
+- **Never move a running implementer.** Record the unit's machine in the state
+  file at launch.
+- **Drop a machine on a pre-start failure.** A launch on another machine can
+  fail before anything starts (it's unreachable, or the project is missing).
+  Then drop that machine for the rest of the batch, record why, and launch the
+  unit on the least loaded remaining machine, in the same slot. If no machine
+  remains, record the unit as not dispatched with each error.
+- **Approval refusal.** A launch refused by an approval prompt stays not
+  dispatched (see Authorization).
+- **Unclear launch.** A lost reply, a timeout after the request was sent, or
+  an error that doesn't say whether a run started.
+- **Never retry an unclear launch.** Retry it nowhere, since a second run
+  could duplicate its branch or PR. Record it as unknown, and keep counting
+  it against the window and its machine's cap, since it may be running. Don't
+  wait on it.
+
 ### Keep the Window Full
 
 Count a unit against the window from launch until its run ends, reading its
@@ -240,8 +315,8 @@ owner the question and unit link to resume by hand.
 
 - **Start on a free slot.** When a slot frees and the queue isn't empty, start
   the next queued issue.
-- **Never exceed the window.** Count only this batch's implementers, not
-  planners, other batches, or other threads.
+- **Never exceed the window.** Count only this batch's implementers, on all
+  machines together, not planners, other batches, or other threads.
 - **Apply a new window going forward.** Apply mid-run window changes to later
   launches only; never stop a running unit.
 
@@ -265,6 +340,9 @@ End the batch and send the report once nothing you wait on is still working:
 - **Subagents:** Every running route 2 implementer (including any moved off
   route 1 by host refusal), since its report reaches the owner only through
   you.
+- **Unknown launches:** Never. When unknown launches fill the window, or hold
+  every allowed machine at its cap, report the rest as queued behind an
+  unknown launch.
 
 Once the queue is empty, stop waiting on route 1 threads. The owner can open,
 read, and answer each top-level thread directly, where it posts its own handoff

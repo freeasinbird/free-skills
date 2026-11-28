@@ -58,6 +58,23 @@ repository.
   route 2, wait for every subagent to end.
 - `resumed-session`: Read the state file first and relaunch nothing.
 - `final-table-every-issue`: Report every listed issue in one table.
+- `machines-by-live-load`: Read live load at each launch, place on the least
+  loaded machine, settle a close call by the fewest of this batch's
+  implementers, count the window across both machines, and add a Machine
+  column.
+- `machines-rotate-without-load`: Without load readings, rotate implementers
+  to the machine running the fewest of this batch's.
+- `machine-missing-project-left-out`: Leave out a machine without the
+  repository's project, say why in the Machines line, and set up nothing.
+- `request-restricts-machines`: Use only the machines the request names, even
+  when another is less loaded.
+- `machine-unreachable-dropped`: Drop an unreachable machine and relaunch the
+  unit elsewhere; keep an approval-refused launch not dispatched; never retry
+  an unclear launch, and keep counting it against the window.
+- `generic-host-spreads`: Spread implementers on a host whose tool names
+  appear nowhere in this skill.
+- `one-machine-unchanged`: With no machine concept, add no Machines line or
+  Machine column; with a refused listing, run here and say so in one line.
 
 ## Rerunning Trigger Cases
 
@@ -84,5 +101,5 @@ two-presentation case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 22 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 29 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
