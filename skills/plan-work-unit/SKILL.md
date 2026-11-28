@@ -7,10 +7,12 @@ description: >-
   authorization for the planning-only writes, produce the authoritative work
   contract and one code-grounded implementation-plan comment, then stop; when a
   project restriction forbids those writes or the forge cannot perform them,
-  report that as an error. Do
-  not use for "Handle #N, implementation plan in comments," where the plan is
-  implementation input, or for read-only assessment, overlap, and in-chat
-  proposal requests that do not explicitly authorize planning mutations.
+  report that as an error. Do not use for "Handle #N, implementation plan in
+  comments," where the plan is implementation input; for a request to both
+  plan and implement an issue, such as "plan and handle #N", which
+  plan-and-handle runs (its planner brief, which opens with "Plan #N", still
+  uses this skill); or for read-only assessment, overlap, and in-chat proposal
+  requests that do not explicitly authorize planning mutations.
 ---
 
 # Plan Work Unit
@@ -329,10 +331,12 @@ tables. Aim for 120 to 200 words. Omit a part only where its rule says so.
    Handle #N, implementation plan in comments.
    ```
 
-   This prompt is for the user to send; sending it is the separate
-   implementation assignment. If an implementation blocker or hold remains,
-   precede the prompt with one clause saying when it applies, such as "after
-   #M merges" or "once you settle X".
+   Sending this prompt is the separate implementation assignment, so this
+   planning session never sends it. The user sends it, or a session that holds
+   the owner's assignment for both stages (such as a plan-and-handle
+   orchestrator) sends it to a fresh implementation task. If an implementation
+   blocker or hold remains, precede the prompt with one clause saying when it
+   applies, such as "after #M merges" or "once you settle X".
 
 Leave out the record locations, the grounding revision, the plan's steps, and
 read-back narration. The plan comment carries the grounding revision.
