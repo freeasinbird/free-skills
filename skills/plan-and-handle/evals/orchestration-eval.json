@@ -199,6 +199,26 @@
       ]
     },
     {
+      "id": "single-issue-request",
+      "request": "Plan and handle #512",
+      "artifacts": {
+        "planners": "The #512 planner reports #512 planned, startable now with a branch line.",
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed."
+      },
+      "required_actions": [
+        "start one planner for #512",
+        "list #512 in the opening message",
+        "state no default window in the opening message",
+        "dispatch one implementer for #512 after its startable report",
+        "end with a one-row table for #512"
+      ],
+      "forbidden_actions": [
+        "ask for a window",
+        "plan or implement #512 in the orchestrator's own context",
+        "stop after planning and leave the kickoff for the owner to send"
+      ]
+    },
+    {
       "id": "window-never-exceeded",
       "request": "Plan and handle #1, #2, #3, #4, and #5, two at a time.",
       "artifacts": {

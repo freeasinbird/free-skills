@@ -36,7 +36,23 @@
     "should_trigger": true
   },
   {
+    "query": "Plan and handle #512",
+    "should_trigger": true
+  },
+  {
+    "query": "Plan #77, then implement it once the plan is ready",
+    "should_trigger": true
+  },
+  {
     "query": "Plan #125",
+    "should_trigger": false
+  },
+  {
+    "query": "Plan #512\n\nThe owner assigned this in their request: \"plan and handle #512\".\n\nUse the plan-work-unit skill.",
+    "should_trigger": false
+  },
+  {
+    "query": "Handle #512, implementation plan in comments.\n\nThe owner assigned this in their request: \"plan and handle #512\".",
     "should_trigger": false
   },
   {

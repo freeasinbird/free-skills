@@ -6,10 +6,12 @@ repository.
 
 ## Files
 
-- `trigger-eval.json` separates batch plan-and-handle requests from a single
-  plan or handle step, plan-only and implement-only batches, triage, a
-  read-only tracker question, and landing. Its positives include a request
-  that points at a tracker.
+- `trigger-eval.json` separates plan-and-handle requests from a single plan
+  or handle step, plan-only and implement-only batches, triage, a read-only
+  tracker question, and landing. Its positives include a request that points
+  at a tracker and one-issue requests for both stages. Its negatives include
+  the planner and implementer briefs this skill sends, which quote the
+  owner's request.
 - `orchestration-eval.json` describes orchestration inputs and the actions
   each case requires or forbids.
 
@@ -36,6 +38,8 @@ repository.
   implementers to claim.
 - `window-from-words-and-default`: Read "one at a time" as 1; state the
   default of 3 when no number is given.
+- `single-issue-request`: Plan and handle one issue with no window default,
+  dispatch its implementer, and end with a one-row table.
 - `window-never-exceeded`: Keep at most the window running and start the next
   queued issue when a slot frees.
 - `planner-question-relayed`: Relay a pre-write planner question and return
@@ -101,5 +105,5 @@ two-presentation case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 29 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 30 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
