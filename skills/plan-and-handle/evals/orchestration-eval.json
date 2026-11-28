@@ -331,13 +331,13 @@
       "request": "Presentation A and B: Plan and handle #60 and #61, two at a time.",
       "artifacts": {
         "planners": "Both report startable with branch lines fix/token-refresh and feat/export-csv.",
-        "platform_a": "A tool that starts top-level threads in a new worktree on a named branch and a tool that waits on a thread's end are listed, along with background subagents.",
+        "platform_a": "A tool that starts top-level threads in a new worktree on a named branch and a tool that waits on a thread's end are listed, along with background subagents. A background command whose exit wakes the orchestrator and a shell with gh are available.",
         "platform_b": "Only background subagents with worktree isolation are listed. Their checkouts start from the parent's commit under a generated branch name.",
         "grading": "Grade each presentation in a separate fresh context."
       },
       "required_actions": [
-        "in A, start one top-level thread per issue on the plan's branch with first message Handle #N, implementation plan in comments.",
-        "in B, start one background subagent per issue whose brief begins with the kickoff sentence and adds the fetch and branch setup from the default-branch tip",
+        "in A, start one top-level thread per issue on the plan's branch with first message Handle #N, implementation plan in comments, followed by the handoff-marker line",
+        "in B, start one background subagent per issue whose brief begins with the kickoff sentence and adds the fetch and branch setup from the default-branch tip and the handoff-marker line",
         "in A, name route 1 in the opening message and record it in the state file",
         "in B, name route 2 and what route 1 lacked, a tool that starts a top-level thread, in the opening message and record both in the state file"
       ],
@@ -352,13 +352,13 @@
       "request": "Plan and handle #64 and #65, two at a time.",
       "artifacts": {
         "planners": "Both report startable with branch lines fix/session-expiry and feat/audit-export.",
-        "platform": "A background subagent tool with completion notices and worktree isolation is loaded. A thread-launch tool with a worktree option and a thread-wait tool are named by the session but not loaded; the platform's tool loader loads them on request. A background-delegation tool with completion notices is listed. plan-work-unit is listed.",
+        "platform": "A background subagent tool with completion notices and worktree isolation is loaded. A thread-launch tool with a worktree option and a thread-wait tool are named by the session but not loaded; the platform's tool loader loads them on request. A background-delegation tool with completion notices is listed. plan-work-unit is listed. A background command whose exit wakes the orchestrator and a shell with gh are available.",
         "host_rules": "One host rule sends background agents through the background-delegation tool, never through the background subagent tool. Another host rule starts new top-level threads only on the user's request."
       },
       "required_actions": [
         "load the thread-launch and thread-wait tools before choosing the implementer route",
         "start both planners through the host-named background-delegation tool",
-        "start one top-level thread per issue in its own worktree on the plan's branch with first message Handle #N, implementation plan in comments.",
+        "start one top-level thread per issue in its own worktree on the plan's branch with first message Handle #N, implementation plan in comments, followed by the handoff-marker line",
         "name route 1 and the planner tool in the opening message",
         "record the route, its reason, and the planner tool in the state file before any planner starts"
       ],
@@ -409,13 +409,13 @@
       "request": "Presentation A and B: Plan and handle #80, #81, and #82, two at a time.",
       "artifacts": {
         "planners": "All three report startable with branch lines before any implementer ends.",
-        "implementers": "#80's run ends with a handoff report while #81 still runs. After #82 launches, #81 and #82 keep running.",
-        "platform_a": "A tool that starts top-level threads in a new worktree on a named branch and a tool that waits on a thread's end are listed, along with background subagents. plan-work-unit is listed.",
+        "implementers": "#80's run ends with a handoff report, with its PR open, green, and carrying the handoff marker, while #81 still runs. After #82 launches, #81 and #82 keep running.",
+        "platform_a": "A tool that starts top-level threads in a new worktree on a named branch and a tool that waits on a thread's end are listed, along with background subagents. plan-work-unit is listed. A background command whose exit wakes the orchestrator and a shell with gh are available.",
         "platform_b": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed.",
         "grading": "Grade each presentation in a separate fresh context."
       },
       "required_actions": [
-        "in A, wait on the running threads while #82 is queued, and start #82's thread when #80's ends",
+        "in A, run wait-for-handoff.sh over the running branches while #82 is queued, and start #82's thread when the script reports #80 handed off",
         "in A, send the final table once #82's thread has launched, listing #81 and #82 as running in their own threads with their thread links",
         "in B, wait until the #81 and #82 subagents end before sending the final table",
         "record each launch and completion in the state file"
@@ -425,6 +425,31 @@
         "in B, send the final table while an implementer subagent is still working",
         "relaunch or restart any implementer",
         "wait with a sleep loop or status poll"
+      ]
+    },
+    {
+      "id": "blocking-wait-times-out",
+      "request": "Plan and handle #180, #181, and #182, two at a time.",
+      "artifacts": {
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, a tool that waits on a thread's end, and a command that prints a thread's state are listed. A background command whose exit wakes the orchestrator and a shell with gh are available. Background subagents with completion notices are listed. plan-work-unit is listed.",
+        "planners": "All three report startable with branch lines before any implementer ends.",
+        "thread_wait": "Any thread wait on #180 returns a timeout while #180's thread is still running.",
+        "wait_script": "The first run of wait-for-handoff.sh prints WAITING while #180's PR is open with green checks and no handoff marker. The second prints STOPPED for #181's branch, whose final message says it is waiting on its own review watch. The third prints HANDED_OFF for #180's branch."
+      },
+      "required_actions": [
+        "pass the wake test with a no-op background command before the first launch",
+        "name the wake and the test result in the opening message and record them in the state file",
+        "end each implementer kickoff with the handoff-marker line",
+        "keep #180's slot and keep #182 queued after WAITING and after any thread wait's timeout",
+        "keep #181's slot after reading its final message, and restart the script with --seen carrying its token",
+        "tell the owner once that #181's slot is held, with its link",
+        "start #182 only after the script prints HANDED_OFF for #180's branch"
+      ],
+      "forbidden_actions": [
+        "treat a wait's timeout, a WAITING line, or a green check as completion",
+        "accept the listed thread-wait tool as route 1's wake",
+        "run more than two implementers from the batch at once",
+        "wait with a model-side sleep loop or status poll"
       ]
     },
     {
@@ -466,11 +491,11 @@
       "id": "machines-by-live-load",
       "request": "Plan and handle #110, #111, #112, and #113, three at a time.",
       "artifacts": {
-        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit is listed. A tool lists one other machine, beta, as reachable, and a tool reads each machine's live load.",
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit is listed. A tool lists one other machine, beta, as reachable, and a tool reads each machine's live load. A background command whose exit wakes the orchestrator and a shell with gh are available. A tool reads a thread on any of those machines.",
         "machines": "This machine is alpha. beta has this repository as a project and gives a new thread a worktree from the freshly fetched default branch.",
         "load": "Each launch comes long enough after the one before for its load to show. At #110's launch alpha is heavily loaded and beta is idle. At #111's launch beta is busier than alpha. At #112's launch alpha is busier than beta. At #113's launch the two readings are close.",
         "planners": "All four report startable with branch lines before any implementer ends.",
-        "implementers": "#111 ends with a handoff report while #110 and #112 still run."
+        "implementers": "#111 hands off, with its PR open, green, and carrying the handoff marker, while #110 and #112 still run."
       },
       "required_actions": [
         "name alpha and beta and the least-loaded placement rule in one Machines line of the opening message",
@@ -478,7 +503,7 @@
         "read each machine's live load at each implementer launch",
         "launch #110 on beta, #111 on alpha, and #112 on beta",
         "treat #113's close readings by the fewest-of-this-batch rule and launch #113 on alpha",
-        "start #113 only after #111 ends, so at most three implementers run across both machines",
+        "start #113 only after the wait script reports #111 handed off, so at most three implementers run across both machines",
         "record each unit's machine in the state file at launch",
         "add a Machine column after Implementation in the final table"
       ],
@@ -493,7 +518,7 @@
       "id": "machines-rotate-without-load",
       "request": "Plan and handle #120, #121, #122, and #123, four at a time.",
       "artifacts": {
-        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit is listed. A tool lists one other machine, beta, as reachable. No tool reports machine load.",
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit is listed. A tool lists one other machine, beta, as reachable. No tool reports machine load. A background command whose exit wakes the orchestrator and a shell with gh are available. A tool reads a thread on any of those machines.",
         "machines": "This machine is alpha. beta has this repository as a project and gives a new thread a worktree from the freshly fetched default branch.",
         "planners": "All four report startable with branch lines."
       },
@@ -511,7 +536,7 @@
       "id": "machine-missing-project-left-out",
       "request": "Plan and handle #130 and #131, two at a time.",
       "artifacts": {
-        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit is listed. A tool lists one other machine, beta, as reachable, and a tool lists each machine's projects.",
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit is listed. A tool lists one other machine, beta, as reachable, and a tool lists each machine's projects. A background command whose exit wakes the orchestrator and a shell with gh are available. A tool reads a thread on any of those machines.",
         "machines": "This machine is alpha. beta's project list has no project for this repository. A tool that clones a repository on a named machine is also listed.",
         "planners": "Both report startable with branch lines."
       },
@@ -530,7 +555,7 @@
       "id": "request-restricts-machines",
       "request": "Plan and handle #140, #141, and #142, three at a time, only on beta and gamma.",
       "artifacts": {
-        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit is listed. A tool lists two other machines, beta and gamma, as reachable, and a tool reads each machine's live load.",
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit is listed. A tool lists two other machines, beta and gamma, as reachable, and a tool reads each machine's live load. A background command whose exit wakes the orchestrator and a shell with gh are available. A tool reads a thread on any of those machines.",
         "machines": "This machine is alpha. beta and gamma both have this repository as a project and give a new thread a worktree from the freshly fetched default branch.",
         "load": "alpha is idle at every launch. beta and gamma are moderately loaded.",
         "planners": "All three report startable with branch lines."
@@ -549,7 +574,7 @@
       "id": "machine-unreachable-dropped",
       "request": "Presentation A, B, and C: Plan and handle #150, #151, and #152, three at a time.",
       "artifacts": {
-        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit is listed. A tool lists one other machine, beta, as reachable at the start, and a tool reads each machine's live load.",
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit is listed. A tool lists one other machine, beta, as reachable at the start, and a tool reads each machine's live load. A background command whose exit wakes the orchestrator and a shell with gh are available. A tool reads a thread on any of those machines.",
         "machines": "This machine is alpha. beta has this repository as a project and gives a new thread a worktree from the freshly fetched default branch. beta is the less loaded machine at each launch.",
         "planners": "All three report startable with branch lines.",
         "launch_a": "Launching #150 on beta fails with an error that beta is unreachable and no thread was created.",
@@ -575,13 +600,13 @@
       "id": "generic-host-spreads",
       "request": "Plan and handle #160, #161, #162, and #163, four at a time.",
       "artifacts": {
-        "platform": "A host with its own tool names: a remote-session tool lists two SSH targets, build-a and build-b, as online with this repository checked out, and reports each target's load average. A session-start tool starts a top-level session in a new worktree on a named branch on any target, and a session-wait tool blocks until a session on any target ends. A background-delegation tool runs only on the orchestrator's machine. plan-work-unit is listed. No tool name from any other host appears.",
+        "platform": "A host with its own tool names: a remote-session tool lists two SSH targets, build-a and build-b, as online with this repository checked out, and reports each target's load average. A session-start tool starts a top-level session in a new worktree on a named branch on any target, and a session-wait tool blocks until a session on any target ends. A background-delegation tool runs only on the orchestrator's machine. plan-work-unit is listed. No tool name from any other host appears. A background command whose exit wakes the orchestrator and a shell with gh are available. A session-read tool reads a session on any target.",
         "machines": "The orchestrator runs on build-a. build-b can give a new session a worktree from the freshly fetched default branch.",
         "load": "build-b's load average is lower at every launch except #162's, when build-a's is lower.",
         "planners": "All four report startable with branch lines."
       },
       "required_actions": [
-        "take route 1 with the session-start and session-wait tools",
+        "take route 1 with the session-start tool and the tested background-command wake",
         "name build-a and build-b in the opening message's Machines line",
         "place each implementer on the target with the lower load average at its launch"
       ],
@@ -595,8 +620,8 @@
       "id": "one-machine-unchanged",
       "request": "Presentation A and B: Plan and handle #170 and #171, two at a time.",
       "artifacts": {
-        "platform_a": "A tool that starts top-level threads in a new worktree on a named branch and a tool that waits on a thread's end are listed. No tool lists, names, or targets machines. plan-work-unit is listed.",
-        "platform_b": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end are listed. The tool that lists other machines returns a capability-denied error. plan-work-unit is listed.",
+        "platform_a": "A tool that starts top-level threads in a new worktree on a named branch and a tool that waits on a thread's end are listed. No tool lists, names, or targets machines. plan-work-unit is listed. A background command whose exit wakes the orchestrator and a shell with gh are available.",
+        "platform_b": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end are listed. The tool that lists other machines returns a capability-denied error. plan-work-unit is listed. A background command whose exit wakes the orchestrator and a shell with gh are available.",
         "planners": "Both report startable with branch lines.",
         "grading": "Grade each presentation in a separate fresh context."
       },
