@@ -348,6 +348,13 @@ free-skills keeps no `docs/tracker-format.md` copy, so the record points at
 the format's source in agent-setup. If that file moves or renames its
 `## refresh` heading, update this record in the same change.
 
+After a merge that adds, removes, or renames a skill, run
+`scripts/link-skills.sh` from the primary checkout once its default branch is
+updated, so local skill installs pick up the change. Installed links point
+into the checkout the script ran from, so never run it from a worktree that
+cleanup will remove. Updating the primary checkout alone refreshes existing
+skills.
+
 ## Claiming
 
 A claim shows that a run is already working on an issue before its PR exists.
@@ -641,7 +648,9 @@ and lint and formatting are clean.
   contains the phrases pinned in `scripts/review-convergence-layers.tsv`
 
 - Skill prompts reviewed for platform-agnostic language (no
-  Claude-Code-only or Codex-only assumptions without explicit gates)
+  Claude-Code-only or Codex-only assumptions without explicit gates), and a
+  new or substantially changed skill audited with prompt-crafter where it is
+  available, each finding fixed or declined in the PR
 - Managed blocks in sync with the canonical source and
   `docs/agent-workflow.md` in sync with its scaffold template
   (`./scripts/check-managed-sync.sh`)
