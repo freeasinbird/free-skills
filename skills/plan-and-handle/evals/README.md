@@ -1,4 +1,4 @@
-# plan-and-handle-batch evals
+# plan-and-handle evals
 
 These fixtures test routing and the orchestration contract. Keep transcripts,
 simulated delegate output, and grading in a scratch workspace outside the

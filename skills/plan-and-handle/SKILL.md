@@ -1,5 +1,5 @@
 ---
-name: plan-and-handle-batch
+name: plan-and-handle
 description: >-
   Plan and implement a batch of issues in one repository: start one background
   planner per issue running plan-work-unit, then hand each startable plan to
@@ -16,7 +16,7 @@ description: >-
   landing PRs.
 ---
 
-# Plan and Handle Batch
+# Plan and Handle
 
 Run a batch of issues from plan to review-ready PR: one planner per issue, one
 implementer per startable plan in an isolated checkout (up to N running at
@@ -74,7 +74,7 @@ Decide each requirement this way:
 On a miss, launch nothing and stop with this error, naming each missing part:
 
 ```text
-plan-and-handle-batch can't run here: <missing requirement>.
+plan-and-handle can't run here: <missing requirement>.
 Run each issue by hand instead: "Plan #N", then, once the plan is startable,
 "Handle #N, implementation plan in comments." in a fresh session.
 ```
