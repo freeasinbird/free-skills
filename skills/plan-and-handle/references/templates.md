@@ -69,11 +69,19 @@ critical path first, in dispatch order).
 Left out: #899 (open PR #930), #905 (held: Blocker line in Dependencies).
 ```
 
+Whenever the batch filed issues for approved proposals
+(`references/request-sources.md` §approved-proposals), add a line marking
+each new issue with its link. Send it before any planner starts:
+
+```text
+Filed: #530 (new, <link>), #531 (new, <link>).
+```
+
 ## §planner-brief
 
 Brief each planner with this text. Fill in `N`, the project's branch-naming
-rule, and the owner's request. Write a set named earlier, or a tracker's
-resolved units, out as its issue numbers:
+rule, and the owner's request. Write a set named earlier (approved proposals
+included), or a tracker's resolved units, out as its issue numbers:
 
 ```text
 Plan #N

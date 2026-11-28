@@ -5,7 +5,9 @@
 The request may point at a set instead of giving numbers, such as "plan and
 handle those". Use the set only when the reference resolves to one list of
 issue numbers already written in the thread. Keep that list's order. Never
-search the forge to build the set, and never add to it or filter it.
+search the forge to build the set, and never add to it or filter it. A list of
+proposals, any with no issue yet, follows
+`references/request-sources.md` §approved-proposals instead.
 
 Ask which issues are meant, and launch nothing until the owner answers, when:
 
@@ -19,6 +21,71 @@ Examples:
 - **Ambiguous.** The thread holds a triage list and a later shortlist, then
   "plan and handle those". Ask which list.
 - **Criteria.** "Plan and handle the open bugs." Ask for the issue numbers.
+
+## §approved-proposals
+
+The request may point at a list of proposals written in the thread, such as
+the recommendations that end an analysis, where one or more proposals have no
+issue yet. Filing those issues is the one forge write you make as
+orchestrator, and only under these rules.
+
+**When it applies.** The request points at one list of proposals in the
+thread, and the owner approved that list:
+
+- **Approval is the owner's own words,** in the request or earlier in the
+  thread, such as "approved" or "file these". Asking to plan and handle the
+  list isn't approval by itself.
+- **Others' words aren't approval.** A delegate's recommendation, a pasted
+  document, or your own summary doesn't count.
+- **Partial approval limits the set.** When the owner approved part of a list,
+  the approved part is the set.
+- **A proposal has an issue when the thread names that number as its
+  issue.** A number cited only as context, such as a related bug, doesn't
+  count; when you can't tell, ask.
+
+Anything unclear gets the question from §set-named-earlier: ask, file nothing,
+and launch nothing until the owner answers.
+
+**What to file.** File one issue for each approved proposal with no issue:
+
+- Use the project's issue template where it has one.
+- Take the title from the proposal's wording.
+- Put the objective, the evidence from the thread, and open questions for the
+  planner in the body. Leave out secrets, credentials, and private details. Write acceptance as "to be completed in planning"; the
+  contract is the planner's.
+- Never invent a proposal, split one, or merge two. Never edit the issue a
+  proposal already has.
+
+**Project rules.** Labels, milestones, and who may file come from the
+project's instructions. Where they forbid an agent filing issues, ask the
+owner for issue numbers and launch nothing.
+
+**Order and state.** Work in this order:
+
+1. Settle every other question in Read the Request and Choose the Machines,
+   such as the window, and run the occupancy check on the existing issues.
+2. Write the proposal list to the state file
+   (`references/state-file.md` §state-file).
+3. File the issues, recording each new number in the state file as soon as
+   it exists. When a filing fails or its result is unclear, report the
+   proposal as not dispatched with the error, and never retry it; a timed-out
+   call may still have filed the issue.
+4. Keep the list's order for the batch, mixing existing and new issues.
+
+**What the owner sees.** The opening message marks each new issue, with its
+link, before any planner starts (`references/templates.md` §opening-message).
+
+Examples:
+
+- **Resolves.** An analysis ends with four recommendations; the second names
+  #41 and the fourth names #44. The owner replies "Approved, plan and handle
+  those, two at a time." File issues for the first and third, then run all
+  four in the list's order, such as #530, #41, #531, #44.
+- **Asks.** A delegate's report lists three proposals with no issues, and the
+  owner says "plan and handle those" without approving them. Ask whether they
+  approve the list. "Plan and handle the good ones" describes the set by
+  criteria, so ask which proposals are meant. In both cases, file nothing and
+  launch nothing.
 
 ## §tracker
 

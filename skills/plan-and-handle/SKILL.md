@@ -25,7 +25,9 @@ once), and one status table at the end.
 
 As orchestrator, you launch delegates, relay questions, keep the window full,
 keep the state file, and report. Never plan or implement yourself: no issue or
-comment edits, and no branches, commits, or code changes in your checkout.
+comment edits, and no branches, commits, or code changes in your checkout. The
+one exception is filing an issue for each owner-approved proposal that has
+none (`references/request-sources.md` §approved-proposals).
 
 Follow this procedure:
 
@@ -93,6 +95,10 @@ threads, switch to route 2 for that launch and the rest, update the state file
 with the refusal as the reason, and tell the owner in one line. Keep only the
 recorded machines route 2 can target with the same wake, and record each
 dropped machine and why.
+
+For a list of owner-approved proposals, the assignment also covers filing the
+issues that `references/request-sources.md` §approved-proposals allows, and
+nothing more.
 
 This assignment doesn't authorize choosing, adding, or dropping issues beyond
 Read the Request, merging or landing, restarting an ended implementer run,
@@ -183,8 +189,10 @@ Read four things from the request's plain words:
 
 For a request without direct issue numbers (an earlier list in the thread or
 criteria), read `references/request-sources.md` §set-named-earlier first. For a
-tracker issue or its units, read `references/request-sources.md` §tracker
-first.
+list of proposals in the thread, any with no issue, read
+`references/request-sources.md` §approved-proposals first; it writes the state
+file and files issues before the opening message. For a tracker issue
+or its units, read `references/request-sources.md` §tracker first.
 
 ### Occupied Issues
 
