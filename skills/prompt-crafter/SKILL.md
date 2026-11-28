@@ -7,11 +7,13 @@ description: >-
   Use when the user asks to author a new prompt payload, make a cross-cutting
   edit to shared prompt principles, review or audit existing prompts for
   adherence problems, align prompt variants across tools, or asks how well
-  their agent config files actually work. Also use when the user mentions
-  "prompt payload", "shared core", or "per-tool tail". Not for scaffolding
-  AGENTS.md files or syncing managed workflow sections (the agent-setup
-  skill's job), not for one-off conversational prompts, and not for API-level
-  prompt engineering (tool schemas, application system prompts).
+  their agent config files actually work. Also use before handing off a new
+  or substantially changed skill prompt (a SKILL.md or its reference files),
+  and when the user mentions "prompt payload", "shared core", or "per-tool
+  tail". Not for scaffolding AGENTS.md files or syncing managed workflow
+  sections (the agent-setup skill's job), not for one-off conversational
+  prompts, and not for API-level prompt engineering (tool schemas,
+  application system prompts).
 ---
 
 # Prompt Crafter
@@ -21,7 +23,8 @@ and verify instructions so the target model actually follows them. A payload
 here is a prompt that ships and persists: a system configuration file
 (CLAUDE.md, AGENTS.md, and equivalents), a pasteable chat-interface
 instruction block (ChatGPT Custom Instructions, Claude personal
-preferences), or a family of such variants kept aligned across tools. The
+preferences), or a family of such variants kept aligned across tools. An
+agent skill's prompt (its SKILL.md and reference files) is a payload too. The
 skill covers three activities: authoring a new payload, making a
 cross-cutting edit that spans several per-tool variants without breaking
 their alignment, and reviewing or auditing existing payloads for the defect

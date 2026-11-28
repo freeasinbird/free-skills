@@ -641,7 +641,9 @@ and lint and formatting are clean.
   contains the phrases pinned in `scripts/review-convergence-layers.tsv`
 
 - Skill prompts reviewed for platform-agnostic language (no
-  Claude-Code-only or Codex-only assumptions without explicit gates)
+  Claude-Code-only or Codex-only assumptions without explicit gates), and a
+  new or substantially changed skill audited with prompt-crafter where it is
+  available, each finding fixed or declined in the PR
 - Managed blocks in sync with the canonical source and
   `docs/agent-workflow.md` in sync with its scaffold template
   (`./scripts/check-managed-sync.sh`)
