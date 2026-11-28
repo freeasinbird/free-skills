@@ -2,19 +2,19 @@
 name: visual-evidence
 description: >-
   Capture before/after screenshots of a UI change so a reviewer can see it, or
-  check, review, and upload screenshots that already exist. Use this when
-  implementing or reviewing a visual change (a UI bug fix, a
-  CSS/layout/spacing/typography fix, a new component or screen, a theming
-  change, or a visual regression), or when the user asks to "show the change",
-  "add a screenshot", or "before/after". Also use it when you hold screenshots
-  or screen recordings from any source (a project capture script, screenshot
-  tests, the user, QA) and are about to put them on a PR or issue: "attach the
-  screenshots", "upload the screenshots", or filling a PR's Screenshots
-  section. Capture early: the fix often destroys the *before* state. Uploads
-  use `gh --attach` or an installed gh-imgup. Reviewing each image for
-  sensitive data before uploading is mandatory. Not for non-visual work
-  (logic, backend, or docs with no output), an image that isn't rendered UI (a
-  diagram or photo), or an explicit request to upload with gh-imgup.
+  check, review, and upload existing screenshots. Use when implementing or
+  reviewing a visual change (a UI bug fix, a CSS/layout/spacing/typography
+  fix, a new component or screen, a native app's window, menu, or menu bar
+  item, a theming change, or a visual regression), or when the user asks to
+  "show the change", "add a screenshot", or "before/after". Also use when you
+  hold screenshots or screen recordings from any source (a project capture
+  script, screenshot tests, the user, QA) and will put them on a PR or issue:
+  "attach the screenshots", "upload the screenshots", or filling a PR's
+  Screenshots section. Capture early: a fix often destroys the *before*.
+  Uploads use `gh --attach` or an installed gh-imgup. Reviewing each image
+  for sensitive data before upload is mandatory. Not for non-visual work
+  (logic, backend, or docs with no output), an image that isn't rendered UI
+  (a diagram or photo), or an explicit request to upload with gh-imgup.
 ---
 
 # Visual Evidence
@@ -65,8 +65,12 @@ Before the first screenshot, choose a method that can reach the state:
 - **State needs setup:** For clicks, login, or prior navigation, use a
   stateful browser or application test setup that can establish the state.
   Tool availability alone doesn't prove it can reach it.
+- **Native app UI:** Follow Native App UI below.
 - **No usable method:** Name the missing capability and uncaptured state.
-  Don't present a closed menu, login page, or blank shot as the requested state.
+  Don't present a closed menu, login page, or blank shot as the requested
+  state. A text dump of the UI, such as a list of menu rows, an accessibility
+  tree, or a view hierarchy, isn't visual evidence. When no screenshot exists
+  at handoff, say so in the handoff and name what was missing.
 
 Record the method and reproducible setup in a local `capture-recipe.md` by
 `references/capture-craft.md` §capture-recipe, and replay it before each
@@ -144,6 +148,32 @@ step 6 check.
 
 On exit 69 (no usable Chrome or Node), the prose in steps 3 through 6 is the
 specification. Apply the same craft with another capture method.
+
+### Native App UI
+
+A native app's window, menu, menu bar item, or dialog is rendered UI, so
+steps 1 to 6 apply. Project tooling still comes first, such as UI tests that
+save screenshots. Without it, find out whether the session can capture
+before you change the UI.
+
+- **Capture possible:** On macOS, `screencapture` needs a shell in the
+  logged-in desktop session and the Screen Recording permission for the app
+  that hosts the shell. With the app open, take one probe shot and open it.
+  If the command fails, or the image shows no window from outside the app
+  that hosts the shell, the session can't capture. See
+  `references/capture-craft.md` §native-capture for the commands and for
+  keeping the rest of the desktop out of a shot.
+- **Permissions:** Never grant yourself a permission or work around a missing
+  one. The user grants it in System Settings.
+- **Capture not possible:** Ask the user for a _before_ screenshot as soon as
+  you know, before you change the UI. Only they can take it while the old
+  state still runs. Name the screen, state, and settings, and ask for the
+  window or menu alone, not the whole screen. Ask for the _after_ once the
+  change is running. Keep working while you wait for either. Their images
+  enter at step 6. With none by handoff, No usable method in step 1 applies.
+- **Another platform:** Use the project's tooling, or the platform's
+  screenshot tool when the session can reach the app's display. Otherwise
+  ask the user the same way.
 
 ### 5. Determinism & Hygiene
 

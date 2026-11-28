@@ -56,6 +56,73 @@ the tool.
   permissions. Otherwise, use an installed tool or `capture.mjs` element
   clipping.
 
+## §native-capture
+
+These commands capture a native macOS app with `screencapture`. They need a
+shell in the logged-in desktop session and the Screen Recording permission
+for the app that hosts the shell, such as a terminal or the agent's desktop
+app. The user grants a permission in System Settings. Never grant one
+yourself or get past a missing one, such as by resetting or editing the
+privacy database or by clicking through a permission prompt.
+
+Prove capture works before relying on it. With the app open, take one probe
+shot in a temporary directory, open it, then delete it:
+
+```sh
+screencapture -x "${TMPDIR:-/tmp}/probe.png"
+```
+
+Capture works when the image shows the app's window. For an app with no
+window, such as a menu bar app, a window of any app other than the shell's
+host proves the same. Capture doesn't work when the command fails or the
+image lacks those windows, such as a shot of only the desktop picture and
+the menu bar. macOS versions differ in which happens. When it doesn't work,
+ask the user for the shots, as Native App UI in `SKILL.md` says.
+
+- **One window:** `screencapture -x -o -l<windowid> <file>` captures that
+  window alone, even when another window covers it. Prefer it: nothing else
+  on the desktop gets into the file. `-o` drops the window's shadow, which
+  otherwise adds a wide transparent margin. A stale id fails with "could not
+  create image from window".
+- **Whole screen:** `screencapture -x <file>` captures the screen, and `-x`
+  skips the shutter sound. With several displays, `-D<display>` picks one; 1
+  is the main display.
+- **Rectangle:** Add `-R<x,y,w,h>`, in points from the main display's
+  top-left corner. A Retina display writes 2 pixels per point. The file
+  holds whatever sits in that rectangle, including other windows.
+- **Delay:** Add `-T<seconds>` to wait before the shot.
+
+To find a window's id and bounds, list the app's windows. This needs the
+Swift toolchain from Xcode or its command line tools; without it, capture the
+whole screen and crop. Replace `<AppName>` with the app's name:
+
+```sh
+swift -e 'import CoreGraphics
+let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
+for w in all where "\(w[kCGWindowOwnerName as String] ?? "")" == "<AppName>" {
+  print(w[kCGWindowNumber as String]!, w[kCGWindowName as String] ?? "", w[kCGWindowBounds as String]!)
+}'
+```
+
+Each entry gives the id, the title, and the bounds. The bounds' X, Y, Width,
+and Height are the `-R` rectangle.
+
+- **Menus and other states that close when focus moves:** The shell can't
+  open them. Ask the user to open the menu when the shot starts. Then run a
+  whole-screen shot with a `-T` delay long enough for them, and crop. UI
+  scripting can open a menu instead, but only when the session already holds
+  the Automation and Accessibility permissions.
+- **Match the pair:** Keep the window's size and position, the display, and
+  the light or dark appearance the same for both shots. Crop screen and
+  rectangle shots of both states to one rectangle with §crop-tools.
+- **Keep the rest of the desktop out:** A screen or rectangle shot also shows
+  other windows, the menu bar, and notifications, and whatever sits behind a
+  translucent menu shows through it. Write these shots outside the project,
+  clear what's behind the subject where you can, and crop to the app. Only
+  the crop goes in the project or an upload; delete the uncropped file once
+  the crop exists. Every shot, a window shot included, then gets the full
+  review under Compose and Attach in `SKILL.md`.
+
 ## §display-layout
 
 Choose the layout from each saved file's pixel width.
