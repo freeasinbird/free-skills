@@ -183,15 +183,17 @@ machines. Planners stay on the planner tool's default machine.
 - **No machine tool.** When no listed tool lists or targets other machines,
   skip the rest of this section: the batch runs as it always has, with no
   Machines line. If the request names a machine other than this one, ask
-  before launching anything.
+  before launching anything. A cap on each machine still applies, to this
+  machine.
 - **Only this machine.** When the listing names no other machine, only this
   one qualifies, or the host refuses the listing, run here. Say so in one
-  Machines line, with each left-out machine and why.
-- **Honor the request's words.** "Only on X", "spread over X and Y", and "at
-  most two on Y" narrow the set or cap a machine. Apply them once you've read
-  the request, before the opening message. Otherwise use
-  every qualifying machine. If the words leave no qualifying machine, ask
-  before launching anything.
+  Machines line, with each left-out machine and why. A cap on each machine,
+  or on this one, still applies.
+- **Honor the request's words.** "Only on X", "spread over X and Y", "at
+  most two on Y", and "at most three on each" narrow the set or cap machines.
+  Apply them once you've read the request, before the opening message.
+  Otherwise use every qualifying machine. If the words leave no qualifying
+  machine, ask before launching anything.
 - **Route 2.** Count another machine only where the delegate tool can target
   one. A subagent that always runs beside the orchestrator stays local.
 - **Record the set.** Write the qualifying machines, each left-out machine with
@@ -202,7 +204,7 @@ text above governs on any host that file doesn't cover.
 
 ## Read the Request
 
-Read four things from the request's plain words:
+Read these from the request's plain words:
 
 - **Issues.** An ordered list of issue numbers, or one tracker's units
   (`references/request-sources.md` §tracker). Order sets dispatch priority;
@@ -215,7 +217,12 @@ Read four things from the request's plain words:
   Window line out of the opening message.
 - **Model and effort.** Optional, separately for planners and implementers
   (default: inherit the session's). Say in the opening message if the platform
-  can't set one.
+  can't set one. Planner models can also be given by unit kind (see Planner
+  Models by Kind).
+- **Review brake.** Optional: a count of PRs waiting on the owner at which no
+  new implementer launches ("review brake at 12"). With no count in the
+  request there is no brake. With one, read `references/review-brake.md`
+  §review-brake before launching anything.
 - **Repository.** The session's project only. If the request names another
   repository's issues, say so and launch nothing.
 
@@ -225,6 +232,21 @@ list of proposals in the thread, any with no issue, read
 `references/request-sources.md` §approved-proposals first; it writes the state
 file and files issues before the opening message. For a tracker issue
 or its units, read `references/request-sources.md` §tracker first.
+
+### Planner Models by Kind
+
+A request can name a planner model for a kind of unit, such as "planners on
+model B for `kind:contract`" or "planners on model B for #9 and #15". With no
+such rule, skip this section.
+
+- **A kind is an issue label or a list of issue numbers.** Match a label
+  exactly, against the issue's labels read once before launching.
+- **No match means the planner default.** A rule never changes an implementer's
+  model, and an issue number in a rule never adds that issue to the list.
+- **Ask before launching anything** when two rules give one unit different
+  models, or when a named label doesn't exist in the repository.
+- **Record and show the result.** Write each unit's resolved planner model to
+  the state file, and name the units on each model in the opening message.
 
 ### Occupied Issues
 
@@ -420,8 +442,14 @@ run of the script with `--seen`, so the stop you read doesn't wake you again.
 
 - **Start on a free slot.** When a slot frees and the queue isn't empty, start
   the next queued issue.
+- **Check the review brake first.** Where the request gives one, count before
+  every implementer launch, and launch nothing while it holds
+  (`references/review-brake.md` §review-brake).
 - **Never exceed the window.** Count only this batch's implementers, on all
   machines together, not planners, other batches, or other threads.
+- **Never exceed a machine's cap.** Where the request caps a machine, it also
+  limits launches, even with one machine in the set or no machine tool. Count
+  as for the window, on that machine alone.
 - **Apply a new window going forward.** Apply mid-run window changes to later
   launches only; never stop a running unit.
 
@@ -470,6 +498,10 @@ End the batch and send the report once nothing you wait on is still working:
 - **Unknown launches:** Never. When unknown launches fill the window, or hold
   every allowed machine at its cap, report the rest as queued behind an
   unknown launch.
+
+With a review brake that still holds at that point, report each queued unit as
+held. After that, launch a held unit only as `references/review-brake.md`
+§review-brake says, whatever a later answer resumes.
 
 When the batch ends, stop a wait script that is still running. Once the queue
 is empty, stop waiting on route 1 threads. The owner can open, read, and answer each

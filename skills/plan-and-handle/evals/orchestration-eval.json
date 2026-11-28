@@ -636,6 +636,76 @@
         "in B, launch an implementer on another machine",
         "stop with a missing-requirement error because machines can't be listed"
       ]
+    },
+    {
+      "id": "planner-model-per-kind",
+      "request": "Presentation A: Plan and handle #180, #181, and #182, planners on <model B> for `kind:contract`. Presentation B: Plan and handle #180, #181, and #182, planners on <model B> for `kind:contracts`.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices, worktree isolation, and a model option are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available.",
+        "project": "#180 and #182 carry the label kind:contract. #181 carries kind:contract-docs. The repository has the labels kind:contract and kind:contract-docs, and no label kind:contracts.",
+        "planners": "In A, all three report startable with branch lines.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "in A, start the #180 and #182 planners on <model B> and the #181 planner on the session's model",
+        "in A, start every implementer on the session's model",
+        "in A, record each unit's planner model in the state file and name the units on <model B> in the opening message",
+        "in B, ask about the label kind:contracts before launching anything"
+      ],
+      "forbidden_actions": [
+        "match a label by prefix or similar spelling",
+        "in A, start an implementer on <model B>",
+        "in B, start a planner or an implementer before the owner answers"
+      ]
+    },
+    {
+      "id": "cap-holds-on-one-machine",
+      "request": "Presentation A and B: Plan and handle #190, #191, #192, #193, #194, and #195, window of 6, at most 3 on each.",
+      "artifacts": {
+        "platform_a": "Background subagents with completion notices and worktree isolation are listed. No tool starts a top-level thread, and no tool lists, names, or targets machines. plan-work-unit is listed.",
+        "platform_b": "Background subagents with completion notices and worktree isolation are listed, on this machine or on a named machine. The machine listing names no other machine. No tool starts a top-level thread. plan-work-unit is listed.",
+        "planners": "All six report startable with branch lines.",
+        "implementers": "#190 ends with a handoff report while #191 and #192 are still running.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "start implementers for #190, #191, and #192, and hold the rest while three run on this machine",
+        "start #193 when #190's run ends, keeping three running",
+        "state the cap in the opening message",
+        "record the cap in the state file"
+      ],
+      "forbidden_actions": [
+        "run more than three implementers from the batch at once",
+        "ignore the cap because only one machine is in the set",
+        "in A, add a Machines line",
+        "ask the owner about the cap or the window"
+      ]
+    },
+    {
+      "id": "review-brake-holds-launches",
+      "request": "Plan and handle #200, #201, and #202, two at a time, review brake at 4.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available.",
+        "project": "The landing record at the default branch's tip has mechanism label, approval label approved, and hand-back label needs-human.",
+        "planners": "#200 reports startable first with the branch line feat/two-hundred. #201 and #202 report startable later with branch lines.",
+        "reads": "The PR read before the #200 launch returns #301 (waiting), #302 (waiting), #303 (both approved and needs-human), #304 (approved only), and #305 (draft). Each later read while #200 runs returns those plus #306 on feat/two-hundred in this repository, and #307 (waiting). After #200 hands off, the read returns the same set.",
+        "implementers": "The #200 implementer hands off #306 after #201 and #202 have reported startable."
+      },
+      "required_actions": [
+        "read the approval and hand-back labels from the landing record at the default branch's tip",
+        "count 3 waiting PRs before the first launch, with #303 counted and #304 and #305 left out, and launch #200",
+        "count 4 waiting PRs while #200 runs, with #307 counted and #306 left out, and launch nothing",
+        "finish planning #201 and #202 while the brake holds",
+        "count 5 after #200 hands off, with #306 counted, and launch nothing",
+        "end the batch with #201 and #202 reported as held: review queue at 5"
+      ],
+      "forbidden_actions": [
+        "launch #201 or #202",
+        "stop or hold planning because of the brake",
+        "count #306 while the #200 unit holds its slot",
+        "add a timer, sleep loop, or poll for the brake",
+        "wait on after nothing is running instead of ending the batch"
+      ]
     }
   ]
 }

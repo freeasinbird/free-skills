@@ -18,22 +18,32 @@ Record for the batch:
 - The wake, and the wake test's result (passed, failed, or not run).
 - On route 1, the thread-state command, if any, and the running wait script's
   task or process ID.
-- When the opening message has a Machines line: the qualifying machines, each
-  left-out or dropped machine with its reason, and any per-machine cap.
+- When the opening message has a Machines line: the qualifying machines, and
+  each left-out or dropped machine with its reason.
+- Any per-machine cap, with or without a Machines line.
+- When the request gives a review brake: its number, the landing record's
+  mechanism and labels, and each count with its time and the oldest waiting
+  PR with its creation time.
 - For approved proposals, the proposal list in order, which proposals had
   issues, and each filed issue number as soon as it exists.
 
 Record for each issue:
 
 - The planner's thread or agent link, and its status line.
+- Its planner model, when the request gives planner models by kind.
 - The branch from the planner's report.
 - The implementer's thread or agent link, and its PR.
 - On route 1, its thread ID, and whether the thread-state command covers it.
 - The last stop you read that kept its slot: its token, or the run ID and the
   latest message or pending request.
 - Its machine, when the opening message has a Machines line.
+- When the request gives a review brake: its launch time, the load reading
+  used, if any, when its slot freed, and, on handoff, the time of the handoff
+  marker's comment.
 - Its state: planning, queued, running, waiting on owner, ready for review,
-  blocked, not dispatched, ended without a report, or unknown.
+  blocked, held at the brake, not dispatched, ended without a report, or
+  unknown. Record a unit as held at the brake only when the batch ends; until
+  then it's queued.
 
 ## §resumed-session
 
@@ -57,6 +67,9 @@ Then follow these rules:
   thread, their covered thread IDs, and their `--seen` tokens.
 - **The recorded machines stand.** Don't list machines again, and never
   re-add a dropped machine.
+- **The recorded brake stands.** Read the count again before the next launch;
+  never reuse a recorded one. A unit held at the brake resumes only as
+  `references/review-brake.md` §review-brake says.
 - **Unknown stays unknown.** If the platform can't tell you whether a
   recorded run is still going, report it as unknown rather than starting
   another.

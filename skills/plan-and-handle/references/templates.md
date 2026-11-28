@@ -16,6 +16,14 @@ State: <state file path>
 Starting 3 planners now.
 ```
 
+When the request gives planner models by kind, list the units on each model in
+the Model line:
+
+```text
+Model: planners on <model B> for #9 and #15 (kind:contract), session model for
+the rest; session model for implementers.
+```
+
 On route 2, the implementer line names what route 1 lacked, and the Wake line
 names what wakes you there. Say "wake test failed" or "wake test not run":
 
@@ -62,8 +70,21 @@ Machines: this machine only (the machine listing was refused: <error>).
 Machines: this machine only (no other machine linked).
 ```
 
+When the request caps each machine and several are in the set, end the line's
+placement rule with the cap:
+
+```text
+Machines: <this machine> and <other>, at most 3 on each, least loaded at each
+launch (the window counts both).
+```
+
 Leave the Machines line out when no listed tool lists or targets other
-machines.
+machines. A cap then goes in the Window line, as it does when the Machines
+line names only this machine:
+
+```text
+Window: 6 implementations at a time, at most 3 on this machine.
+```
 
 List the issue numbers in dispatch order, even when the request already gave
 them, so the owner can stop a wrong set at once. Mark a default as a default.
@@ -168,8 +189,8 @@ End with one table, one row per listed issue, in dispatch order:
 
 Use these states: ready for review, running in its own thread (route 1
 only), blocked (with the blocker), and waiting on owner (with the question).
-Also use queued (behind a held slot or an unknown launch), not dispatched
-(with the reason), ended without a report, and unknown. Below the table, list any question still waiting on the
+Also use queued (behind a held slot or an unknown launch), held (review queue
+at N), not dispatched (with the reason), ended without a report, and unknown. Below the table, list any question still waiting on the
 owner. When a thread is still running, say that each thread reports in its
 own session and the batch doesn't track it further. For a tracker, repeat the
 line of units left out.
