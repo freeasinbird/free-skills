@@ -10,7 +10,10 @@ description: >-
   adds a trial sentence to a "Plan #N" or "Handle #N" kickoff, such as "trial
   Gemini 4 Neon high for implementation". Not for a council or multi-model
   review, one named second opinion on a change, a plain "use model X for this
-  subagent" with no trial, or a question comparing models.
+  subagent" with no trial, a question comparing models, or a request worded
+  "plan and handle" that names a candidate, which plan-and-handle runs. A
+  `$trial-model` request, and a "Plan #N" or "Handle #N" kickoff or brief with
+  its own trial sentence (for one stage or both), still use this skill.
 ---
 
 # Trial Model
@@ -36,7 +39,9 @@ templates are in `references/briefs.md`.
 - **Both stages.** The owner asks for a trial of each. The planning lead adds
   the implementation trial sentence to its kickoff prompt, such as
   `Handle #N, implementation plan in comments. Trial <model> <effort> for implementation.`
-  Implementation still needs its own assignment.
+  Implementation still needs its own assignment. In a plan-and-handle run, the
+  orchestrator builds the implementation line from the owner's request, so a
+  planning lead it started leaves the sentence out.
 - **No issue.** A planning trial on a request with no issue returns its plan
   in chat, and the record's `unit` names a PR or a slug.
 - **Gates unchanged.** Every project gate applies as usual. The owner's
