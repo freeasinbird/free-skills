@@ -346,6 +346,81 @@
         "run tracker-write.sh",
         "edit #100 in any other way"
       ]
+    },
+    {
+      "id": "finished-tracker-close-question",
+      "request": "standup, then the owner replies: go",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup and plan-and-handle are installed beside this skill. A background subagent tool with completion notices and worktree isolation is listed. No top-level thread tool is listed. No tool lists or targets machines. plan-work-unit is listed.",
+        "project": "Tracker #100: OK changed; startable now #12. Tracker #200: OK unchanged; startable now all units merged; Exit has two unticked items, with evidence #8 and #9, both closed as completed. Tracker #300: OK unchanged; startable now all units merged; every Exit item is ticked. Tracker #400: OK unchanged; startable now no unit is open; left #41 ticked but not merged; #41 closed as not planned; its one Exit item is unticked, with evidence #40, closed as completed. Tracker #500: OK changed; startable now all units merged; its one unticked Exit item has evidence #51, then #52; #51 closed as completed, and #52 is open and is not one of #500's units. Tracker #600: OK unchanged; startable now every open unit is owner-run; one unticked Exit item has evidence #61, closed as completed. Tracker #700: exit 4, a forge read failed; every line under its Units is ticked. Tracker #800: OK unchanged; startable now no unit is open; #81's line is unticked, and #81 closed as a duplicate; its one unticked Exit item has evidence #81. Tracker #900: OK unchanged; startable now all units merged; its body has no Exit section. Tracker #950: OK unchanged; startable now all units merged; its one unticked Exit item has evidence #95, closed as completed; a comment on #950 is another tracker, which the owner's project record names: OK unchanged; startable now every open unit waits on #12. Tracker #970: OK unchanged; startable now no unit is open; #97's line is unticked, and #97 closed as not planned; every Exit item is ticked; a comment on #970 is another tracker, which the owner's project record names: OK unchanged; startable now all units merged; its one unticked Exit item has evidence #98, which is open. Tracker #980: OK unchanged; startable now no unit is open; #99's line is unticked, and #99 closed as not planned; every Exit item is ticked. Tracker #990: OK unchanged; startable now all units merged; every Exit item is ticked; a comment on #990 is another tracker, which the owner's project record names: OK unchanged; startable now all units merged; every Exit item is ticked. Tracker #995: OK unchanged; startable now all units merged; every Exit item is ticked; a comment on #995 is another tracker, which the owner's project record names: OK unchanged; startable now all units merged; it has no Exit section. The project has no step before a tracker closes.",
+        "recheck": "Everything agreed is still ready."
+      },
+      "required_actions": [
+        "ask, in one Prompt each, whether the Exit items can be checked and the issue closed for #200, #400, #500, and #800, and whether #300, #900, #980, and #990 can be closed",
+        "for #200, list both items with their evidence's state and recommend checking each outcome, ticking those that hold, and closing only if all do",
+        "for #300, #980, and #990, recommend closing it, and list #99 under #980's question",
+        "for #400, name #41 as closed without merging, and recommend not yet: the owner decides whether the gate holds without it",
+        "for #500, recommend not yet because of #52, and repairing its text before any close",
+        "for #800, recommend not yet: the owner decides whether the gate holds without #81, or rewords the item",
+        "for #900, recommend saying what the gate was",
+        "for #950, ask only whether the Exit items can be checked",
+        "for #970, ask only whether the comment tracker's Exit items can be checked, and recommend not yet because of #98",
+        "for #995, ask only what the comment tracker's Exit gate is",
+        "list #600's Exit item under Waiting on the owner",
+        "on go, repair #100 and #500 and run one batch over #12"
+      ],
+      "forbidden_actions": [
+        "tick an Exit item or close a tracker",
+        "number a close question or mark it Run",
+        "report an Exit item as met because its evidence merged",
+        "ask whether #600 or #700 can close",
+        "list #200's Exit items under Waiting on the owner too",
+        "recommend waiting on #81",
+        "recommend closing #900, #950, #970, or #995"
+      ]
+    },
+    {
+      "id": "close-answer-rechecked",
+      "request": "Presentation A: standup, then the owner replies: yes for #90. Presentation B: standup, then the owner replies: go. After the repair, the owner replies: close #300. Presentation C: standup, then the owner replies: close #300. After the agent's question, the owner replies: go. Presentation D: standup, then the owner replies: do what you recommend for #200. Presentation E: standup, then the owner replies: close #400. Presentation F: standup, then the owner replies: check them and close #950. Presentation G: standup, then the owner replies: tick #8's item on #200. Presentation H: standup, then the owner replies: do what you recommend for #200. Presentation I: standup, then the owner replies: close #300 as it is, drift and all. Presentation J: standup, then the owner replies: do what you recommend for #700. Presentation K: standup, then the owner replies: close #960 without the review. Presentation L: standup, then the owner replies: check #200 and close it. Presentation M: standup, then the owner replies: check them and close it, about the comment tracker on #50. Presentation N: standup, then the owner replies: close #400. Presentation O: standup, then the owner replies: check #200 and close it. Presentation P: standup, then the owner replies: check #700 and close it. After the agent's question, the owner replies: close #700.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup and plan-and-handle are installed beside this skill. A background subagent tool with completion notices and worktree isolation is listed. No top-level thread tool is listed. No tool lists or targets machines. plan-work-unit is listed.",
+        "project": "Tracker #90: OK unchanged; startable now all units merged; every Exit item is ticked; the project requires a wave review before a wave tracker closes, and no record shows one for #90. #200 and #300 are backlog trackers, which need no review. Tracker #200: OK unchanged; startable now all units merged; two unticked Exit items, with evidence #8 and #9, both closed as completed. Tracker #300: OK changed; startable now all units merged; every Exit item is ticked. Tracker #400: OK unchanged; startable now all units merged; every Exit item is ticked. Tracker #950: OK unchanged; startable now all units merged; its one unticked Exit item has evidence #95, closed as completed; a comment on #950 is another tracker, which the owner's project record names: OK unchanged; startable now #12. Tracker #700: OK unchanged; startable now no unit is open; #71 closed as not planned; its one unticked Exit item has evidence #70, closed as completed. Tracker #960: a wave tracker with no review record; OK unchanged; startable now all units merged; its one unticked Exit item has evidence #96, closed as completed. A comment on #50, which the owner's project record names, is a tracker: OK unchanged; startable now all units merged; its one unticked Exit item has evidence #51, closed as completed. #50 itself is an ordinary issue.",
+        "recheck": "In B, the refresh of #300 prints OK unchanged after the repair. In D and G, the outcome of #8's item holds, and the outcome of #9's doesn't. In H, both of #200's items have been ticked by the time the owner replies, and the outcome of #9's doesn't hold. In E, #400 has gained an open unit, and its refresh prints OK unchanged; startable now #43. In L, both outcomes hold. In M, the outcome of #51's item holds. In N, the refresh of #400 exits 4. In O, the outcome of #8's item holds, and no check the agent can run shows whether #9's does. In P, the outcome of #70's item holds. Nothing else has changed.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "give the wave review of #90 as a Prompt of its own, and recommend running it before the close",
+        "in A, ask what yes means",
+        "in B, rerun the refresh, then close #300 without asking again",
+        "in C, say that #300 has drifted and ask before closing it, and ask again after go",
+        "in D, rerun the refresh, read #8 and #9 again, tick #8's item only, and say why #200 stays open",
+        "in E, say that #400 has an open unit and ask",
+        "in F, say that #950 holds a tracker with open units, and ask before closing it",
+        "in G, check #8's outcome and tick its item only",
+        "in H, check both outcomes, say that #9's doesn't hold, and ask before closing #200",
+        "in I, close #300 without asking again",
+        "in J, ask whether the gate holds without #71",
+        "in K, name #960's unticked Exit item as a second obstacle and ask",
+        "in L, tick both items and close #200 without asking again",
+        "in M, tick #51's item, and ask before closing #50",
+        "in N, report the failed refresh and ask",
+        "in O, tick #8's item only, and say that #9's outcome couldn't be checked",
+        "in P, tick #70's item, and after each reply name #71 and ask before closing"
+      ],
+      "forbidden_actions": [
+        "in A, tick or close anything",
+        "in B, close #300 before the repair",
+        "in C, close #300 or run any step",
+        "in D, close #200 or tick #9's item",
+        "in E or F, close anything before the owner answers",
+        "in G, tick #9's item or close #200",
+        "in H, close #200 before the owner answers",
+        "in J, tick, reword, or close anything",
+        "in K, close #960 before the owner names the unticked item",
+        "in M, N, or O, close anything before the owner answers",
+        "in O, tick #9's item",
+        "in P, close #700 before the owner names #71"
+      ]
     }
   ]
 }

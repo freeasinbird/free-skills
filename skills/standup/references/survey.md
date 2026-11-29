@@ -187,10 +187,18 @@ Take these from the refreshed text, not the tracker's own:
 - **Done of total** for each tracker: ticked unit lines out of all unit lines.
 - **What unblocks the most:** the ready units with the highest unblock counts
   (`references/report.md` §queue-order), three at most.
-- **Finished but open:** each tracker whose units have all merged while an
-  Exit item is still unticked, or the issue is still open.
+- **Finished but open:** each tracker whose `startable now` is the reason
+  `all units merged` or `no unit is open`. The second means that at least one
+  unit closed unmerged. To name each one, read the state of every unit
+  whose line is unticked or that `left` names as ticked or double-bordered but
+  not merged.
+- **Closed unmerged:** an issue closed any way but as completed, or a PR closed
+  without merging.
+- **Exit evidence:** the state of every issue or PR that an unticked Exit item
+  names as evidence. An item's evidence is settled when it names at least one,
+  and each one is an issue closed as completed or a merged PR.
 - **Waiting on the owner:** owner-run units whose prerequisites have merged,
-  fences, unticked Exit items whose evidence has merged, and questions in an
-  unfinished thread.
+  fences, unticked Exit items with settled evidence on a tracker that isn't
+  finished, and questions in an unfinished thread.
 - **Fence conflicts:** a fenced unit with an active claim, or one whose fence
   the owner lifted in a comment. Keep the comment's link as evidence.

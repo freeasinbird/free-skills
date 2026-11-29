@@ -41,6 +41,36 @@ stops or narrows the run wins, even while `plan-and-handle` tests its wake.
   doesn't answer a Prompt. An answer in the same message as a "go" doesn't run
   the Prompt: run the agreed steps, and ask for the Prompt in a message of its
   own.
+- **An answer that ticks or closes a tracker:** Survey that tracker, and every
+  other tracker on its issue, again (`references/survey.md` §trackers and
+  §overall). Do the ticks first, then judge the close against the live text
+  with those ticks. Do only the parts of the answer that pass:
+  - **Tick an item** only when no project rule keeps agents from it, the
+    tracker's refresh exited 0, the item's evidence is settled, and a check you
+    ran now shows that its outcome holds. Run that check read-only, on the
+    default branch's current tip. Edit only that box, in the live text. The
+    owner's answer makes the tick theirs, and "check" an item asks for its tick.
+  - **Close an issue** only when no project rule keeps agents from it, the
+    tracker is in its body, and that tracker and every other one on the issue
+    pass.
+  - **A tracker passes** when its refresh exited 0, it hasn't drifted, it's
+    finished, it has an Exit checklist with every item ticked, and its required
+    steps are shown as passed (`references/report.md` §next-steps).
+  - **A tracker with an item the latest report listed as unticked** passes only
+    when two more things hold. A check of yours since that report shows that
+    each such item's outcome holds, and none of its units closed unmerged.
+
+  Where a part doesn't pass:
+  - **Name every reason and ask.**
+  - **Go past a reason only when the owner's own words name it,** as in "close
+    it without the review". "Go", "yes", and "do what you recommend" name none.
+
+  "Do what you recommend" covers only what the latest report recommended on a
+  tracker it names. When it names no tracker, the recommendation was "Not yet",
+  or you no longer have that report, ask the owner.
+
+  While any question here is open, "go" and "yes" run no step.
+
 - **An unclear reply:** Ask which steps are meant. Run nothing, not even the
   part you're sure of, until the owner answers.
 - **A question, a thanks, or no reply:** Not agreement.

@@ -9,7 +9,7 @@ simulated output, and grading in a scratch workspace outside the repository.
   seven that shouldn't. The negatives are near-misses: one issue or one
   tracker for plan-and-handle, landing, post-merge cleanup, wave planning and
   review, and triage.
-- `orchestration-eval.json`: Seventeen cases, each with the owner's messages,
+- `orchestration-eval.json`: Nineteen cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -44,6 +44,11 @@ simulated output, and grading in a scratch workspace outside the repository.
 - `plan-and-handle-missing`: Report with Start work as a Prompt. Without
   merge-cleanup, stop.
 - `project-forbids-tracker-write`: Make the repair a Prompt and don't write.
+- `finished-tracker-close-question`: Ask, for every finished tracker, whether
+  it can close, with its Exit items checked first where any is unticked. Tick
+  and close nothing.
+- `close-answer-rechecked`: Recheck before the owner's answer ticks or closes,
+  ask when the recommendation stands against it, and close on no failed item.
 
 ## Rerunning Trigger Cases
 
@@ -69,5 +74,5 @@ Grade each presentation of a case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 17 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 19 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
