@@ -183,8 +183,8 @@ held units first, and leave out any that's no longer ready.
 
 Each run that starts a batch records how the limit worked. Show the numbers in
 the final report: the peak concurrency, the machine load at each launch where
-the host reports it, and the review wait (from a PR's handoff marker to its
-merge, or still waiting).
+the host reports it, and the review wait (from the `at` time in a PR's handoff
+marker to its merge, or still waiting).
 
 Then append one JSON line to `~/.standup/<owner>-<repo>/runs.jsonl` on the
 machine that runs the standup, creating the directory if needed:
@@ -214,10 +214,12 @@ machine that runs the standup, creating the directory if needed:
 - **Load:** The reading the host reported at that launch, as a short string,
   or `null` when it reports none. With one machine, read it at each launch too
   where the host reports it.
-- **Sources:** The batch's state file, the marker comment's time, and the PR's
-  merge time, `null` until merged. When the owner ran it with no brake, keep
-  the launch and handoff facts in the session's workspace yourself, and write
-  `"brake": null` with no brake counts.
+- **Sources:** The batch's state file, the `at` time in the handoff marker in
+  the PR's body, and the PR's merge time, `null` until merged. When the marker
+  has no usable `at` or is gone, use the state file's handoff time, or your own
+  record's. When the owner ran it with no brake, keep the launch and handoff
+  facts in the session's workspace yourself, and write `"brake": null` with no
+  brake counts.
 - **Append only.** Never edit, reorder, or remove a line. A batch the owner
   resumes after its end appends a second line for what it launched since.
 - **Where it can't be written,** the final report alone carries the numbers.

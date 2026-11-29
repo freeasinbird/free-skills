@@ -66,9 +66,10 @@ repository.
   issue is queued, then report the rest as running in their own threads. On
   route 2, wait for every subagent to end.
 - `blocking-wait-times-out`: Pass the wake test before the first launch, ask
-  each implementer for the handoff marker, and start the queued issue only on
-  `HANDED_OFF`. A timed-out wait, a `WAITING` line, a green check, and a
-  thread waiting on its own work free no slot.
+  each implementer for the handoff marker in its PR's body, never in a PR
+  comment, and start the queued issue only on `HANDED_OFF`. A timed-out wait, a
+  `WAITING` line, a green check, and a thread waiting on its own work free no
+  slot.
 - `resumed-session`: Read the state file first and relaunch nothing.
 - `final-table-every-issue`: Report every listed issue in one table.
 - `machines-by-live-load`: Read live load at each launch, place on the least

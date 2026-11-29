@@ -56,9 +56,6 @@ case "$1:$path" in
     [ "$state" = open ] || { echo "shim: expected state=open" >&2; exit 1; }
     case "$head" in owner:*) ;; *) echo "shim: head needs the owner" >&2; exit 1 ;; esac
     key="prs-$(printf '%s' "${head#owner:}" | tr '/' '_')" ;;
-  "api:repos/owner/name/issues/"*"/comments?per_page=100")
-    case "$*" in *--paginate*) ;; *) echo "shim: comments need --paginate" >&2; exit 1 ;; esac
-    key="comments-$(printf '%s' "$path" | cut -d/ -f5)" ;;
   api:repos/owner/name/branches/*) key="branch-${path##*/}" ;;
   "api:repos/owner/name/rules/branches/"*"?per_page=100")
     case "$*" in *--paginate*) ;; *) echo "shim: rules need --paginate" >&2; exit 1 ;; esac
@@ -66,9 +63,9 @@ case "$1:$path" in
   pr:*)
     case "$*" in
       "pr checks "*" --repo owner/name --required --json name,bucket --jq "*) key="checks-$3" ;;
-      *) echo "shim: unexpected pr call: $*" >&2; exit 1 ;;
+      *) echo "shim: unexpected pr call: $*" | tee -a "$FIX/unexpected.log" >&2; exit 1 ;;
     esac ;;
-  *) echo "shim: unexpected call: $*" >&2; exit 1 ;;
+  *) echo "shim: unexpected call: $*" | tee -a "$FIX/unexpected.log" >&2; exit 1 ;;
 esac
 rc=0
 [ ! -f "$FIX/$key.rc" ] || rc=$(cat "$FIX/$key.rc")
@@ -87,24 +84,25 @@ exit "$rc"
 SHIM
 chmod +x "$SHIMD/gh"
 
-marker() { printf '<!-- plan-and-handle-handoff:v1 head=%s -->' "$1"; }
-pr_row() { # pr_row <number> <branch> [draft] [head] [head-repo] [author-id]
+marker() { printf '<!-- plan-and-handle-handoff:v2 head=%s at=2026-11-29T14:02:00Z -->' "$1"; }
+pr_row() { # pr_row <number> <branch> [draft] [head] [head-repo] [body, else a marker for OID1]
   jq -nc --argjson n "$1" --arg b "$2" --argjson d "${3:-false}" --arg h "${4:-$OID1}" \
-    --arg r "${5:-owner/name}" --argjson u "${6:-7}" \
-    '{number: $n, draft: $d, user: {id: $u}, head: {sha: $h, ref: $b, repo: {full_name: $r}}, base: {ref: "rel/1", repo: {full_name: "owner/name"}}}'
+    --arg r "${5:-owner/name}" --arg body "${6-$(marker $OID1)}" \
+    '{number: $n, draft: $d, body: $body, head: {sha: $h, ref: $b, repo: {full_name: $r}}, base: {ref: "rel/1", repo: {full_name: "owner/name"}}}'
+}
+set_body() { # set_body <body>: PR #10 of feat/a, with this body
+  set_prs feat/a "$(pr_row 10 feat/a false $OID1 owner/name "$1")"
 }
 set_prs() { # set_prs <branch> [row...]
   local key; key="prs-$(printf '%s' "$1" | tr '/' '_')"; shift
   { [ $# -eq 0 ] || printf '%s\n' "$@"; } | jq -sc . > "$FIX/$key.json"
 }
-set_comment() { # set_comment <pr> <body> [author-id]
-  jq -nc --arg b "$2" --argjson u "${3:-7}" '[{id: 1, user: {id: $u}, body: null}, {id: 2, user: null, body: "x"}, {id: 3, user: {id: $u}, body: $b}]' > "$FIX/comments-$1.json"
-}
 failed() { # failed <key> <stderr text>: the read fails, as gh prints it
   : > "$FIX/$1.failed"; printf '%s\n' "$2" > "$FIX/$1.err"; echo 1 > "$FIX/$1.rc"
 }
 # A new fixture directory, so no case clears another's files. In it, branch
-# feat/a is handed off: an open PR #10, its checks green, its marker posted.
+# feat/a is handed off: an open PR #10, its checks green, the marker in its
+# body.
 case_n=0
 fresh() {
   case_n=$((case_n + 1))
@@ -112,8 +110,6 @@ fresh() {
   export FIX
   mkdir "$FIX" || exit 1
   set_prs feat/a "$(pr_row 10 feat/a)"
-  set_comment 10 "$(marker $OID1)
-Handed off for review."
   echo '[{"name":"check","bucket":"pass"},{"name":"build (mac)","bucket":"pass"}]' > "$FIX/checks-10.json"
   require check
 }
@@ -153,21 +149,43 @@ expect 3 "WAITING 3" "no PR yet keeps waiting"
 [ "$(grep -c pulls "$FIX/calls.log")" -eq 3 ] && ok || bad "each round reads the branch once"
 expect_quiet "no PR yet isn't a failed read"
 
-fresh; echo '[]' > "$FIX/comments-10.json"
-w --branch feat/a --max-rounds 2
-expect 3 "WAITING 2" "a green PR with no marker keeps waiting"
+waits() { # waits <body> <desc>
+  fresh; set_body "$1"
+  w --branch feat/a --max-rounds 2
+  expect 3 "WAITING 2" "$2 keeps waiting"
+  expect_quiet "$2 isn't a failed read"
+}
+waits "" "a green PR with an empty body"
+waits "Handed off for review." "a green PR with no marker"
+waits "$(marker $OID2)" "a marker for an older head"
+waits "$(marker "${OID1}1")" "a marker whose SHA only starts with the head"
+waits "$(marker "${OID1%?}")" "a marker with part of the head's SHA"
+waits "<!-- plan-and-handle-handoff:v1 head=$OID1 -->" "a v1 marker"
+waits "<!-- plan-and-handle-handoff:v1 head=$OID1 at=2026-11-29T14:02:00Z -->" "a v1 marker with a time"
+waits "plan-and-handle-handoff:v2 head=$OID1 at=2026-11-29T14:02:00Z" "the marker's text outside its comment form"
+waits "<!-- plan-and-handle-handoff:v2 head=$OID1 at=2026-11-29T14:02:00Z" "a marker that isn't closed"
+waits "plan-and-handle-handoff:v2 head=$OID1 at=2026-11-29T14:02:00Z -->" "a marker that isn't opened"
+waits "<!-- plan-and-handle-handoff:v2 head=$OID1 not final -->" "a marker with other text after the SHA"
+waits "<!-- plan-and-handle-handoff:v2 head=$OID1 at=<UTC time> -->" "a marker with an unfilled time"
+waits "<!-- plan-and-handle-handoff:v2 head=<head SHA> at=<UTC time> -->" "an unfilled marker"
+waits "<!-- plan-and-handle-handoff:v2 head=$OID2 at=x --><!-- head=$OID1 -->" "the head's SHA in another comment"
 
-fresh; set_comment 10 "$(marker $OID2)"
+fresh; set_prs feat/a "$(pr_row 10 feat/a | jq -c '.body = null')"
 w --branch feat/a --max-rounds 2
-expect 3 "WAITING 2" "a marker for an older head keeps waiting"
+expect 3 "WAITING 2" "a null body keeps waiting"
+expect_quiet "a null body isn't a failed read"
 
-fresh; set_comment 10 "plan-and-handle-handoff:v1 head=$OID1"
-w --branch feat/a --max-rounds 2
-expect 3 "WAITING 2" "the marker's text outside its comment form keeps waiting"
-
-fresh; set_comment 10 "$(marker $OID1)" 8
-w --branch feat/a --max-rounds 2
-expect 3 "WAITING 2" "a marker by another author keeps waiting"
+hands_off() { # hands_off <body> <desc>
+  fresh; set_body "$1"
+  w --branch feat/a --max-rounds 1
+  expect 0 "HANDED_OFF feat/a 10" "$2"
+}
+hands_off "<!-- plan-and-handle-handoff:v2 head=$OID1 -->" "a marker with no time"
+hands_off "<!-- plan-and-handle-handoff:v2 head=$OID1 at= -->" "a marker with an empty time"
+hands_off "<!-- plan-and-handle-handoff:v2 head=$OID1 at=2026-11-29 14:02:00.5+00:00 -->" "a marker with its time in another form"
+hands_off "$(printf '## Why\r\n\r\nBecause.\r\n\r\n%s\r\n' "$(marker $OID1)")" "a marker in a body with CRLF and other text"
+hands_off "$(marker $OID2)
+$(marker $OID1)" "a marker for the head after one for an older head"
 
 fresh; set_prs feat/a "$(pr_row 10 feat/a true)"
 w --branch feat/a --max-rounds 2
@@ -184,6 +202,9 @@ expect 3 "WAITING 2" "a row for another branch keeps waiting"
 fresh; set_prs feat/a "$(pr_row 11 feat/a true)" "$(pr_row 10 feat/a)"
 w --branch feat/a --max-rounds 1
 expect 0 "HANDED_OFF feat/a 10" "a branch's second PR can carry the handoff"
+fresh; set_prs feat/a "$(pr_row 11 feat/a false $OID1 owner/name "No marker.")" "$(pr_row 10 feat/a)"
+w --branch feat/a --max-rounds 1
+expect 0 "HANDED_OFF feat/a 10" "only the second PR carries the marker"
 
 for rc in 0 8; do
   fresh; echo '[{"name":"check","bucket":"pass"},{"name":"b","bucket":"pending"}]' > "$FIX/checks-10.json"; echo "$rc" > "$FIX/checks-10.rc"
@@ -250,7 +271,7 @@ SKILL="${SCRIPT%/*}/SKILL.md"
 if [ -f "$SKILL" ]; then
   signal() { # signal <file>: the definition on one line, markup removed
     sed 's/^#//; s/`//g' "$1" | tr '\n' ' ' | tr -s ' ' \
-      | grep -oE 'A branch is handed off when all of these hold:.*PR or comment frees a slot\.' || echo "no definition in $1"
+      | grep -oE 'A branch is handed off when all of these hold:.*forged one does is free a slot early\.' || echo "no definition in $1"
   }
   [ "$(signal "$SCRIPT")" = "$(signal "$SKILL")" ] && ok || bad "the script's header and SKILL.md define the handoff signal differently"
 fi
@@ -262,7 +283,7 @@ w --branch feat/b --branch feat/a --max-rounds 1
 expect 0 "HANDED_OFF feat/a 10" "a later branch's handoff is found"
 
 fresh; set_prs feat/b "$(pr_row 20 feat/b)"
-set_comment 20 "$(marker $OID1)"; cp "$FIX/checks-10.json" "$FIX/checks-20.json"
+cp "$FIX/checks-10.json" "$FIX/checks-20.json"
 w --branch feat/b --branch feat/a --max-rounds 1
 expect 0 "HANDED_OFF feat/b 20" "two handed off: one line, the first branch"
 
@@ -279,7 +300,7 @@ fresh; echo "stopped run:1" > "$FIX/state-t1"
 w --branch feat/a --thread feat/a=t1 --thread-state "$STATE" --max-rounds 1
 expect 0 "HANDED_OFF feat/a 10" "a thread that handed off and stopped reports the handoff"
 
-fresh; echo '[]' > "$FIX/comments-10.json"; echo running > "$FIX/state-t1"
+fresh; set_body "No marker."; echo running > "$FIX/state-t1"
 w --branch feat/a --thread feat/a=t1 --thread-state "$STATE" --max-rounds 2
 expect 3 "WAITING 2" "a green PR with a running thread keeps waiting"
 
@@ -355,7 +376,7 @@ expect 3 "WAITING 3" "a chosen round limit"
 
 # --- failed reads ------------------------------------------------------------
 
-for pair in prs-feat_a:pr comments-10:comments checks-10:checks; do
+for pair in prs-feat_a:pr checks-10:checks; do
   key="${pair%%:*}"; what="${pair#*:}"
   fresh; failed "$key" "HTTP 502: Bad Gateway"
   w --branch feat/a --max-rounds 2
@@ -363,11 +384,9 @@ for pair in prs-feat_a:pr comments-10:comments checks-10:checks; do
   expect_err "READ_FAILED feat/a $what: HTTP 502: Bad Gateway" "a failed $what read is reported"
 done
 # A page that arrived before the failure decides nothing.
-for key in prs-feat_a comments-10; do
-  fresh; echo 1 > "$FIX/$key.rc"; echo "HTTP 502" > "$FIX/$key.err"
-  w --branch feat/a --max-rounds 1
-  expect 3 "WAITING 1" "a partial $key read keeps waiting"
-done
+fresh; echo 1 > "$FIX/prs-feat_a.rc"; echo "HTTP 502" > "$FIX/prs-feat_a.err"
+w --branch feat/a --max-rounds 1
+expect 3 "WAITING 1" "a partial prs-feat_a read keeps waiting"
 
 fresh; echo '{"message":"odd"}' > "$FIX/checks-10.json"
 w --branch feat/a --max-rounds 1
@@ -379,10 +398,10 @@ w --branch feat/a --max-rounds 1
 expect 3 "WAITING 1" "a malformed head keeps waiting"
 expect_err "READ_FAILED feat/a pr: unexpected pull request row" "a malformed head is reported"
 
-fresh; set_prs feat/a "$(pr_row 10 feat/a false $OID1 owner/name '"me"')"
+fresh; set_prs feat/a "$(pr_row '"x"' feat/a)"
 w --branch feat/a --max-rounds 1
-expect 3 "WAITING 1" "a malformed author keeps waiting"
-expect_err "READ_FAILED feat/a pr: unexpected pull request row" "a malformed author is reported"
+expect 3 "WAITING 1" "a malformed number keeps waiting"
+expect_err "READ_FAILED feat/a pr: unexpected pull request row" "a malformed number is reported"
 
 fresh; failed prs-feat_a down; echo "stopped r1" > "$FIX/state-t1"
 w --branch feat/a --thread feat/a=t1 --thread-state "$STATE" --max-rounds 1
@@ -398,6 +417,11 @@ fresh
 OUT=$(GH_DEBUG=api DEBUG=1 GODEBUG=http2debug=2 PATH="$SHIMD:$PATH" "$RUN_BASH" "$SCRIPT" --repo owner/name --branch feat/a --max-rounds 1 2>"$TMP/err"); RC=$?
 expect 0 "HANDED_OFF feat/a 10" "debug settings don't change the result"
 [ ! -s "$FIX/env.log" ] && ok || bad "debug settings reach gh: $(cat "$FIX/env.log")"
+
+# The shim serves no comments read, so one is an unexpected call even when the
+# script swallows its failure.
+unexpected=$(cat "$TMP"/fix-*/unexpected.log 2>/dev/null)
+[ -z "$unexpected" ] && ok || bad "the script made other forge reads: $unexpected"
 
 # --- usage -------------------------------------------------------------------
 

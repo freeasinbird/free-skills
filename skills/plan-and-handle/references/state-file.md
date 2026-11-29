@@ -38,8 +38,9 @@ Record for each issue:
   latest message or pending request.
 - Its machine, when the opening message has a Machines line.
 - When the request gives a review brake: its launch time, the load reading
-  used, if any, when its slot freed, and, on handoff, the time of the handoff
-  marker's comment.
+  used, if any, when its slot freed, and, on handoff, the handoff marker's
+  `at` time. Read it with `gh pr view <n> --json body`. When it's missing or
+  not a time, use the time you read `HANDED_OFF` or the handoff report.
 - Its state: planning, queued, running, waiting on owner, ready for review,
   blocked, held at the brake, not dispatched, ended without a report, or
   unknown. Record a unit as held at the brake only when the batch ends; until

@@ -403,12 +403,13 @@ a message saying the thread waits on its own work.
 
 - Its PR is open and not a draft.
 - No required check is pending.
-- A PR comment carries the handoff marker for the PR's current head commit.
+- The PR's body carries the handoff marker for the PR's current head commit.
 
 A required check that isn't reported yet is pending. Its PR has its head in
 this repository, not in a fork. The marker is
-`<!-- plan-and-handle-handoff:v1 head=<head SHA> -->` in a comment by the PR's
-author, so no other account's PR or comment frees a slot.
+`<!-- plan-and-handle-handoff:v2 head=<head SHA> at=<UTC time> -->`, and the
+`at` part may be missing. The PR's author and any account with write access
+can write it, and the most a forged one does is free a slot early.
 
 #### Read a Stopped Implementer
 
