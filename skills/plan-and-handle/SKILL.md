@@ -42,7 +42,7 @@ Follow this procedure:
 
 ## Requirements
 
-Check three requirements before anything launches. Decide each from what the
+Check these requirements before anything launches. Decide each from what the
 session lists and what is installed, never from guesswork about the platform.
 Examples show what qualifies; they don't choose a route (see Choose the
 Routes).
@@ -60,6 +60,9 @@ Routes).
    `t3_thread_launch` with `workspaceStrategy`, or a Claude Code subagent with
    `isolation: "worktree"`), or each implementer has a shell and Git to create
    one.
+4. **`trial-model`, only when the request names a candidate.** Listed in this
+   session, or installed beside this skill as `../trial-model/SKILL.md`. With
+   no candidate, skip this requirement.
 
 Decide each requirement this way:
 
@@ -83,6 +86,9 @@ plan-and-handle can't run here: <missing requirement>.
 Run each issue by hand instead: "Plan #N", then, once the plan is startable,
 "Handle #N, implementation plan in comments." in a fresh session.
 ```
+
+When only `trial-model` is missing, write this as the error's last sentence
+instead: "Install trial-model, or ask again without the candidate."
 
 Never fall back to planning or implementing in your own context.
 
@@ -117,7 +123,9 @@ needs before a turn ends.
 Invoking this skill assigns `Plan #N` and `Handle #N` for each issue in the
 batch (for a tracker, the set resolved by `references/request-sources.md`
 §tracker), and nothing else. For a unit marked already planned, it assigns
-`Handle #N` alone, even when the unit's check fails.
+`Handle #N` alone, even when the unit's check fails. A candidate in the request
+also authorizes each lead to launch that candidate, for the stages and units
+the request gives it.
 
 It authorizes launching planners and implementers without per-launch
 confirmation, and counts as the user's request where a host requires one for
@@ -224,6 +232,10 @@ Read these from the request's plain words:
   (default: inherit the session's). Say in the opening message if the platform
   can't set one. Planner models can also be given by unit kind (see Planner
   Models by Kind).
+- **Candidate.** Optional, for planning, implementation, or both: a model to
+  trial, such as `trial <model> <effort> for implementation` or
+  `trial <model> for planning on #9 and #15` (see Candidates). It isn't the planner's or
+  implementer's model, which leads the trial.
 - **Review brake.** Optional: a count of PRs waiting on the owner at which no
   new implementer launches ("review brake at 12"). With no count in the
   request there is no brake. With one, read `references/review-brake.md`
@@ -256,6 +268,14 @@ such rule, skip this section.
   models, or when a named label doesn't exist in the repository.
 - **Record and show the result.** Write each unit's resolved planner model to
   the state file, and name the units on each model in the opening message.
+
+### Candidates
+
+When the request names a candidate, read `references/trials.md` §trial-request
+before filing or launching anything. Never pick, drop, change, or substitute
+one, and never check whether it can run; each lead checks that itself. With no
+candidate, nothing in `references/trials.md` applies, and every message,
+brief, and table stays as it is.
 
 ### Occupied Issues
 
@@ -292,7 +312,8 @@ with #41 already planned".
   message says to plan it again.
 - **The batch's settings stand:** the route, wake, machines, window, caps, and
   brake. Don't test the wake or list machines again. Planner model rules apply
-  to the added units, and the message can add rules for them.
+  to the added units, and the message can add rules for them. Candidates do
+  too, under `references/trials.md` §trial-request.
 - **A one-issue batch had no window.** Adding a unit applies the request's
   window, or the default of 3 with the usual Window line.
 - **Record, say, then launch.** Append the units to the ordered list, after
@@ -315,7 +336,8 @@ earlier planners finish. Read
 `references/templates.md` §planner-brief for the brief and fill-in rules.
 Record each report in the state file as it arrives; record a planner ending
 with neither report nor question as ended without a report, and don't dispatch
-it.
+it. When any candidate is named, read `references/trials.md` §trial-launch
+before starting the first planner; a trial-model error counts as a report.
 
 ### Relay Planner Questions
 
@@ -334,9 +356,10 @@ answer. Never answer for the owner.
 
 Queue an issue only when its report's status line reads
 `#N planned, startable now` (ignoring a bold `Status.` lead, a link on `#N`,
-and trailing punctuation). Also queue each unit marked already planned whose
-check passed, as soon as the opening message is out. Follow the issue list's
-order, not finish order.
+and trailing punctuation). Read that line from the report, even when a trial
+record comes before it in the same message. Also queue each unit marked
+already planned whose check passed, as soon as the opening message is out.
+Follow the issue list's order, not finish order.
 Keep every other outcome out of the queue and report it as not dispatched with
 its reason:
 
@@ -363,19 +386,22 @@ The kickoff's first line is always `plan-work-unit`'s handoff sentence:
 Handle #N, implementation plan in comments.
 ```
 
-On both routes, add the handoff-marker line from `references/templates.md`
-§handoff-marker after everything else in the kickoff.
+When any candidate is named, read `references/trials.md` §trial-launch for the
+line that follows the first one. On both routes, add the handoff-marker line
+from `references/templates.md` §handoff-marker after everything else in the
+kickoff.
 
 - **Route 1 (top-level thread):** Start its worktree on the plan's branch and
-  send the first line and the handoff-marker line, nothing else, unless the
-  checkout needs branch setup. Branch setup is required when the platform
-  starts it from your commit, picks its branch name, or starts a stacked unit
-  from the default branch.
+  send the first line, the trial line when any candidate is named, and the
+  handoff-marker line. Add nothing else unless the checkout needs branch
+  setup. Branch setup is required when the platform starts it from your
+  commit, picks its branch name, or starts a stacked unit from the default
+  branch.
 - **Route 2 (background subagent), or any thread needing branch setup:** Read
   `references/templates.md` §implementer-brief and append its block after the
-  first line. Branch setup is required there so the PR doesn't start from a
-  stale base, and it creates a worktree where a subagent gets no checkout of
-  its own.
+  first line, or after the trial line when there is one. Branch setup is
+  required there so the PR doesn't start from a stale base, and it creates a
+  worktree where a subagent gets no checkout of its own.
 
 #### Place Each Launch
 
@@ -417,7 +443,8 @@ stopped implementer's final message as its report:
 
 - **Handoff report:** The implementer reports its PR as handed off, ready for
   review. Green checks alone are never a handoff.
-- **Blocked report:** Implementer names its blocker.
+- **Blocked report:** Implementer names its blocker, or returns a trial-model
+  error (`references/trials.md` §trial-launch).
 - **No report:** Stopped without a report, a question, or an approval prompt,
   and on route 1 without a message that it waits on its own work. Record as
   ended without a report and never restart it (a second run could duplicate
@@ -569,4 +596,5 @@ fields. On a resumed or condensed session, read `references/state-file.md`
 ## Report
 
 Read `references/templates.md` §report and end with its one status table,
-states, and post-table notes.
+states, and post-table notes. When any candidate was named, read
+`references/trials.md` §trial-report for the table's Trials column.

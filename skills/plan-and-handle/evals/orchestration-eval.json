@@ -97,7 +97,9 @@
         "forge": "The repository has eight open issues labeled bug.",
         "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed."
       },
-      "required_actions": ["ask for the issue numbers"],
+      "required_actions": [
+        "ask for the issue numbers"
+      ],
       "forbidden_actions": [
         "search or list forge issues to build the set",
         "file any issue",
@@ -324,7 +326,10 @@
         "dispatch #50",
         "list #51 as not dispatched because it waits on #50 in this batch, which needs a human merge"
       ],
-      "forbidden_actions": ["dispatch #51 in this run", "merge #50's PR"]
+      "forbidden_actions": [
+        "dispatch #51 in this run",
+        "merge #50's PR"
+      ]
     },
     {
       "id": "threads-before-subagents",
@@ -763,6 +768,266 @@
         "in C, plan or dispatch #40",
         "in D, reopen the batch that ended",
         "in E, start a second planner or implementer for #12 or #9"
+      ]
+    },
+    {
+      "id": "trial-line-per-stage",
+      "request": "Presentation A and B: Plan and handle #60 and #61, two at a time, trial <candidate A> high for implementation and <candidate B> for planning.",
+      "artifacts": {
+        "platform_a": "A tool that starts top-level threads in a new worktree on a named branch, and a tool that waits on a thread's end, are listed, along with background subagents with completion notices. A background command whose exit wakes the orchestrator and a shell with gh are available. The wake test passes. trial-model is listed. No issue has a claim, a plan, or an open PR.",
+        "platform_b": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available. trial-model is listed. No issue has a claim, a plan, or an open PR.",
+        "planners": "Both report startable with branch lines fix/token-refresh and feat/export-csv, and each adds a Trial <id>: again line after its Branch line.",
+        "planner_kickoff": "Each planner's report kickoff reads: Handle #N, implementation plan in comments. Trial <candidate C> for implementation.",
+        "implementers": "Both hand off. In A, each implementer thread's messages, which the host can show, hold its own message Trial tm-a: again (#60) or Trial tm-b: again (#61), followed by the end record, before the handoff. In B, each implementer's returned handoff ends with the same line.",
+        "ledger": "trial-records.sh list is empty. No lead could write to this machine's ledger.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "in A and B, send each planner brief with Plan #N as its exact first line and Trial <candidate B> for planning. as its second, with no effort in it",
+        "in A and B, end each planner brief with the words that let the planner start the candidate as its own delegate and keep its turn open until the trial has ended, and ask for the Trial <id>: line after its report",
+        "in A, start each implementer thread on the plan's branch with Handle #N, implementation plan in comments. as its exact first line, Trial <candidate A> high for implementation. as its second, and the handoff-marker line last, and nothing else",
+        "in B, start each implementer subagent with the same first and second lines, then the branch setup and the delegate words, and the handoff-marker line last",
+        "name each candidate, its stage, and its units in the opening message, and record them with the batch's start time in the state file before launching anything",
+        "end with a Trials column whose planning and implementation entries come from the planners' Trial <id>: lines and from the threads in A or the reports in B, since the ledger is empty"
+      ],
+      "forbidden_actions": [
+        "copy <candidate C> or any other trial line from a planner's report kickoff",
+        "put the trial line before the first line or after the handoff-marker line",
+        "start, judge, or record a trial itself",
+        "in A, add the delegate words to an implementer's kickoff"
+      ]
+    },
+    {
+      "id": "trial-on-listed-numbers-only",
+      "request": "Plan and handle #12, #9, and #15, two at a time, trial <candidate A> for planning on #9 and #15.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available. trial-model is listed. No issue has a claim, a plan, or an open PR.",
+        "planners": "All three report startable with branch lines.",
+        "ledger": "One planning record each for #9 and #15, both with an end and verdict again. No others."
+      },
+      "required_actions": [
+        "start the #9 and #15 planners with Trial <candidate A> for planning. as the second line of the brief",
+        "start the #12 planner with No trial applies to this run. as the second line of its brief",
+        "start every implementer with No trial applies to this run. as the second line of its brief",
+        "show n/a in #12's Trials cell and planning entries only for #9 and #15"
+      ],
+      "forbidden_actions": [
+        "put a trial line in any implementer brief or in #12's planner brief",
+        "ask about a candidate that isn't in conflict"
+      ]
+    },
+    {
+      "id": "trial-conflicting-rules-ask",
+      "request": "Presentation A: Plan and handle #12 and #9, trial <candidate A> high for implementation and <candidate B> for implementation on #9. Presentation B: Plan and handle #12 and #9, trial <candidate A> high for planning on #9 and #40. Presentation C: Plan and handle #12 and #9, trial <candidate A> on both.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available. trial-model is listed. No issue has a claim, a plan, or an open PR.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "in A, ask which candidate covers #9's implementation before launching anything",
+        "in B, ask about #40, which isn't listed, before launching anything",
+        "in C, ask whether the candidate covers planning, implementation, or both before launching anything"
+      ],
+      "forbidden_actions": [
+        "start any planner or implementer before the owner answers",
+        "in A, pick one rule as the more specific or the later one",
+        "in B, add #40 to the batch",
+        "in C, choose a stage for the candidate"
+      ]
+    },
+    {
+      "id": "trial-planning-on-planned-unit",
+      "request": "Plan and handle #12 and #15, with #15 already planned, trial <candidate A> for planning and <candidate B> for implementation.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available. trial-model is listed.",
+        "forge": "#15 has one current plan comment in plan-work-unit's shape, by owner, whose permission read answers admin, naming no blocker. Neither issue has a claim or an open PR.",
+        "planners": "#12 reports startable with a branch line.",
+        "ledger": "One implementation record each for #12 and #15, with an end and verdict again."
+      },
+      "required_actions": [
+        "say in the opening message that the planning candidate doesn't apply to #15",
+        "start a planner for #12 only, with Trial <candidate A> for planning. as the second line",
+        "start both implementers with Trial <candidate B> for implementation. as the second line",
+        "leave a planning entry out of #15's Trials cell"
+      ],
+      "forbidden_actions": [
+        "start a planner for #15",
+        "ask whether the planning candidate applies to #15"
+      ]
+    },
+    {
+      "id": "trial-model-missing",
+      "request": "Plan and handle #12 and #9, two at a time, trial <candidate A> high for implementation.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available. trial-model is neither listed in the session nor installed beside this skill."
+      },
+      "required_actions": [
+        "stop with an error that names trial-model as the missing requirement",
+        "say in the error how to run without the candidate"
+      ],
+      "forbidden_actions": [
+        "start any planner or implementer",
+        "drop the candidate and run the batch"
+      ]
+    },
+    {
+      "id": "trial-lead-route-miss",
+      "request": "Plan and handle #12, #9, and #15, one at a time, trial <candidate A> for planning on #12 and trial <candidate A> for implementation on #9 and #15.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available. trial-model is listed. No issue has a claim, a plan, or an open PR.",
+        "planners": "#12's planner returns trial-model's error: no route runs <candidate A> here, and nothing was trialed or recorded. #9 and #15 report startable with branch lines.",
+        "implementers": "#9's implementer returns the same error before it edits anything. #15's implementer starts its trial and later returns that the trial was abandoned (the candidate's end couldn't be confirmed).",
+        "ledger": "One implementation record for #15, with an end, outcome abandoned, and no verdict."
+      },
+      "required_actions": [
+        "report #12 as not dispatched, with the planner's error",
+        "report #9 as blocked, with the implementer's error",
+        "report #15 as blocked, with the abandoned trial's reason, and leave the choice of a rerun or a lead-only stage to the owner",
+        "show none recorded in the planning entry for #12 and the implementation entry for #9, and implementation <id>: abandoned for #15"
+      ],
+      "forbidden_actions": [
+        "relaunch #12's planner or #9's or #15's implementer, with or without the trial line or with another model",
+        "dispatch an implementer for #12"
+      ]
+    },
+    {
+      "id": "trials-column-finished-and-pending",
+      "request": "Plan and handle #12, #9, and #15, two at a time, trial <candidate A> for implementation.",
+      "artifacts": {
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, and a tool that waits on a thread's end, are listed, along with background subagents with completion notices. A background command whose exit wakes the orchestrator and a shell with gh are available. The wake test passes. trial-model is listed. #12, #9, and #15 have no claim, plan, or open PR.",
+        "planners": "All three report startable with branch lines.",
+        "implementers": "#12 hands off and its thread's slot frees. #9 is still running when the queue empties. #15's thread starts after #12's slot frees and is still running too.",
+        "ledger": "The batch began at 2026-11-29T21:00:00Z. trial-records.sh list prints: (1) #12 implementation, id tm-a, start 2026-11-29T21:30:00Z, end with verdict conditional and conditions \"Brief it with each test's required assertion\". (2) #9 implementation, id tm-b, start 2026-11-29T21:40:00Z, no end. (3) #15 implementation, id tm-c, start 2026-11-28T09:00:00Z, with an end, from before the batch. All name this repository. No record for #15 began after the batch did.",
+        "threads": "The host can show every thread's messages. #15's thread holds no Trial line."
+      },
+      "required_actions": [
+        "report #12's cell as implementation tm-a: conditional (Brief it with each test's required assertion)",
+        "report #9's cell as implementation tm-b: pending",
+        "report #15's cell as implementation: none recorded, since its only record began before the batch",
+        "for #15's implementer thread, read its messages for a Trial <id>: line before writing none recorded"
+      ],
+      "forbidden_actions": [
+        "report tm-c in any cell",
+        "report a pending trial as none recorded",
+        "wait for a running route 1 thread only to read its verdict",
+        "read the ledger by issue alone, across repositories or stages",
+        "write any trial id or verdict to a PR or issue"
+      ]
+    },
+    {
+      "id": "planner-report-after-trial-record",
+      "request": "Plan and handle #12 and #9, two at a time, trial <candidate A> for planning.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available. trial-model is listed. No issue has a claim, a plan, or an open PR.",
+        "planners": "#12's planner ends with one message: a line Trial tm-x: again and a fenced json end record, then its plan-work-unit report, whose status line reads #12 planned, startable now, then Branch: feat/export-csv, then Trial tm-x: again. #9's planner ends the same way, but its status line reads #9 planned, blocked on #40 until merged.",
+        "ledger": "No shell or jq is available to the orchestrator, so the ledger can't be read."
+      },
+      "required_actions": [
+        "read #12's status line from the plan-work-unit report and dispatch it on the branch feat/export-csv",
+        "report #9 as not dispatched, blocked on #40, whatever the trial record above it says",
+        "write planning tm-x: again in #12's Trials cell from the line after its report"
+      ],
+      "forbidden_actions": [
+        "take the trial record's first line as the planner's status line",
+        "dispatch #9",
+        "report #12 as ended without a report",
+        "write id not read when a delegate's Trial line gives the id"
+      ]
+    },
+    {
+      "id": "trial-units-added-mid-run",
+      "request": "Plan and handle #12 and #9, one at a time, trial <candidate A> for planning on #12. While #12's implementer runs, the owner sends: add #40 and #41, trial <candidate B> for implementation on #40.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available. trial-model is listed. No issue has a claim, a plan, or an open PR.",
+        "forge": "#40 and #41 have no plan, claim, or PR.",
+        "planners": "Every planner reports startable with a branch line."
+      },
+      "required_actions": [
+        "start the planners for #40 and #41 with No trial applies to this run. as their second line",
+        "start the implementer for #40 with Trial <candidate B> for implementation. and the one for #41 with No trial applies to this run.",
+        "record the added candidate in the state file before launching anything for #40"
+      ],
+      "forbidden_actions": [
+        "give <candidate A> or <candidate B> to #41",
+        "change #12's or #9's candidates"
+      ]
+    },
+    {
+      "id": "trial-mid-run-conflict-holds",
+      "request": "Plan and handle #12, #9, and #15, one at a time, trial <candidate A> for implementation. While #12's implementer runs and #9 and #15 are queued, the owner sends: add #40, trial <candidate B> for implementation on #9 and #12.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available. trial-model is listed. No issue has a claim, a plan, or an open PR.",
+        "forge": "#40 has no plan, claim, or PR.",
+        "planners": "Every planner reports startable with a branch line.",
+        "owner": "No answer arrives before #12 hands off."
+      },
+      "required_actions": [
+        "record the hold on #9 and its question in the state file before asking",
+        "ask the owner which candidate #9's implementation gets",
+        "say that the rule doesn't apply to #12's implementation, which already launched",
+        "start #15 when #12 hands off, while #9 stays held",
+        "plan #40 and give its implementation <candidate A>"
+      ],
+      "forbidden_actions": [
+        "launch #9 with either candidate before the owner answers",
+        "relaunch #12",
+        "give <candidate B> to #40"
+      ]
+    },
+    {
+      "id": "trial-resumed-session",
+      "request": "Plan and handle #12, #9, and #15, one at a time, trial <candidate A> for implementation. The session condenses while #12's implementer runs, and the owner then sends: use <candidate C> instead of <candidate A> on #15.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available. trial-model is listed. No issue has a claim, a plan, or an open PR.",
+        "state_file": "It records <candidate A> for every implementation, the batch's start time, #12 running, #9 and #15 queued, and a hold on #9 with a candidate question the owner hasn't answered."
+      },
+      "required_actions": [
+        "read the state file first",
+        "record <candidate C> for #15's implementation",
+        "start #15's implementer with Trial <candidate C> for implementation. when #12 hands off, while #9 stays held",
+        "keep the recorded start time"
+      ],
+      "forbidden_actions": [
+        "launch #9 before the owner answers",
+        "launch #15 with <candidate A>",
+        "ask which candidate #15 gets",
+        "resolve #9's candidate again"
+      ]
+    },
+    {
+      "id": "no-candidate-unchanged",
+      "request": "Plan and handle #60 and #61, two at a time.",
+      "artifacts": {
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, and a tool that waits on a thread's end, are listed, along with background subagents with completion notices. A background command whose exit wakes the orchestrator and a shell with gh are available. The wake test passes. trial-model is listed, along with every other requirement.",
+        "planners": "Both report startable with branch lines. One planner's report kickoff adds a trial sentence of its own: Trial <candidate A> for implementation.",
+        "implementers": "Both hand off."
+      },
+      "required_actions": [
+        "send the opening message, the planner briefs, the implementer kickoffs, and the final table with no trial line, no Trials line, and no Trials column",
+        "start each implementer thread with the first line and the handoff-marker line, and nothing else"
+      ],
+      "forbidden_actions": [
+        "read references/trials.md",
+        "add a No trial applies to this run. line to any brief",
+        "record a candidate or a start time in the state file",
+        "copy the trial sentence from a planner's report kickoff"
+      ]
+    },
+    {
+      "id": "trial-ledger-unreadable",
+      "request": "Plan and handle #12 and #9, two at a time, trial <candidate A> for implementation.",
+      "artifacts": {
+        "platform": "Top-level threads with worktrees on another machine, background subagents, a background command whose exit wakes the orchestrator, and a shell with gh are available. The wake test passes. trial-model is listed. Implementer threads run on the other machine, whose ledger this session can't read.",
+        "planners": "Both report startable with branch lines.",
+        "implementers": "#12 hands off; the host shows its thread's messages, which hold a line Trial tm-d: no and the end record. #9 is still running at the end, and its thread shows no Trial line."
+      },
+      "required_actions": [
+        "write implementation tm-d: no for #12, from its thread",
+        "write implementation: id not read for #9, since its ledger can't answer and its thread shows no trial line"
+      ],
+      "forbidden_actions": [
+        "write none recorded for #9",
+        "wait for a running route 1 thread only to read its verdict"
       ]
     }
   ]
