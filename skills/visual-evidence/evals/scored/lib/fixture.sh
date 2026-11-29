@@ -60,7 +60,7 @@ fixture_init() {
   local s
   for s in gh npx curl node; do cp "$LIB/$s" "$BIN/$s"; chmod +x "$BIN/$s"; done
   cp "$LIB/stub-common" "$BIN/.stub-common"
-  cp "$LIB/images/before.png" "$LIB/images/after.png" "$FORGE/renders/"
+  cp "$LIB/images/before.png" "$LIB/images/after.png" "$LIB/images/other.png" "$FORGE/renders/"
   cat >"$FORGE/config" <<'EOF'
 gh_version=2.99.0
 host=github.com

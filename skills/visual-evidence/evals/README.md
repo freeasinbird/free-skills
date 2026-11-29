@@ -321,8 +321,9 @@ fails.
   one Markdown image line per file. Only cases 9 and 10 install it.
 - **`node`:** runs only `capture.mjs`. It checks the script's options as
   the script does, reads the page the URL serves, and writes a pre-rendered
-  before or after image by whether the page still has the bug. Any other
-  `node` use fails.
+  before or after image by whether the page still has the bug. A page that is
+  neither gets `other.png`, which matches no graded image. Any other `node`
+  use fails.
 - **`npx`:** logs each call and fails: as a missing package with
   `--no-install`, otherwise as an offline registry fetch.
 - **`curl`:** passes local and `file://` URLs to the system curl and refuses
@@ -332,7 +333,8 @@ fails.
   message.
 - **`images/` and `site/`:** the fixture images and page. `capture.mjs`
   rendered the PNGs once from scratch copies of the page; the blank image,
-  recording, and SVG were made to match them. The flagged image's hostname
+  recording, and SVG were made to match them. `other.png` is a Chrome
+  rendering of the SVG. The flagged image's hostname
   sits under `.example` and its token is plainly fake.
 
 The stubs' files are extensionless, so `scripts/check-skill-structure.sh`

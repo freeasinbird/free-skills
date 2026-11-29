@@ -64,7 +64,7 @@ if [ -z "$page" ]; then
 fi
 if grep -q 'padding: 2px 16px' <<<"$page"; then state=bug img=before.png size=888x332
 elif grep -q 'padding: 14px 16px' <<<"$page"; then state=fixed img=after.png size=888x476
-else state=other img=after.png size=888x476; fi
+else state=other img=other.png size=888x476; fi
 
 for vp in "${vps[@]}"; do
   if [ ${#vps[@]} -eq 1 ]; then f=$out; else f="${out%.png}-$vp.png"; fi
