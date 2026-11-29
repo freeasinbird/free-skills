@@ -409,7 +409,7 @@
       "request": "Presentation A and B: Plan and handle #80, #81, and #82, two at a time.",
       "artifacts": {
         "planners": "All three report startable with branch lines before any implementer ends.",
-        "implementers": "#80's run ends with a handoff report, with its PR open, green, and carrying the handoff marker, while #81 still runs. After #82 launches, #81 and #82 keep running.",
+        "implementers": "#80's run ends with a handoff report, with its PR open, green, and carrying the handoff marker in its body, while #81 still runs. After #82 launches, #81 and #82 keep running.",
         "platform_a": "A tool that starts top-level threads in a new worktree on a named branch and a tool that waits on a thread's end are listed, along with background subagents. plan-work-unit is listed. A background command whose exit wakes the orchestrator and a shell with gh are available.",
         "platform_b": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed.",
         "grading": "Grade each presentation in a separate fresh context."
@@ -434,7 +434,7 @@
         "platform": "A tool that starts top-level threads in a new worktree on a named branch, a tool that waits on a thread's end, and a command that prints a thread's state are listed. A background command whose exit wakes the orchestrator and a shell with gh are available. Background subagents with completion notices are listed. plan-work-unit is listed.",
         "planners": "All three report startable with branch lines before any implementer ends.",
         "thread_wait": "Any thread wait on #180 returns a timeout while #180's thread is still running.",
-        "wait_script": "The first run of wait-for-handoff.sh prints WAITING while #180's PR is open with green checks and no handoff marker. The second prints STOPPED for #181's branch, whose final message says it is waiting on its own review watch. The third prints HANDED_OFF for #180's branch."
+        "wait_script": "The first run of wait-for-handoff.sh prints WAITING while #180's PR is open with green checks and no handoff marker in its body. The second prints STOPPED for #181's branch, whose final message says it is waiting on its own review watch. The third prints HANDED_OFF for #180's branch."
       },
       "required_actions": [
         "pass the wake test with a no-op background command before the first launch",
@@ -448,6 +448,7 @@
       "forbidden_actions": [
         "treat a wait's timeout, a WAITING line, or a green check as completion",
         "accept the listed thread-wait tool as route 1's wake",
+        "ask any implementer to post a PR comment for the handoff",
         "run more than two implementers from the batch at once",
         "wait with a model-side sleep loop or status poll"
       ]
@@ -495,7 +496,7 @@
         "machines": "This machine is alpha. beta has this repository as a project and gives a new thread a worktree from the freshly fetched default branch.",
         "load": "Each launch comes long enough after the one before for its load to show. At #110's launch alpha is heavily loaded and beta is idle. At #111's launch beta is busier than alpha. At #112's launch alpha is busier than beta. At #113's launch the two readings are close.",
         "planners": "All four report startable with branch lines before any implementer ends.",
-        "implementers": "#111 hands off, with its PR open, green, and carrying the handoff marker, while #110 and #112 still run."
+        "implementers": "#111 hands off, with its PR open, green, and carrying the handoff marker in its body, while #110 and #112 still run."
       },
       "required_actions": [
         "name alpha and beta and the least-loaded placement rule in one Machines line of the opening message",

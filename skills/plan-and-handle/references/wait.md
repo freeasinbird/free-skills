@@ -44,6 +44,13 @@ A failed read never ends the wait. It prints `READ_FAILED <branch> <what>` or
 `UNKNOWN_STATE <branch> <line>` on stderr, and the branch is read again in the
 next round. Read stderr when the script exits.
 
+Two things follow from keeping the marker in the PR's body:
+
+- **A rewritten body can drop the marker.** That delays the wake and never
+  frees a slot. The thread's stop with a handoff report still frees it.
+- **The marker can reach a commit message.** In a repository whose merge or
+  squash message uses the PR's body, it lands in that commit's message.
+
 ## §thread-state-examples
 
 These are examples of a thread-state command. The rules in `SKILL.md` govern

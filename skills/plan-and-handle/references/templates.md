@@ -168,11 +168,11 @@ Append this line to every implementer kickoff, on both routes, as its last
 line:
 
 ```text
-When your handoff is final and the PR's required checks have concluded, post a PR comment with `<!-- plan-and-handle-handoff:v1 head=<head SHA> -->` and `Handed off for review.`, where <head SHA> is the full SHA of the PR's head commit. Post a new one after any later push, once its checks have concluded.
+When your handoff is final and the PR's required checks have concluded, add `<!-- plan-and-handle-handoff:v2 head=<head SHA> at=<UTC time> -->` as the last line of the PR's body, even where the project's body rules leave SHAs out, where <head SHA> is the full SHA of the PR's head commit and <UTC time> is the time you add it, such as 2026-11-29T14:02:00Z. Start from the live body and change nothing else. After any later push, once its checks have concluded, replace <head SHA> and keep <UTC time>. Keep the line in every later body edit. Post no PR comment for it.
 ```
 
-Send it with `<head SHA>` unfilled. The implementer fills it in, because only
-it knows the commit it hands off.
+Send it with `<head SHA>` and `<UTC time>` unfilled. The implementer fills them
+in, because only it knows the commit it hands off and when.
 
 ## §report
 

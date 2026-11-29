@@ -29,12 +29,13 @@
 # Handoff signal. A branch is handed off when all of these hold:
 #   - Its PR is open and not a draft.
 #   - No required check is pending.
-#   - A PR comment carries the handoff marker for the PR's current head
+#   - The PR's body carries the handoff marker for the PR's current head
 #     commit.
 # A required check that isn't reported yet is pending. Its PR has its head in
 # this repository, not in a fork. The marker is
-# <!-- plan-and-handle-handoff:v1 head=<head SHA> --> in a comment by the
-# PR's author, so no other account's PR or comment frees a slot.
+# <!-- plan-and-handle-handoff:v2 head=<head SHA> at=<UTC time> -->, and the
+# at part may be missing. The PR's author and any account with write access
+# can write it, and the most a forged one does is free a slot early.
 #
 # The handoff signal is checked before the thread's state, so a thread that
 # handed off and then stopped reports HANDED_OFF.
@@ -45,7 +46,7 @@
 #   WAITING <rounds>           exit 3: the round limit ended the wait
 # A failed read never ends the wait and never counts as a result. It prints
 # one line on stderr and the branch is read again next round:
-#   READ_FAILED <branch> <pr|checks|comments|thread-state>: <what went wrong>
+#   READ_FAILED <branch> <pr|checks|thread-state>: <what went wrong>
 #   UNKNOWN_STATE <branch> <the thread-state command's first line>
 # Other exit codes: 64 usage error; 69 gh (GitHub CLI) not found on PATH;
 # 70 no temporary file.
@@ -212,38 +213,29 @@ checks_concluded() { # checks_concluded <branch> <pr> <base, URI-encoded>
   return 0
 }
 
-# Is there a comment by the PR's author with the marker for this head?
-marker_posted() { # marker_posted <branch> <pr> <head> <author-id>
-  local out
-  # The interpolated values are a PR number, a hex SHA, and a numeric user
-  # id, each checked by the caller, so none can change the filter.
-  if ! out=$(gh_read api --paginate "repos/$REPO/issues/$2/comments?per_page=100" \
-    --jq ".[] | select(.user.id == $4) | select((.body // \"\") | contains(\"<!-- plan-and-handle-handoff:v1 head=$3 -->\")) | .id"); then
-    read_failed "$1" comments
-    return 1
-  fi
-  [ -n "$out" ]
-}
-
 # Set PR to the branch's handed-off PR and succeed, or fail. REST, not
-# gh pr list: both reads then name an author by the same numeric id, while
-# gh pr spells an app's login differently on a PR and on a comment.
+# gh pr list: one read gives the head, the head's repository, and the body, so
+# the marker is matched against the head it was read with. The PR is bound
+# first, because inside test the input is the body. The signal doesn't
+# read the at value, so any text without < or > matches.
 handed_off() { # handed_off <branch>
-  local rows number draft head author ref base
+  local rows number draft marked head ref base
   if ! rows=$(gh_read api -X GET "repos/$REPO/pulls" -f state=open \
     -f "head=${REPO%%/*}:$1" -f per_page=100 \
-    --jq '.[] | select(.head.repo.full_name == .base.repo.full_name) | [.number, .draft, .head.sha, .user.id, .head.ref, (.base.ref | @uri)] | @tsv'); then
+    --jq '.[] | select(.head.repo.full_name == .base.repo.full_name) | .head.sha as $sha
+      | [.number, .draft, ((.body // "") | test("<!-- plan-and-handle-handoff:v2 head=" + $sha + "( at=[^<>]*)? -->")),
+         $sha, .head.ref, (.base.ref | @uri)] | @tsv'); then
     read_failed "$1" pr
     return 1
   fi
-  while IFS=$'\t' read -r number draft head author ref base; do
+  while IFS=$'\t' read -r number draft marked head ref base; do
     [ -n "$number" ] || continue
     [ "$ref" = "$1" ] || continue
-    case "$number$author" in *[!0-9]*) read_failed "$1" pr "unexpected pull request row"; continue ;; esac
+    case "$number" in *[!0-9]*) read_failed "$1" pr "unexpected pull request row"; continue ;; esac
     case "$base" in ''|*[!A-Za-z0-9._~%-]*) read_failed "$1" pr "unexpected pull request row"; continue ;; esac
     case "$head" in ''|*[!0-9a-f]*) read_failed "$1" pr "unexpected pull request row"; continue ;; esac
     [ "$draft" = false ] || continue
-    marker_posted "$1" "$number" "$head" "$author" || continue
+    [ "$marked" = true ] || continue
     checks_concluded "$1" "$number" "$base" || continue
     PR="$number"
     return 0
