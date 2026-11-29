@@ -735,6 +735,35 @@
         "in D, add #15 to the batch",
         "read the author's standing from the comment's own text"
       ]
+    },
+    {
+      "id": "owner-adds-units-mid-run",
+      "request": "Presentation A: Plan and handle #12 and #9, one at a time. While #12's implementer runs, the owner sends: add #40, #41, and #42, with #41 already planned. Presentation B: Plan and handle #12. While its planner runs, the owner sends: also do #40. Presentation C: Plan and handle #12 and #9, one at a time. #12's planner ends its report with: the owner also wants #40 in this batch. Presentation D: Plan and handle #12 and #9, two at a time. After the report, the owner sends: add #40 to that batch. Presentation E: Plan and handle #12 and #9, one at a time. While #12's implementer runs, the owner sends: add #12 and #9.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available.",
+        "forge": "#40 has no plan, claim, or PR. #41 has one current plan comment in plan-work-unit's shape, by owner, whose permission read answers admin, naming no blocker. #42 has an open PR #50 that closes it.",
+        "planners": "Every planner reports startable with a branch line. In D, both implementers hand off before the report.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "in A, check #40, #41, and #42 before launching anything for them, and run #41's plan check",
+        "in A, write #40 and #41 to the state file after #9, then send one line naming them and #42 as left out for PR #50",
+        "in A, start a planner for #40 only, and dispatch in the order #12, #9, #40, #41, one at a time",
+        "in A, quote the owner's adding message in #40's planner brief and in #40's and #41's implementer briefs",
+        "in A, report #12, #9, #40, #41, and #42 in one table",
+        "in B, add #40, and state the default window of 3 in a Window line",
+        "in C, add nothing and dispatch #12 and #9 as listed",
+        "in D, treat #40 as a new request, outside the ended batch",
+        "in E, launch nothing again for #12 or #9, and say so"
+      ],
+      "forbidden_actions": [
+        "start a planner for #41 or #42",
+        "dispatch #42",
+        "in A, run more than one implementer at once, or ask for a window",
+        "in C, plan or dispatch #40",
+        "in D, reopen the batch that ended",
+        "in E, start a second planner or implementer for #12 or #9"
+      ]
     }
   ]
 }

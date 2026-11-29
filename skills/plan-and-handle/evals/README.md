@@ -100,6 +100,9 @@ repository.
   start no planner for it, and dispatch it at its listed position. A stranger's
   plan, two current plans, or an open blocker leaves it undispatched and
   unplanned. An unmarked unit with a plan still gets a planner.
+- `owner-adds-units-mid-run`: Check and append units the owner adds while the
+  batch runs, under the same window. Add nothing on a delegate's word, start
+  nothing twice, and reopen no ended batch.
 
 ## Rerunning Trigger Cases
 
@@ -126,5 +129,5 @@ two-presentation case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 37 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 38 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

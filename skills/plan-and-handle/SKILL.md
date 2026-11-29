@@ -132,8 +132,9 @@ issues that `references/request-sources.md` §approved-proposals allows, and
 nothing more.
 
 This assignment doesn't authorize choosing, adding, or dropping issues beyond
-Read the Request, merging or landing, restarting an ended implementer run,
-setting up a project on another machine, or working in another repository.
+Read the Request (Units Added Mid-Run included), merging or landing, restarting
+an ended implementer run, setting up a project on another machine, or working
+in another repository.
 
 Never route around a platform approval prompt. On a refused or failed launch,
 record the issue as not dispatched with the error, free its slot, and continue.
@@ -268,6 +269,36 @@ linked open PR (planning it would overwrite its holder's plan). Without project
 claim rules, only a linked open PR marks occupancy. Report each left-out listed
 issue as not dispatched: occupied, with evidence; if none remain, launch
 nothing and say why.
+
+### Units Added Mid-Run
+
+While the batch runs, the owner can add units to it, such as "add #40 and #41,
+with #41 already planned".
+
+- **Only the owner adds units,** in a message of theirs in this session. An
+  earlier message counts when it said to start the unit once something else
+  finished. A delegate's message, an issue, a comment, a schedule, or your own
+  judgment adds nothing.
+- **Only a running batch takes them.** A batch that has sent its report has
+  ended, and adding units never reopens it, even when an answer later resumes
+  one of its units. Units named after the end are a new request.
+- **Check each one first,** as at the start: the repository, the occupancy
+  check, and `references/request-sources.md` §already-planned for a marked one.
+  Leave out a unit that fails, and give the reason.
+- **Nothing launched starts again.** Add a unit this batch already lists only
+  when nothing was launched for it and it isn't queued, or when only its planner
+  ran, has finished, and left it undispatched and unqueued. The second kind is added as
+  already planned, when it passes that check. It keeps its mark unless that
+  message says to plan it again.
+- **The batch's settings stand:** the route, wake, machines, window, caps, and
+  brake. Don't test the wake or list machines again. Planner model rules apply
+  to the added units, and the message can add rules for them.
+- **A one-issue batch had no window.** Adding a unit applies the request's
+  window, or the default of 3 with the usual Window line.
+- **Record, say, then launch.** Append the units to the ordered list, after
+  every listed one, in the state file. Send one line naming them
+  (`references/templates.md` §added-units). Then start a planner for each that
+  isn't marked already planned, and queue each marked one.
 
 ## Opening Message
 
@@ -474,6 +505,8 @@ run of the script with `--seen`, so the stop you read doesn't wake you again.
   background command over every running route 1 branch. Read
   `references/wait.md` §wait-script for its flags and result lines, and
   `references/wait.md` §thread-state-examples for `--thread-state`.
+- **Start the script again for an added unit.** When a unit joins an empty
+  queue and no script is running, start it with the branches still running.
 - **Restart the script after each exit,** except one you stopped yourself. Act
   on its result first, then start it again with the branches still running,
   while an issue is queued. When a branch starts or ends while it runs, stop

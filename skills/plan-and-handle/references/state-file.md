@@ -12,6 +12,8 @@ Record for the batch:
 
 - The repository, the ordered issue list, the window, and model choices.
 - The issues left out, with their reasons, and for a tracker its number.
+- Units added mid-run, with the owner's message that added them, before
+  anything launches for them.
 - The implementer route, the tool that starts implementers, the route's
   reason, and the planner tool. On route 2, the reason names what route 1
   lacked.
@@ -60,10 +62,11 @@ Then follow these rules:
   the owner about a proposal with no recorded number instead of filing it,
   because the first attempt may have succeeded.
 - **A planner only for an answer.** Relaunch a recorded planner only to carry
-  the owner's answer to its question. A unit marked already planned never gets
-  one, whatever its check found.
-- **The recorded set stands.** Never resolve a tracker again. A unit that
-  became startable since then waits for a later batch.
+  the owner's answer to its question. A unit marked already planned never
+  gets one, whatever its check found, unless the owner says to plan it again.
+- **The recorded set stands,** units added mid-run included. Never resolve a
+  tracker again. A unit that became startable since then waits for a later
+  batch, unless the owner adds it to this one.
 - **The recorded route stands.** Launch the remaining implementers on the
   recorded route, and start any planner through the recorded tool. Don't
   choose either again.

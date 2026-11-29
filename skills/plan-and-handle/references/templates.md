@@ -121,10 +121,21 @@ each new issue with its link. Send it before any planner starts:
 Filed: #530 (new, <link>), #531 (new, <link>).
 ```
 
+## §added-units
+
+When units join a running batch, send one line before anything launches for
+them. Leave out a part that is empty:
+
+```text
+Added: #40 (planner starting), #41 (already planned, <plan link>). Left out:
+#42 (open PR #50). The batch's numbers stay: window of 6, at most 3 on each.
+```
+
 ## §planner-brief
 
 Brief each planner with this text. Fill in `N`, the project's branch-naming
-rule, and the owner's request. Write a set named earlier (approved proposals
+rule, and the owner's request. For a unit added mid-run, quote the owner's
+message that added it as the request. Write a set named earlier (approved proposals
 included), or a tracker's resolved units, out as its issue numbers:
 
 ```text
@@ -150,7 +161,8 @@ Leave out the path sentence when you don't know the path.
 ## §implementer-brief
 
 Append this block after `Handle #N, implementation plan in comments.` on the
-subagent route, and on a thread that needs the branch setup:
+subagent route, and on a thread that needs the branch setup. The owner's request
+is filled in as for a planner:
 
 ```text
 The owner assigned this in their request: "<the owner's request>".
@@ -184,7 +196,8 @@ in, because only it knows the commit it hands off and when.
 
 ## §report
 
-End with one table, one row per listed issue, in dispatch order:
+End with one table, one row per listed issue, in dispatch order. Units added
+mid-run follow the listed ones, left-out ones included:
 
 ```text
 | Issue | Plan            | Implementation | PR    | State                     |
