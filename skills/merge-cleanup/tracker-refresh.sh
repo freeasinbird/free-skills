@@ -25,8 +25,13 @@
 #     and reported.
 #   - A unit is startable when its issue is open, its node is in neither the
 #     `fenced` nor the `owner` class, its Dependencies field parses and has
-#     no `Blocker` line, and every `starts-after` prerequisite is merged.
-#     `merges-after`, `stacked-on`, and `exclusive-with` do not gate a start.
+#     no `Blocker` line and no `stacked-on` target, and every `starts-after`
+#     prerequisite is merged. `merges-after` and `exclusive-with` do not gate
+#     a start.
+#   - An open unit whose Dependencies field stacks it on a pull request, an
+#     issue, or a branch is held the same way as the cases below, since this
+#     command does not read the base pull request. It is a valid field, not
+#     one that fails to parse.
 #   - An open unit whose Dependencies field is missing or does not parse, or
 #     has a line whose first word is `Blocker`, is held: it is left out of
 #     the startable set, and the stderr line names it and why under `left`.
@@ -574,9 +579,64 @@ function names_entry(t) {
   return t ~ /(starts-after|merges-after|stacked-on|exclusive-with):?[ \t]+([a-z0-9_.-]+\/[a-z0-9_.-]+)?#[0-9]+/
 }
 
-# dep_text: one entry or note from the field. An entry for a relation that
-# gates no start may be prose, such as `exclusive-with other open contract
-# units`, unless it also names `starts-after`.
+# plain: text t in lowercase, with its list marker, its emphasis, and runs of
+# blanks removed.
+function plain(t) {
+  t = tolower(t)
+  gsub(/\*|`/, "", t); gsub(/_+stacked-on:?_+/, "stacked-on", t)
+  sub(/^[ \t]*(([-+]|[0-9]+[.)]|>)[ \t]+)?/, "", t)
+  gsub(/[ \t]+/, " ", t); sub(/^ /, "", t); sub(/ $/, "", t)
+  return t
+}
+
+# stacked: whether text t stacks this unit on something. In an entry, text
+# that begins with a relation, `stacked-on` followed by anything but `none`
+# does. Elsewhere only `stacked-on` followed by a PR, a reference, or a token
+# with a slash does, since a note may name the relation alone. A reference to
+# this unit says what is stacked on it, as in reverse_only, unless the entry
+# declares the relation there. `and/or` and `n/a` have a slash but name no
+# branch.
+function stacked(t,   entry, declares, rest, sep) {
+  t = plain(t)
+  entry = (t ~ /^(starts-after|merges-after|stacked-on|exclusive-with)/)
+  while (match(t, /stacked-on/)) {
+    declares = entry && substr(t, 1, RSTART - 1) ~ /(^|[,;] ?)(and )?$/
+    t = rest = substr(t, RSTART + RLENGTH)
+    if (rest ~ /^[a-z0-9-]/) continue # part of a longer word or branch name
+    sub(/^ ?:? ?/, "", rest)
+    sep = length(rest) < length(t)
+    if (rest ~ /^_?none([^a-z0-9]|$)/) continue
+    if (declares) return 1
+    sub(/^["'[(<_]+/, "", rest)
+    sub(/^(prs?|pull requests?):? [[("]*#?/, "#", rest)
+    if (match(rest, /^([a-z0-9_.-]+\/)?[a-z0-9_.-]*#[0-9]+/)) {
+      if (full_key(substr(rest, 1, RLENGTH), base) != self) return 1
+      continue
+    }
+    if (entry || (sep && rest ~ /^[^ ]+\// && rest !~ /^#?(and\/or|n\/a)([^a-z0-9\/]|$)/)) return 1
+  }
+  return 0
+}
+# open_end: whether text t ends at `stacked-on`, so that the next line holds
+# its target.
+function open_end(t) { return plain(t) ~ /stacked-on ?:?( prs?| pull( requests?)?)?$/ }
+# ends_line: whether text t ends at punctuation that closes a thought, so that
+# the next line of its paragraph stands on its own.
+function ends_line(t) { return plain(t) ~ /[.;:)]$/ }
+# starts_entry: whether line t begins with a relation and is an entry, not the
+# rest of a wrapped sentence that names the relation alone, such as
+# `stacked-on, or exclusive-with`, or that names an issue stacked on this unit.
+function starts_entry(t) {
+  t = plain(t)
+  if (t !~ /^(starts-after|merges-after|stacked-on|exclusive-with)/) return 0
+  gsub(/stacked-on (and|or|nor|empty|n\/a|relations?|#[0-9]+)([^a-z0-9-]|$)/, "", t)
+  return t ~ /stacked-on(: ?| )[^ ]/
+}
+
+# dep_text: one entry or note from the field. An entry for a relation whose
+# targets are not read here may be prose, such as `exclusive-with other open
+# contract units`, unless it also names `starts-after`. A `stacked-on` target
+# holds the unit through stacked instead, so it need not parse here.
 function dep_text(t, item,   lt) {
   lt = tolower(t)
   if (lt ~ /^(starts-after|merges-after|stacked-on|exclusive-with)/) {
@@ -667,13 +727,25 @@ function open_comment(t) { return last_index(t, "<!--") > last_index(t, "-->") }
 # unit as a stated field, and it fails like an entry if it names a relation
 # followed by a reference.
 #
+# A `stacked` record says the field stacks the unit on something, and holds it
+# as a stated field too. It comes before the `none` test, so a line such as
+# `none, stacked-on PR #12` is caught. It leaves the rest of the parse alone,
+# so a failure or a `Blocker` line still holds the unit under its own reason.
+#
+# A hard wrap must neither hide a target nor make a bare mention look like an
+# entry, so `stacked` sees some lines joined. The next line joins one that ends
+# in the relation, or in `PR` after it. In a section, a line that begins with a
+# relation but is no entry by starts_entry joins the note line above it. In a
+# lead, a list item or an entry starts a new line, and so does anything after
+# closing punctuation.
+#
 # Only lines outside fenced code blocks and HTML comments can be a field's
 # heading or lead, or end its section; a hidden line inside the section still
 # parses as an entry or note. More than one field, in any mix of the two
 # forms, holds the unit, since parsing either one alone could drop the
 # other's prerequisite. So does a hidden heading or lead that mark_hidden
 # cannot place.
-function parse_deps(   i, lvl, t, lt, item, para, seen, nonef, stated, blk, c, hd, ld) {
+function parse_deps(   i, lvl, t, lt, item, para, seen, nonef, stated, blk, c, hd, ld, line, prev) {
   mark_hidden()
   if (HID_DOUBT != "") hold("cannot tell whether a line of " unit " is in a code block or comment: " HID_DOUBT)
   for (i = 1; i <= n; i++) {
@@ -687,15 +759,20 @@ function parse_deps(   i, lvl, t, lt, item, para, seen, nonef, stated, blk, c, h
     match(L[i], /^#+/); lvl = RLENGTH
     for (i++; i <= n; i++) {
       t = L[i]
-      if (!HID[i] && t ~ /^#+[ \t]/) { match(t, /^#+/); if (RLENGTH <= lvl) break; continue }
+      if (!HID[i] && t ~ /^#+[ \t]/) { match(t, /^#+/); if (RLENGTH <= lvl) break; prev = ""; continue }
       item = (t ~ /^[ \t]*([-*+]|[0-9]+[.)]|>)[ \t]+/)
       if (item)
-        while (i < n && L[i + 1] ~ /^[ \t]+[^ \t]/ && L[i + 1] !~ /^[ \t]*([-*+]|[0-9]+[.)]|>)[ \t]+/)
+        while (i < n && L[i + 1] ~ /^[ \t]+[^ \t]/ && L[i + 1] !~ /^[ \t]*([-*+]|[0-9]+[.)]|>)[ \t]+/) {
+          if (starts_entry(L[i + 1]) && stacked(L[i + 1])) print "stacked\t" L[i + 1]
           t = t " " L[++i]
+        }
       sub(/^[ \t]*(([-*+]|[0-9]+[.)]|>)[ \t]+)?/, "", t); gsub(/\*\*|`/, "", t)
       gsub(/[ \t]+/, " ", t); sub(/[ \t]+$/, "", t)
-      if (t == "") continue
+      if (t == "") { prev = ""; continue }
       lt = tolower(t)
+      line = (!item && !starts_entry(t) && lt ~ /^(starts-after|merges-after|stacked-on|exclusive-with)/) ? prev " " t : t
+      prev = item ? "" : t
+      if (stacked(open_end(line) && i < n ? line " " plain(L[i + 1]) : line)) print "stacked\t" t
       if (lt ~ /^(none|_no response_)([^a-z0-9_]|$)/) {
         if (names_entry(lt)) hold("Dependencies of " unit " say none, then: " t)
         if (!seen) nonef = 1; seen = stated = 1; continue
@@ -727,12 +804,20 @@ function parse_deps(   i, lvl, t, lt, item, para, seen, nonef, stated, blk, c, h
   sub(/^([-*][ \t]+)?(\*\*)?Dependencies(\*\*)?[:.](\*\*)?[ \t]*/, "", para)
   # A Blocker line holds the unit wherever it falls in the paragraph.
   blk = blocker_line(para) ? para : ""
+  line = para
   for (i++; i <= n && L[i] ~ /[^ \t]/; i++) {
     para = para " " L[i]
     if (blk == "" && blocker_line(L[i])) blk = L[i]
+    # A list item, or a line after one that ended, is a line of its own here.
+    if (open_end(line)) line = line " " plain(L[i])
+    else if (L[i] ~ /^[ \t]*([-*+]|[0-9]+[.)]|>)[ \t]+/ || ends_line(line) || starts_entry(L[i])) {
+      if (stacked(line)) print "stacked\t" line
+      line = L[i]
+    } else line = line " " L[i]
   }
   gsub(/\*\*|`/, "", para); gsub(/[ \t]+/, " ", para)
   lt = tolower(para)
+  if (stacked(line)) print "stacked\t" line
   if (blk != "") {
     gsub(/\*\*|`/, "", blk); gsub(/[ \t]+/, " ", blk)
     if (names_entry(tolower(blk))) hold("cannot parse the Dependencies field of " unit ": " para)
@@ -836,10 +921,12 @@ while IFS="$(printf '\t')" read -r key shown; do
     awk -v mode=deps -v base="${key%#*}" -v self="$key" -v unit="$shown" "$AWK_PROG" \
       "$TMPD/unit-body" >"$TMPD/deps" || exit $?
     while IFS="$(printf '\t')" read -r rel prereq; do
-      # A `held` record comes last and names the parse failure.
+      # A `held` record comes last and names the parse failure; a `Blocker`
+      # line's reason goes before a `stacked-on` line's in either order.
       case "$rel" in
         held) hold="$prereq"; continue ;;
-        blocker) hold="${hold:-Blocker line in Dependencies}"; continue ;;
+        blocker) hold="Blocker line in Dependencies"; continue ;;
+        stacked) hold="${hold:-stacked-on line in Dependencies}"; continue ;;
       esac
       [ "$rel" = starts-after ] || continue
       issue_state "$prereq"

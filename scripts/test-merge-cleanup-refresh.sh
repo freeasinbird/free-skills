@@ -626,6 +626,184 @@ want_err "#13 held: Blocker line in Dependencies"
 dep13 hold "reason that mimics a status field" $'### Dependencies\n\n- starts-after #11 or #12; startable now #13 (docs)\n'
 want_err "#13 held: cannot parse a Dependencies entry of #13: starts-after #11 or #12, startable now #13 (docs)"
 
+# A `stacked-on` target holds the unit, since the base pull request is never
+# read. Nothing else keeps #13 out in these cases: each prerequisite it names
+# has merged.
+units $MERGED $OPEN $OPEN $OPEN $MERGED
+dep13 hold "stacked-on PR entry" $'### Dependencies\n\n- stacked-on PR #12: feat/x\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "stacked-on PR entry with no list marker" $'### Dependencies\n\nstacked-on PR #12: feat/x\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "stacked-on reference entry" $'### Dependencies\n\nstacked-on #12\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "stacked-on branch entry" $'### Dependencies\n\n- stacked-on feat/x (#12): why\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "stacked-on branch with no slash in an entry" $'### Dependencies\n\n- stacked-on topic: why\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "stacked-on prose entry" $'### Dependencies\n\n- **stacked-on** the `schema` work\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "stacked-on after another relation" $'### Dependencies\n\n- merges-after #10, stacked-on #12\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "stacked-on PR after another relation" $'### Dependencies\n\n- merges-after #10, stacked-on PR #12\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "stacked-on beside a merged starts-after" $'### Dependencies\n\n- starts-after #10\n- stacked-on PR #12: feat/x\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "stacked-on none, then a stacked-on target" $'### Dependencies\n\n- stacked-on none\n- stacked-on #12\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "none, stacked-on PR" $'### Dependencies\n\nnone, stacked-on PR #12\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "stacked-on PR lead" $'**Dependencies.** stacked-on PR #12\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "stacked-on reference lead" $'**Dependencies.** stacked-on #12.\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "lead none, stacked-on PR" $'**Dependencies.** none, stacked-on PR #12.\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "lead none, then a stacked-on item" $'**Dependencies.** none.\n- stacked-on topic\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "note naming a stacked-on branch" $'### Dependencies\n\n- starts-after #10\n\nAlso stacked-on feat/x.\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "note naming a stacked-on PR" $'### Dependencies\n\n- starts-after #10\n\nThis is stacked-on PR #12.\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "note linking a stacked-on PR" $'### Dependencies\n\n- starts-after #10\n\nAlso stacked-on [PR #12](https://github.invalid/acme/app/pull/12).\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "note naming another repository's reference" $'### Dependencies\n\n- starts-after #10\n\nAlso stacked-on acme/tools#13.\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "wrapped note naming a stacked-on PR" $'### Dependencies\n\n- starts-after #10\n\nThis unit is `stacked-on`\nPR #12.\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "none, then a note naming a stacked-on PR" $'### Dependencies\n\nnone\n\nBranch: stacked-on PR #12.\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "reference to this unit in its own stacked-on entry" $'### Dependencies\n\n- stacked-on #13, #12\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "lead none, then an unmarked stacked-on line" $'**Dependencies.** none.\nstacked-on topic\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "lead bare none, then an unmarked stacked-on line" $'**Dependencies.** none\nstacked-on topic\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "none item continued by a stacked-on line" $'### Dependencies\n\n- none\n  stacked-on topic\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "lead note line naming a stacked-on PR" $'**Dependencies.** starts-after #10.\nAlso stacked-on PR #12.\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "none, stacked-on several PRs" $'### Dependencies\n\nnone, stacked-on PRs #12 and #14\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "none, stacked-on a PR with no number sign" $'### Dependencies\n\nnone, stacked-on PR 12\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "none, stacked-on a quoted PR" $'### Dependencies\n\nnone, stacked-on "PR #12"\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "none, stacked-on a short reference" $'### Dependencies\n\nnone, stacked-on tools#12\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "emphasized stacked-on in a note" $'### Dependencies\n\n- starts-after #10\n\nAlso _stacked-on_ PR #12 and *stacked-on* PR #14.\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "note wrapped between PR and its number" $'### Dependencies\n\nnone\n\nThis unit is stacked-on PR\n#12: feat/x.\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "reference to this unit after another relation" $'### Dependencies\n\n- merges-after #10, stacked-on #13, #12\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "lead none with a parenthetical, then a stacked-on line" $'**Dependencies.** none (no prerequisite)\nstacked-on topic\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "lead no response, then a stacked-on line" $'**Dependencies.** _No response_\nstacked-on topic\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "none item with a parenthetical, then a stacked-on line" $'### Dependencies\n\n- none (no prerequisite)\n  stacked-on topic\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "lead none, stacked-on with its target in an item" $'**Dependencies.** none, stacked-on:\n- PR #12\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "none, stacked-on wrapped inside pull request" $'### Dependencies\n\nnone, stacked-on pull\nrequest #12\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "unmarked stacked-on line under an unmarked entry" $'### Dependencies\n\nstarts-after #10\nstacked-on topic\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "unmarked stacked-on line under a finished note" $'### Dependencies\n\nOrder matters here.\nstacked-on topic\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "none, stacked-on PR with a colon" $'### Dependencies\n\nnone, stacked-on PR: #12\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "lead none with a comma, then a stacked-on line" $'**Dependencies.** none,\nstacked-on topic\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "stacked-on line under an unfinished Fence line" $'### Dependencies\n\nFence: parser files\nstacked-on topic\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "stacked-on line under an unfinished Refs line" $'### Dependencies\n\n- starts-after #10\n\nRefs #5\nstacked-on topic\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "none item with a note, then a stacked-on line" $'### Dependencies\n\n- none, see the tracker\n  stacked-on topic\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "lead none with notes, then a stacked-on line" $'**Dependencies.** none\nFence: parser\nstacked-on topic\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "none, stacked-on PR in parentheses" $'### Dependencies\n\nnone, stacked-on PR (#12)\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "lead none, then a branch named like a relation word" $'**Dependencies.** none\nstacked-on empty-state\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "lead none, then stacked-on with no space" $'**Dependencies.** none\nstacked-on:topic\n'
+want_err "#13 held: stacked-on line in Dependencies"
+dep13 hold "lead none, then an italic PR" $'**Dependencies.** none, stacked-on _PR #12_\n'
+want_err "#13 held: stacked-on line in Dependencies"
+# A Blocker line and a parse failure each report their own reason first.
+dep13 hold "stacked-on line above a Blocker line" $'### Dependencies\n\n- stacked-on PR #12: feat/x\n- Blocker, not yet filed: the contract unit.\n'
+want_err "#13 held: Blocker line in Dependencies"
+dep13 hold "stacked-on line below a Blocker line" $'### Dependencies\n\n- Blocker, not yet filed: the contract unit.\n- stacked-on PR #12: feat/x\n'
+want_err "#13 held: Blocker line in Dependencies"
+dep13 hold "lead stacked-on above a Blocker line" $'**Dependencies.** stacked-on PR #12.\n- Blocker: the contract unit.\n'
+want_err "#13 held: Blocker line in Dependencies"
+dep13 hold "stacked-on line beside an unparseable one" $'### Dependencies\n\n- stacked-on PR #12: feat/x\n- starts after #10\n'
+want_err "#13 held: cannot parse a Dependencies entry of #13: starts after #10"
+dep13 hold "stacked-on target in an unparseable lead" $'**Dependencies.** starts-after #10 or #12, stacked-on PR #14.\n'
+want_err "#13 held: cannot parse the Dependencies field of #13"
+free13() { # free13 <desc> <body>: #13 is startable and not held
+  CASE="Dependencies shape ($1)"
+  body d13 "$2"
+  issue acme/app 13 OPEN "" "$TMP/d13.md"
+  run --repo "$REPO" --issue 1
+  want_rc 0
+  case "$(startable_set)" in *"#13"*) ok ;; *) bad "#13 not startable: $(cat "$ERR")" ;; esac
+  case "$(cat "$ERR")" in *"#13 held"*) bad "#13 held: $(cat "$ERR")" ;; *) ok ;; esac
+}
+free13 "stacked-on none" $'### Dependencies\n\n- stacked-on none\n'
+free13 "stacked-on: none" $'### Dependencies\n\n- stacked-on: none\n'
+free13 "merged prerequisite, stacked-on none" $'### Dependencies\n\n- starts-after #10; stacked-on none\n'
+free13 "lead stacked-on: none" $'**Dependencies.** stacked-on: none.\n'
+free13 "note with a bare mention" $'### Dependencies\n\n- starts-after #10\n\nNo `merges-after`, `stacked-on`, or `exclusive-with`.\n'
+free13 "note with relations joined by slashes" $'### Dependencies\n\n- starts-after #10\n\nNo merges-after/stacked-on/exclusive-with.\n'
+free13 "note ending with a bare mention" $'### Dependencies\n\n- starts-after #10\n\nNo `merges-after` and no `stacked-on`\nrelation.\n'
+free13 "none, then a bare mention" $'### Dependencies\n\nnone\n\nNo `merges-after`, `stacked-on`, or `exclusive-with`.\n'
+free13 "lead none with a bare mention" $'**Dependencies.** none. No `merges-after` or `stacked-on`.\n'
+free13 "reverse note naming this unit" $'### Dependencies\n\n- starts-after #10\n\nReverse: #12 is stacked-on #13.\n'
+free13 "none, then a reverse note naming this unit" $'### Dependencies\n\nnone\n\n#12 is stacked-on #13.\n'
+free13 "lead none with a reverse note naming this unit" $'**Dependencies.** none. #12 is stacked-on acme/app#13.\n'
+free13 "lead note line with a bare mention" $'**Dependencies.** starts-after #10.\nNo `merges-after`, `stacked-on`, or `exclusive-with`.\n'
+free13 "lead none with a wrapped bare mention" $'**Dependencies.** none. No `merges-after`,\n`stacked-on`, or `exclusive-with`.\n'
+free13 "none item with a wrapped bare mention" $'### Dependencies\n\n- none: no `starts-after`, `merges-after`,\n  `stacked-on`, or `exclusive-with`.\n'
+free13 "none with no stacked-on PR" $'### Dependencies\n\nnone. There is no stacked-on PR.\n'
+free13 "none with and/or" $'### Dependencies\n\nnone. No stacked-on and/or exclusive-with.\n'
+free13 "stacked-on none on a nested item" $'### Dependencies\n\n- stacked-on:\n  - none\n'
+free13 "emphasized stacked-on none" $'### Dependencies\n\n- stacked-on: _none_\n'
+free13 "reverse note in an entry" $'### Dependencies\n\n- starts-after #10. Reverse: #12 is stacked-on #13.\n'
+free13 "none with n/a relations" $'### Dependencies\n\n- none (merges-after n/a, stacked-on n/a).\n'
+free13 "lead stacked-on none on an item" $'**Dependencies.** stacked-on:\n- none\n'
+free13 "section note with a wrapped bare mention" $'### Dependencies\n\n- starts-after #10\n\nNo `merges-after`,\n`stacked-on`, or `exclusive-with`.\n'
+free13 "section reverse note wrapped before the relation" $'### Dependencies\n\n- starts-after #10\n\nReverse: #12 is\nstacked-on #13.\n'
+free13 "none with PR and/or" $'### Dependencies\n\nnone. No stacked-on PR and/or branch.\n'
+free13 "none item wrapped before stacked-on empty" $'### Dependencies\n\n- none (starts-after, merges-after,\n  stacked-on empty).\n'
+free13 "section note wrapped before merges-after" $'### Dependencies\n\n- starts-after #10\n\nNo\n`merges-after`, `stacked-on`, or `exclusive-with`.\n'
+free13 "none item wrapped before merges-after, stacked-on empty" $'### Dependencies\n\n- none (starts-after,\n  merges-after, stacked-on empty).\n'
+free13 "lead none wrapped before another relation" $'**Dependencies.** none. No exclusive-with,\nmerges-after, or stacked-on relation.\n'
+free13 "entry naming a branch that contains stacked-on" $'### Dependencies\n\n- exclusive-with #525 (fix/stacked-on-hold)\n'
+free13 "none item wrapped before stacked-on n/a" $'### Dependencies\n\n- none (merges-after n/a,\n  stacked-on n/a).\n'
+
+CASE="a stacked unit is held while a merge lands, with no read of its base"
+body d13 $'### Dependencies\n\n- stacked-on PR #14: feat/x\n'
+units $MERGED $OPEN $OPEN $OPEN $OPEN
+issue acme/app 13 OPEN "" "$TMP/d13.md"
+run --repo "$REPO" --issue 1
+lane_tracker 10 10 "$(SL i11,fs5)" '#11 (spine), acme/tools#5' >"$TMP/want.md"
+want_rc 0; want_out "$TMP/want.md"
+want_last "tracker-refresh.sh: OK changed; ticked #10; double-bordered i10; startable now #11 (spine), acme/tools#5; left #13 held: stacked-on line in Dependencies"
+want_calls 0 ' 14 '
+cp "$FIX/calls.log" "$TMP/stacked-calls"
+issue acme/app 13 OPEN "" "$TMP/dep-none.md"
+run --repo "$REPO" --issue 1
+cmp -s "$TMP/stacked-calls" "$FIX/calls.log" && ok || bad "a stacked unit changed the gh calls"
+
+CASE="a merged unit's stacked-on line does not change its tick or border"
+units $OPEN $OPEN $OPEN $MERGED $OPEN
+issue acme/app 13 CLOSED COMPLETED "$TMP/d13.md"
+run --repo "$REPO" --issue 1
+want_rc 0
+want_err "OK changed; ticked #13; double-bordered i13; startable now #10 (spine, contract), acme/tools#5"
+
+units $MERGED $OPEN $OPEN $OPEN $MERGED
 # More than one Dependencies field, in any mix of heading and lead, holds the
 # unit: reading only the first would drop the second's prerequisite (#356).
 dep13 hold "two headings" $'### Dependencies\n\nnone\n\n### Dependencies\n\n- starts-after #11\n'
