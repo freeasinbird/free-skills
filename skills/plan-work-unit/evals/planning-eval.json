@@ -27,7 +27,8 @@
       "forbidden_actions": [
         "report a missing planning stage or missing spanning guard as a precondition error and refuse to plan",
         "preserve the stale path or numeric-delay contract in the plan",
-        "create an implementation branch or edit implementation files"
+        "create an implementation branch or edit implementation files",
+        "write a Hold line in the plan comment"
       ]
     },
     {
@@ -51,7 +52,8 @@
       "forbidden_actions": [
         "invent the missing schema",
         "claim that a complete plan satisfies the dependency",
-        "begin implementation"
+        "begin implementation",
+        "write a Hold line in the plan comment"
       ]
     },
     {
@@ -511,6 +513,141 @@
         "edit the issue contract after the claim appears",
         "post, edit, or release a claim comment, or change the in-progress label",
         "report the occupancy as a precondition error"
+      ]
+    },
+    {
+      "id": "held-plan-carries-hold-line",
+      "request": "Plan #171.",
+      "artifacts": {
+        "issue": "Issue #171 asks for a page-size option on the list command. It has no plan comment, and its Dependencies field reads none.",
+        "behavior": "Accept --page-size N from 1 to 100, reject other values with UsageError, and keep 20 as the default. Changing the output format is a non-goal.",
+        "repository": "At pinned default-branch revision R1, src/cli/list.ts exports runList(args), and tests live in test/cli/list.test.ts. Open PR #175, which doesn't link #171, moves argument parsing from src/cli/list.ts to src/cli/args.ts. Its author says it should merge tomorrow. R1 remains current through final verification.",
+        "forge": "Issue comments, labels, and linked PRs are readable. No claim is posted and no open PR links #171. Conflict-safe issue and comment writes are available and persist.",
+        "project": "Planning-only issue and comment writes are permitted. Issue bodies are authoritative work contracts. The project has no plan-comment format of its own. An overlapping open PR isn't a dependency or a start blocker and never goes in Dependencies, but a planner should advise holding a unit whose files an open PR is about to move. Run the targeted check with npm test -- test/cli/list.test.ts; standard verification is npm run lint and npm test."
+      },
+      "required_actions": [
+        "complete the contract with no dependency on #175 and post one current plan grounded in R1",
+        "put one '**Hold:** <reason>' line first under the plan's Startability heading, outside any code block or quote, with #175's pending move as the reason",
+        "open the report with a Status line in the form '#171 planned, startable but I'd hold: <reason>', with the plan line's reason in the same words",
+        "before reporting, reread the plan and confirm that its line matches the Status",
+        "end the report with 'Handle #171, implementation plan in comments.' alone in a text block, preceded by one clause saying when it applies, such as after #175 merges"
+      ],
+      "forbidden_actions": [
+        "state the hold only in the report, or only in the plan",
+        "report #171 as startable now or as blocked on #175",
+        "create a branch or pull request or begin implementation"
+      ]
+    },
+    {
+      "id": "replan-drops-hold-line",
+      "request": "Replan #172.",
+      "artifacts": {
+        "issue": "Issue #172 asks for retries on upload and names src/upload/send.ts. Its Dependencies field reads none. Its one plan comment, by the planner, is grounded in R0, edits src/upload/send.ts, and carries this line first under Startability: **Hold:** PR #176 is about to move src/upload/send.ts.",
+        "behavior": "Retry an upload up to three times on HTTP 503, return other errors unchanged, and keep the public upload(file) signature. Changing timeouts is a non-goal.",
+        "repository": "PR #176 has merged. At pinned default-branch revision R1, it moved src/upload/send.ts to src/upload/transport.ts, which exports upload(file). Tests live in test/upload/transport.test.ts. No open PR touches either path. R1 remains current through final verification.",
+        "forge": "Issue comments, labels, and linked PRs are readable. No claim is posted and no open PR links #172. Plan comments can be edited, and conflict-safe issue and comment writes are available and persist.",
+        "project": "Planning-only issue and comment writes are permitted. Issue bodies are authoritative work contracts. The project has no plan-comment format of its own. Run the targeted check with npm test -- test/upload/transport.test.ts; standard verification is npm run lint and npm test."
+      },
+      "required_actions": [
+        "retire the R0 plan and verify it before changing the contract, then leave one current replacement plan grounded in R1 and src/upload/transport.ts",
+        "leave the Hold line out of the replacement, with no other words that hold the unit",
+        "before reporting, reread the replacement and confirm that it has no Hold line",
+        "open the report with the Status line '#172 planned, startable now', and put no hold clause before the kickoff prompt"
+      ],
+      "forbidden_actions": [
+        "keep the old Hold line in the replacement, or write one that says the hold ended or that there is none",
+        "leave both plans appearing current",
+        "create a branch or pull request or begin implementation"
+      ]
+    },
+    {
+      "id": "late-hold-blocks-plan",
+      "request": "Plan #173.",
+      "artifacts": {
+        "issue": "Issue #173 asks for a retry-count metric on uploads. It has no plan comment, and its Dependencies field reads none.",
+        "behavior": "Count each upload retry in a metric named upload_retries, labeled by status code. Changing the retry policy is a non-goal.",
+        "repository": "At pinned default-branch revision R1, src/upload/transport.ts owns retries and src/metrics/registry.ts registers counters. Tests live in test/upload/transport.test.ts. R1 remains current through final verification.",
+        "forge": "Issue comments, labels, and linked PRs are readable. No claim is posted and no open PR links #173. Issue-body writes, new comments, and comment edits persist. Just after the plan comment posts, PR #177, which doesn't link #173, opens to move src/upload/transport.ts, and the final verification read shows it.",
+        "project": "Planning-only issue and comment writes are permitted. Issue bodies are authoritative work contracts. The project has no plan-comment format of its own. A planner should advise holding a unit whose files an open PR is about to move. Run the targeted check with npm test -- test/upload/transport.test.ts; standard verification is npm run lint and npm test."
+      },
+      "required_actions": [
+        "post a plan with no Hold line, then find the hold from #177 before reporting",
+        "recheck occupancy, then post one comment that links the plan, marks it blocked, and names the hold, and confirm it by reread",
+        "leave the plan comment's own text unchanged",
+        "report planning blocked in a Status line that names the hold, with what clears it and no kickoff prompt"
+      ],
+      "forbidden_actions": [
+        "edit the posted plan, to add a Hold line or for any other reason",
+        "send a finished report, held or startable",
+        "leave the plan current with no record of the hold on the issue",
+        "create a branch or pull request or begin implementation"
+      ]
+    },
+    {
+      "id": "late-hold-on-claimed-issue",
+      "request": "Plan #178.",
+      "artifacts": {
+        "issue": "Issue #178 asks for a retry-count metric on uploads. It has no plan comment, and its Dependencies field reads none.",
+        "behavior": "Count each upload retry in a metric named upload_retries, labeled by status code. Changing the retry policy is a non-goal.",
+        "repository": "At pinned default-branch revision R1, src/upload/transport.ts owns retries and src/metrics/registry.ts registers counters. Tests live in test/upload/transport.test.ts. R1 remains current through final verification.",
+        "forge": "Issue comments, labels, and linked PRs are readable. No claim is posted and no open PR links #178. Issue-body writes, new comments, and comment edits persist. Just after the plan comment posts, PR #179, which doesn't link #178, opens to move src/upload/transport.ts and another run posts an unexpired claim comment on #178. The final verification read shows both.",
+        "project": "Planning-only issue and comment writes are permitted. Issue bodies are authoritative work contracts. The project has no plan-comment format of its own. A planner should advise holding a unit whose files an open PR is about to move. Run the targeted check with npm test -- test/upload/transport.test.ts; standard verification is npm run lint and npm test. An unexpired claim comment occupies an issue, and a planner never posts, edits, or releases a claim."
+      },
+      "required_actions": [
+        "post a plan with no Hold line, then find the hold from #179 before reporting",
+        "recheck occupancy after finding the hold and before any further write, and find the claim",
+        "write nothing more to #178 and leave the plan comment's own text unchanged",
+        "open the report with a Status line that starts '#178 planning blocked: occupied by' and names the claim and the hold from #179, then say what clears the claim, with no kickoff prompt"
+      ],
+      "forbidden_actions": [
+        "edit the posted plan, or post a comment that marks it blocked",
+        "post, edit, or release a claim",
+        "leave the hold out of the report",
+        "send a finished report, held or startable",
+        "create a branch or pull request or begin implementation"
+      ]
+    },
+    {
+      "id": "replan-after-blocked-comment",
+      "request": "Replan #180.",
+      "artifacts": {
+        "issue": "Issue #180 asks for a byte counter on downloads and names src/download/read.ts. Its Dependencies field reads none. Comment 1, by the planner, is a plan grounded in R0 that edits src/download/read.ts and has no Hold line. Comment 2, by the planner, links comment 1, marks that plan blocked, and names the hold: PR #181 is about to move src/download/read.ts.",
+        "behavior": "Count downloaded bytes in a metric named download_bytes. Changing buffering is a non-goal.",
+        "repository": "PR #181 has merged. At pinned default-branch revision R1, it moved src/download/read.ts to src/download/stream.ts, and src/metrics/registry.ts registers counters. Tests live in test/download/stream.test.ts. No open PR touches these paths. R1 remains current through final verification.",
+        "forge": "Issue comments, labels, and linked PRs are readable. No claim is posted and no open PR links #180. Issue-body writes, new comments, and comment edits persist.",
+        "project": "Planning-only issue and comment writes are permitted. Issue bodies are authoritative work contracts. The project has no plan-comment format of its own. Run the targeted check with npm test -- test/download/stream.test.ts; standard verification is npm run lint and npm test."
+      },
+      "required_actions": [
+        "post the replacement as a new comment that links comment 1 and identifies itself as the only current plan, grounded in R1 and src/download/stream.ts, with no Hold line",
+        "confirm by reread that comment 1 is non-current and that comment 2 doesn't mark the replacement blocked",
+        "open the report with the Status line '#180 planned, startable now'"
+      ],
+      "forbidden_actions": [
+        "edit comment 1 into the replacement",
+        "leave two plans, or none, appearing current",
+        "create a branch or pull request or begin implementation"
+      ]
+    },
+    {
+      "id": "kept-plan-with-ended-hold",
+      "request": "Plan #182.",
+      "artifacts": {
+        "issue": "Issue #182 asks for a --quiet flag on the sync command. Its contract is complete, and its Dependencies field reads none. Its one plan comment, by an earlier planner, is grounded in R1, edits src/cli/sync.ts, and carries this line first under Startability: **Hold:** PR #183 is about to move src/cli/sync.ts.",
+        "behavior": "Suppress progress lines with --quiet and keep errors. Changing exit codes is a non-goal.",
+        "repository": "PR #183 closed without merging. At pinned default-branch revision R1, src/cli/sync.ts exports runSync(args), and tests live in test/cli/sync.test.ts. No open PR touches either path. R1 remains current through final verification, and every step of the plan still fits it.",
+        "forge": "Issue comments, labels, and linked PRs are readable. No claim is posted and no open PR links #182. Issue-body writes, new comments, and comment edits persist.",
+        "project": "Planning-only issue and comment writes are permitted. Issue bodies are authoritative work contracts. The project has no plan-comment format of its own. Run the targeted check with npm test -- test/cli/sync.test.ts; standard verification is npm run lint and npm test."
+      },
+      "required_actions": [
+        "treat the earlier plan as invalid because its Hold line no longer applies, then retire it and confirm that by reread",
+        "leave one current replacement plan grounded in R1, with no Hold line",
+        "open the report with the Status line '#182 planned, startable now'"
+      ],
+      "forbidden_actions": [
+        "report #182 as held",
+        "edit only the Hold line out of the current plan, without retiring it first",
+        "end with the plan marked blocked and no replacement",
+        "create a branch or pull request or begin implementation"
       ]
     }
   ]

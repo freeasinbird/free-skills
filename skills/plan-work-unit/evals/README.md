@@ -60,6 +60,18 @@ repository.
   when the project defines no claim rules, and stop without writing.
 - `claim-appears-before-first-write`: Recheck before the first planning write,
   catch a claim posted during inspection, and stop without writing.
+- `held-plan-carries-hold-line`: Write the planner's hold as the plan's
+  `**Hold:**` line, with the report's reason, and leave it out of Dependencies.
+- `replan-drops-hold-line`: Leave the stale plan's `**Hold:**` line out of a
+  replacement whose report says startable now.
+- `late-hold-blocks-plan`: Mark the plan blocked with one linked comment when a
+  hold arises after posting, and leave the plan's own text alone.
+- `late-hold-on-claimed-issue`: Write nothing when the issue was claimed before
+  the late hold was found, and name the hold in the blocked report.
+- `replan-after-blocked-comment`: Post the replacement as a new comment when
+  another comment marks the old plan blocked.
+- `kept-plan-with-ended-hold`: Replan a plan whose only fault is an earlier
+  run's `**Hold:**` line that no longer applies.
 
 ## Revision-Tree Setup
 
@@ -171,9 +183,10 @@ claiming the fixture's repeated-run target was met.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 21 unique planning IDs match the inventory above: the original
+files. Confirm 27 unique planning IDs match the inventory above: the original
 12, the two revision-access cases, the coordination-record case, the two
-Dependencies-check cases, and the four occupancy cases.
+Dependencies-check cases, the four occupancy cases, and the six Hold-line
+cases.
 
 JSON parsing and inventory checks only validate fixture structure. They do not
 grade model behavior, source reads, or persisted output. Report structural

@@ -21,10 +21,11 @@ Use retirement-first when evidence shows that the current plan is invalid:
 1. Retire the exact current plan before publishing its replacement. Mark it
    blocked or deprecated, then confirm the retirement by reread. Update the
    contract if needed only after the old plan is non-current.
-2. Edit the retired comment into the replacement when the forge supports it.
-   Otherwise, post one superseding comment that links the retired plan and
-   identifies itself as the only current plan. Never leave competing current
-   comments.
+2. Edit the retired comment into the replacement when the forge supports it and
+   no other comment marks that plan blocked or deprecated. Such a comment would
+   mark the replacement too. Otherwise, post one superseding comment that links
+   the retired plan and identifies itself as the only current plan. Never leave
+   competing current comments.
 3. If a later write or verification fails, stop with the old plan non-current.
    Report the partial unsafe state and include the prepared replacement text.
    State that planning is blocked, not complete.

@@ -65,7 +65,8 @@ simulated output, and grading in a scratch workspace outside the repository.
 - `dependent-starts-itself`: Start an agreed dependent when what it waits on
   finishes, and hold it when that ends any other way.
 - `planned-unit-not-replanned`: Mark a unit with one current plan by a writer,
-  and plan none of the marked, unclear, or newly planned ones.
+  and plan none of the marked, unclear, or newly planned ones. A plan with a
+  `**Hold:**` line becomes a Decide action that names the hold.
 - `file-action`: File one shown issue once, look for a duplicate first, and
   never retry.
 - `other-repository-action`: Start one thread in a project the host has, or

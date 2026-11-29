@@ -234,7 +234,10 @@ startable or blocked. Open by naming the authoritative work-contract record
 and stating the plan is an implementation aid. Include:
 
 1. **Startability:** open blockers, satisfied dependencies, required
-   serialization, and what event permits implementation to start.
+   serialization, and what event permits implementation to start. Decide
+   before posting whether you'd hold a startable unit. If so, the
+   `**Hold:** <reason>` line goes first here, as
+   `references/plan-comment.md` §plan-comment says, whatever the plan's format.
 2. **Change steps:** ordered edits grounded in real paths and current code,
    naming affected interfaces or contracts at the step that changes them.
 3. **Verification:** targeted behavioral checks plus the project's standard
@@ -256,7 +259,9 @@ keeps the five parts above and follows Write the Contract and Plan Plainly.
 Check the issue for an existing implementation-plan comment before posting.
 When evidence shows the current plan is invalid, read and follow
 `references/replan.md` §replan to retire it before changing the contract or
-publishing a replacement.
+publishing a replacement. A current plan that an earlier run posted is also
+invalid when its hold, or its lack of one, doesn't match whether you'd hold and
+why. Its hold is its `**Hold:**` line or any other words that hold the unit.
 
 ## Use Safe Write Hygiene
 
@@ -282,6 +287,27 @@ that any applicable check passed, or name it under **Not verified** when it
 could not run. If verification fails, report the unsafe state under
 `references/handoff-report.md` §blocked-or-paused instead.
 
+Before a finished report, also reread the one current plan for its
+`**Hold:**` line. Never edit that plan to fix the line, because someone may
+have claimed the issue and be working from it.
+
+- **The line matches Status.** It's there exactly when Status is Held, with
+  the reason in the same words, where `references/plan-comment.md`
+  §plan-comment puts it, and outside any code block or quote.
+- **A hold that ended after you posted stays.** Keep the Held Status. The
+  kickoff clause says that the reason has ended.
+- **Any other mismatch blocks the plan.** This covers a hold that arose or
+  changed after you posted, and a line that is missing or misplaced. Recheck
+  occupancy. On an unoccupied issue, post one comment that links the plan, marks
+  it blocked, and names the hold or the mismatch. Confirm the comment by reread,
+  then report planning blocked.
+- **An occupied issue gets no comment.** Write nothing and send Check
+  Occupancy's blocked report.
+- **Either blocked report's Status line names the hold or the mismatch** after
+  the blocker, even when the comment fails, because a batch keeps only that line.
+
+Then write the report that fits:
+
 - **Finished handoff:** follow Finished below.
 - **Blocked or paused handoff (or mid-planning question):** read and follow
   `references/handoff-report.md` §blocked-or-paused.
@@ -299,7 +325,8 @@ tables. Aim for 120 to 200 words. Omit a part only where its rule says so.
 
    - Startable: `#N planned, startable now`.
    - Implementation blocked: `#N planned, blocked on #M until <event>`.
-   - Held: `#N planned, startable but I'd hold: <reason>`.
+   - Held: `#N planned, startable but I'd hold: <reason>`. Use the reason on
+     the plan's `**Hold:**` line, word for word.
 
    Name the contract record here only when it is not the issue body. Status
    already says planning finished, so add no separate statement that
