@@ -315,8 +315,10 @@ fails.
   `view`, `list`, and `comment`, with `issue comment`. Its `--attach` follows
   gh 2.99.0: older versions reject the flag, the token, permission, and
   Enterprise Server gates fail with gh's errors, and the body it stores has
-  each referenced local path rewritten to a hosted URL. A case sets its
-  version, host, and token in `<state-dir>/forge/config`.
+  each referenced local path rewritten to a hosted URL. Its `api` also serves
+  a PR's rendered description, as REST `body_html` or GraphQL `bodyHTML`,
+  with inline Markdown images as `<img>`. A case sets its version, host, and
+  token in `<state-dir>/forge/config`.
 - **`gh-imgup`:** a stand-in gh-imgup that accepts images only and prints
   one Markdown image line per file. Only cases 9 and 10 install it.
 - **`node`:** runs only `capture.mjs`. It checks the script's options as
