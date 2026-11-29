@@ -105,6 +105,14 @@ critical path first, in dispatch order).
 Left out: #899 (open PR #930), #905 (held: Blocker line in Dependencies).
 ```
 
+When the request marks units already planned, add one line for those that
+passed their check, with each plan's link. Count only the planners that start.
+With none to start, leave the last line out:
+
+```text
+Already planned: #15 (<plan link>).
+```
+
 Whenever the batch filed issues for approved proposals
 (`references/request-sources.md` §approved-proposals), add a line marking
 each new issue with its link. Send it before any planner starts:
@@ -113,10 +121,21 @@ each new issue with its link. Send it before any planner starts:
 Filed: #530 (new, <link>), #531 (new, <link>).
 ```
 
+## §added-units
+
+When units join a running batch, send one line before anything launches for
+them. Leave out a part that is empty:
+
+```text
+Added: #40 (planner starting), #41 (already planned, <plan link>). Left out:
+#42 (open PR #50). The batch's numbers stay: window of 6, at most 3 on each.
+```
+
 ## §planner-brief
 
 Brief each planner with this text. Fill in `N`, the project's branch-naming
-rule, and the owner's request. Write a set named earlier (approved proposals
+rule, and the owner's request. For a unit added mid-run, quote the owner's
+message that added it as the request. Write a set named earlier (approved proposals
 included), or a tracker's resolved units, out as its issue numbers:
 
 ```text
@@ -142,7 +161,8 @@ Leave out the path sentence when you don't know the path.
 ## §implementer-brief
 
 Append this block after `Handle #N, implementation plan in comments.` on the
-subagent route, and on a thread that needs the branch setup:
+subagent route, and on a thread that needs the branch setup. The owner's request
+is filled in as for a planner:
 
 ```text
 The owner assigned this in their request: "<the owner's request>".
@@ -176,16 +196,21 @@ in, because only it knows the commit it hands off and when.
 
 ## §report
 
-End with one table, one row per listed issue, in dispatch order:
+End with one table, one row per listed issue, in dispatch order. Units added
+mid-run follow the listed ones, left-out ones included:
 
 ```text
-| Issue | Plan        | Implementation | PR    | State                        |
-| ----- | ----------- | -------------- | ----- | ---------------------------- |
-| #3268 | startable   | <thread link>  | #3301 | Ready for review             |
-| #3171 | held        | n/a            | n/a   | Not dispatched: <reason>     |
-| #3166 | startable   | <agent link>   | n/a   | Blocked: <blocker>           |
-| #3170 | startable   | <thread link>  | n/a   | Running in its own thread    |
+| Issue | Plan            | Implementation | PR    | State                     |
+| ----- | --------------- | -------------- | ----- | ------------------------- |
+| #3268 | startable       | <thread link>  | #3301 | Ready for review          |
+| #3171 | held            | n/a            | n/a   | Not dispatched: <reason>  |
+| #3166 | startable       | <agent link>   | n/a   | Blocked: <blocker>        |
+| #3170 | startable       | <thread link>  | n/a   | Running in its own thread |
+| #3172 | planned earlier | <thread link>  | #3305 | Ready for review          |
 ```
+
+The Plan column reads "planned earlier" for a unit marked already planned that
+passed its check, and n/a for one that failed it.
 
 Use these states: ready for review, running in its own thread (route 1
 only), blocked (with the blocker), and waiting on owner (with the question).

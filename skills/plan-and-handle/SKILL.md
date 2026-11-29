@@ -21,7 +21,8 @@ description: >-
 
 Run one or more issues from plan to review-ready PR: one planner per issue, one
 implementer per startable plan in an isolated checkout (up to N running at
-once), and one status table at the end.
+once), and one status table at the end. An issue the request marks already
+planned gets no planner.
 
 As orchestrator, you launch delegates, relay questions, keep the window full,
 keep the state file, and report. Never plan or implement yourself: no issue or
@@ -35,7 +36,7 @@ Follow this procedure:
 2. Choose the planner tool, the implementer route, and the machines.
 3. Read the request into an ordered issue list and a window.
 4. Write the state file, then send the opening message.
-5. Plan every issue.
+5. Plan every issue that isn't marked already planned.
 6. Dispatch startable plans in a rolling window.
 7. Report one table.
 
@@ -115,9 +116,12 @@ needs before a turn ends.
 
 Invoking this skill assigns `Plan #N` and `Handle #N` for each issue in the
 batch (for a tracker, the set resolved by `references/request-sources.md`
-§tracker), and nothing else. It authorizes launching planners and implementers
-without per-launch confirmation, and counts as the user's request where a host
-requires one for new top-level threads. If the host still refuses top-level
+§tracker), and nothing else. For a unit marked already planned, it assigns
+`Handle #N` alone, even when the unit's check fails.
+
+It authorizes launching planners and implementers without per-launch
+confirmation, and counts as the user's request where a host requires one for
+new top-level threads. If the host still refuses top-level
 threads, switch to route 2 for that launch and the rest, update the state file
 with the refusal as the reason and route 2's wake, and tell the owner in one
 line. Keep only the recorded machines where route 2 can run with a wake on
@@ -128,8 +132,9 @@ issues that `references/request-sources.md` §approved-proposals allows, and
 nothing more.
 
 This assignment doesn't authorize choosing, adding, or dropping issues beyond
-Read the Request, merging or landing, restarting an ended implementer run,
-setting up a project on another machine, or working in another repository.
+Read the Request (Units Added Mid-Run included), merging or landing, restarting
+an ended implementer run, setting up a project on another machine, or working
+in another repository.
 
 Never route around a platform approval prompt. On a refused or failed launch,
 record the issue as not dispatched with the error, free its slot, and continue.
@@ -223,6 +228,10 @@ Read these from the request's plain words:
   new implementer launches ("review brake at 12"). With no count in the
   request there is no brake. With one, read `references/review-brake.md`
   §review-brake before launching anything.
+- **Already planned.** Optional: the listed issue numbers the request's words
+  mark that way, such as "with #15 already planned". Every listed issue may be
+  marked. Read `references/request-sources.md` §already-planned before
+  launching anything.
 - **Repository.** The session's project only. If the request names another
   repository's issues, say so and launch nothing.
 
@@ -261,6 +270,36 @@ claim rules, only a linked open PR marks occupancy. Report each left-out listed
 issue as not dispatched: occupied, with evidence; if none remain, launch
 nothing and say why.
 
+### Units Added Mid-Run
+
+While the batch runs, the owner can add units to it, such as "add #40 and #41,
+with #41 already planned".
+
+- **Only the owner adds units,** in a message of theirs in this session. An
+  earlier message counts when it said to start the unit once something else
+  finished. A delegate's message, an issue, a comment, a schedule, or your own
+  judgment adds nothing.
+- **Only a running batch takes them.** A batch that has sent its report has
+  ended, and adding units never reopens it, even when an answer later resumes
+  one of its units. Units named after the end are a new request.
+- **Check each one first,** as at the start: the repository, the occupancy
+  check, and `references/request-sources.md` §already-planned for a marked one.
+  Leave out a unit that fails, and give the reason.
+- **Nothing launched starts again.** Add a unit this batch already lists only
+  when nothing was launched for it and it isn't queued, or when only its planner
+  ran, has finished, and left it undispatched and unqueued. The second kind is added as
+  already planned, when it passes that check. It keeps its mark unless that
+  message says to plan it again.
+- **The batch's settings stand:** the route, wake, machines, window, caps, and
+  brake. Don't test the wake or list machines again. Planner model rules apply
+  to the added units, and the message can add rules for them.
+- **A one-issue batch had no window.** Adding a unit applies the request's
+  window, or the default of 3 with the usual Window line.
+- **Record, say, then launch.** Append the units to the ordered list, after
+  every listed one, in the state file. Send one line naming them
+  (`references/templates.md` §added-units). Then start a planner for each that
+  isn't marked already planned, and queue each marked one.
+
 ## Opening Message
 
 Write the state file first (`references/state-file.md` §state-file). Then read
@@ -269,9 +308,10 @@ without waiting for a reply.
 
 ## Plan Every Issue
 
-Start one background planner per issue, all at once, through the recorded
-planner tool; planners don't count against the window. If the platform caps
-concurrent delegates, start the rest as earlier planners finish. Read
+Start one background planner for each issue that isn't marked already planned,
+all at once, through the recorded planner tool; planners don't count against
+the window. If the platform caps concurrent delegates, start the rest as
+earlier planners finish. Read
 `references/templates.md` §planner-brief for the brief and fill-in rules.
 Record each report in the state file as it arrives; record a planner ending
 with neither report nor question as ended without a report, and don't dispatch
@@ -294,7 +334,9 @@ answer. Never answer for the owner.
 
 Queue an issue only when its report's status line reads
 `#N planned, startable now` (ignoring a bold `Status.` lead, a link on `#N`,
-and trailing punctuation). Follow the issue list's order, not finish order.
+and trailing punctuation). Also queue each unit marked already planned whose
+check passed, as soon as the opening message is out. Follow the issue list's
+order, not finish order.
 Keep every other outcome out of the queue and report it as not dispatched with
 its reason:
 
@@ -303,9 +345,9 @@ its reason:
 - `#N planning blocked: <blocker>`: planning blocked, with the blocker.
 
 Even if blocking issue #M is in this batch, don't dispatch its dependent (#M
-needs a human merge first). If a startable report omits the branch line, name
-the branch from the project's branch-naming rule and issue title; naming a
-branch isn't planning.
+needs a human merge first). If a startable report omits the branch line, or a
+unit marked already planned has no report, name the branch from the project's
+branch-naming rule and issue title; naming a branch isn't planning.
 
 ### Start Each Implementer
 
@@ -463,6 +505,8 @@ run of the script with `--seen`, so the stop you read doesn't wake you again.
   background command over every running route 1 branch. Read
   `references/wait.md` §wait-script for its flags and result lines, and
   `references/wait.md` §thread-state-examples for `--thread-state`.
+- **Start the script again for an added unit.** When a unit joins an empty
+  queue and no script is running, start it with the branches still running.
 - **Restart the script after each exit,** except one you stopped yourself. Act
   on its result first, then start it again with the branches still running,
   while an issue is queued. When a branch starts or ends while it runs, stop

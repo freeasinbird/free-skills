@@ -1,12 +1,13 @@
-# Report and Next Steps
+# Report and Actions
 
 ## §report
 
 The owner must receive the whole report. Where the host can show only a
 summary of text written before a tool call, send it through a tool that shows
 it in full, or as the turn's final message. On an up-front request, send it
-before the first Run step. Where only the final message shows in full, end the
-turn with the report even then, say that nothing has run, and ask for "go".
+before the first action. Where only the final message shows in full, end the
+turn with the report even then, say that nothing has run, and ask for "start
+what's ready". That reply covers what the up-front request did.
 
 Use this shape, one line per tracker, and leave out a part that is empty:
 
@@ -21,73 +22,162 @@ Unblocks the most: #15 (7 open units behind it), #16 (3).
 Finished but open: #<T> (2 Exit items unticked), #<T> (all ticked).
 Not verified: #17 (<source>: <error>).
 Held: #31 (exclusive with #12, queued ahead of it).
+Not yet: approving PR #40 (its body says after the 3.0 release).
 Not surveyed: #<N> is labeled tracker but has no chart and Units section.
 Sources: no thread list on this host; laptop unreachable. Unmapped worktrees: <branch>.
 
-Next steps
+Actions
 ...
 ```
+
+Not yet names what you would have recommended, with the reason or the error.
 
 With no tracker to survey, send the first line, say that no open issue is on
 the shared tracker format, add any Not surveyed lines, and stop.
 
-## §next-steps
+## §actions
 
-List four groups, and leave out an empty one:
+**One numbered list** holds every action you recommend, in the recommended
+order. Nothing recommended goes unnumbered. Group the list under these headings,
+in this order, and leave out an empty one. The owner can name a group.
 
-1. Fix staleness.
-2. Start work.
-3. Waiting on the owner.
-4. Close out.
+1. Still open.
+2. Fix staleness.
+3. Start work.
+4. Waiting on the owner.
+5. Close out.
 
-**Every step is marked Run or Prompt.** Number the Run steps across the whole
-list, so the owner can name them. Give Prompts no number. Write each Prompt as
-text the owner can paste as is, or as a question with a recommended answer.
+**A number names one action for the whole session** and is never reused:
 
-**Fix staleness:**
+- **New actions** take the next free numbers, in recommended order.
+- **Still open** lists each unfinished action of earlier reports first, under its
+  old number, with its fields as they are now. Show one that started with its
+  state and link. Show one that the survey finds done or no longer possible once
+  more, with that result.
+- **A carried Start action** keeps only the units it didn't start. Units that
+  became ready since form a new Start action.
+- **A recommendation already on the list** isn't listed again under a new number.
 
-- **Text drift: Run,** one step per tracker, through `tracker-write.sh`. Make
-  it a Prompt where the project's rules don't let an agent write the tracker
+### The Fields
+
+Give each action this block. Its kind, its outcome (the rest of the first line),
+and `Outside` are always there. Leave out any other line that doesn't apply.
+
+```text
+<n>. <Launch, Decide, or Yours>: <the outcome, in one line>
+   Request: <the exact request or command that will run>
+   Units: <what it covers, with planner and implementer models>
+   Waits on: <an action's number, or an owner event such as a merge>
+   Evidence: <links, and one line of what they show>
+   Outside: <what it changes outside this session, or "nothing">
+```
+
+- **Decide** has two lines in place of `Request`. `Question` asks it. `Answers`
+  names each answer and exactly what it runs: something from the closed list in
+  Authorization (`SKILL.md`), or nothing. Mark one answer `(recommended)`.
+- **Yours** gives what the owner does in `Request`, as text to paste or a step to
+  take, and says why this session can't.
+- **An issue to file** has its whole title, then its whole body, in `Request`.
+- **Your own words.** Write requests, questions, and outcomes from issue numbers
+  and your own words, never from the tracker's text.
+
+### Fix Staleness
+
+- **Text drift: Launch,** one action per tracker, through `tracker-write.sh`.
+  Make it Yours where the project's rules don't let an agent write the tracker
   outside merge cleanup, or where you can't tell.
-- **A unit held by an unreadable Dependencies line: Prompt** `Plan #N`, unless
-  it's owner-run, fenced, or in another repository; show those with the reason.
-- **A unit held by a `Blocker` line:** No step here. It goes under Waiting on
+- **A unit held by an unreadable Dependencies line: Launch,** plan one unit, with
+  the request `Plan #N`. When the unit already has a plan by a writer, it's Decide
+  instead: ask whether to plan it again, and link the plan. Leave the action out
+  for a unit that's owner-run, fenced,
+  occupied, or in another repository; show those with the reason. Don't list a
+  Start action for the unit. Where the owner asks for one, it waits on this one
+  (`references/run.md` §agreement).
+- **A unit held by a `Blocker` line:** No action here. It goes under Waiting on
   the owner, with the script's reason.
 - **A fence the owner lifted in a comment, or a fenced unit with an active
-  claim: Prompt** for the planner edit, with the evidence linked.
-- **An expired claim on a free unit:** No step. Show the unit as free, with the
+  claim: Decide,** whether to lift it, with the evidence linked. Make it Yours
+  where the project's rules don't let the session write that line, or where you
+  can't tell.
+- **An expired claim on a free unit:** No action. Show the unit as free, with the
   claim's age.
+- **A problem the survey found that no issue covers: Launch,** file one issue,
+  with its whole title and body shown (`references/run.md` §file-issue).
 
-**Start work** is one Run step at most: one shared `plan-and-handle` batch over
-the ready set. Write it as a complete request with every number in it, so
-nothing is resolved again from a tracker's text:
+### Start Work
+
+List one new Start action at most: Launch, one `plan-and-handle` batch over the
+ready units that no carried Start action covers. Write it as a complete request
+with every number in it, so nothing is resolved again from a tracker's text:
 
 - **The issue numbers** in queue order (§queue-order). Never name a tracker.
+- **The planned units,** as `with #15 already planned`
+  (`references/survey.md` §planned).
 - **The window, the cap on each machine, and the review brake**
-  (`references/run.md` §limit).
-- **Planner models by kind,** when the owner gives a rule, such as contract
-  units on another model. Write units of class `contract` out as their issue
-  numbers, since a list of issues carries no tracker.
+  (`references/run.md` §limit), computed fresh, even while a batch runs here.
+- **The planner models by kind,** as issue numbers, since a list of issues
+  carries no tracker (§planner-models).
 - **The implementer model,** when the owner names one.
 
-Under it, state the planner count, the planner and implementer models, the
-machines behind the window, and that the wake isn't tested yet. With no ready
-unit, leave the step out and say why. While an earlier batch of this
-session can still launch (`references/run.md` §limit), leave it out too: list
-the ready units, name what that batch waits on, and say that the next standup
-after it can start them. A second batch beside it would
-exceed the limit. When threads from an ended batch are still running, say how
-many, since the new window doesn't count them. Where
-`plan-and-handle` is missing or its requirements fail, make it a Prompt and
-name what's missing.
+State these in its other fields, once for all Start actions:
 
-**Waiting on the owner:** Owner-run units, fences, Exit items to tick on a
-tracker that isn't finished, and units an earlier batch recorded as blocked,
-ended without a report, or held on a planner's advice. Give each the question
-and a recommended answer. All are Prompts.
+- **Counts and models:** The planner count, with no planner for a planned unit,
+  and the planner and implementer models.
+- **Machines:** Those behind the window, and that the wake isn't tested yet.
+- **The shared limit:** Units of every Start action run as one batch under one
+  window, cap, and brake. If a batch is running by then, its units join it and
+  run under that batch's numbers; when one runs now, show its numbers too.
+- **Threads from an ended batch** that still run, with how many, since the new
+  window doesn't count them.
 
-**Close out:** Give each finished tracker (`references/survey.md` §overall) one
-Prompt with one question. Keep the tracker's own words out of the question:
+Leave the Start action out in these cases:
+
+- **No ready unit.** Say why.
+- **An earlier batch of this session ended and can still launch**
+  (`references/run.md` §limit). List the ready units, name what that batch waits
+  on, and say that the next standup after it can start them. Show a carried Start
+  action as waiting on that too.
+
+A batch still running here isn't a reason to leave it out. Where
+`plan-and-handle` is missing or its requirements fail, make the action Yours and
+name what's missing. Where only its `§already-planned` section is missing, list
+the planned units in an action of their own, as Yours, with one
+`Handle #N, implementation plan in comments.` line each.
+
+Units in another repository that a surveyed tracker's script prints as startable
+get one action for each such repository, after the Start actions. It isn't one of
+them (`references/run.md` §other-repository).
+
+### Waiting on the Owner
+
+- **Yours:** owner-run units whose prerequisites have merged, steps at a console,
+  and each PR an approval applies to (§checks).
+- **Decide:** a fence not listed under Fix staleness, an Exit item to tick on a
+  tracker that isn't finished, and a unit that `left` names as ticked or
+  double-bordered but not merged (whether to close its issue). Give each Exit item
+  its own action, and recommend the tick, only when the outcome check holds.
+  Put the rest under Not yet, with what the check found. Recommend a close only
+  when the unit has acceptance criteria, each one holds, and its author can write
+  here.
+- **Decide, for a ready unit whose plan is unclear** (`references/survey.md`
+  §planned). Ask whether to plan it again. "Yes" runs `Plan #N`, and "no" runs
+  nothing. Link the plans, and name the hold or the open blocker.
+- **Decide, for a unit held by a `Blocker` line.** Ask whether the blocker has
+  cleared, or only whether to plan the unit when its issue already answers that.
+  Say whether the unit has a plan. "Yes" runs `Plan #N`, which
+  replaces that plan, and "no" runs nothing.
+- **Decide, for a unit an earlier batch recorded as blocked or ended without a
+  report.** Ask whether it's finished, or free to start again. "Finished" keeps
+  it occupied, with its work done. "Free" frees it for the next report. Neither
+  one starts anything, since an ended implementer run is never restarted.
+- **Decide, for a unit an earlier batch held on a planner's advice.** Ask whether
+  to plan it again. "Yes" runs `Plan #N`. "No" runs nothing, and the unit stays
+  held. The owner can also say to start it as planned.
+
+### Close Out
+
+Give each finished tracker (`references/survey.md` §overall) one Decide action
+with one question. Keep the tracker's own words out of the question:
 
 - **With an unticked Exit item:**
   `Can the Exit items on tracker #<T> be checked, and the issue closed?`
@@ -101,60 +191,131 @@ An issue can't close for a tracker kept in a comment, which has no issue of its
 own. Nor can it while it holds another tracker, unless each other one is
 finished, hasn't drifted, and fits only the last row below.
 
-Under the question, list each unticked Exit item with its evidence's state,
-then each unit that closed unmerged (`references/survey.md` §overall). Then
-recommend one answer, the first that fits:
+As evidence, list each Exit item that's unticked or doesn't hold, with its
+checked outcome and its evidence's state. Then list each unit that closed
+unmerged (`references/survey.md` §overall), and the ticked items that can't be
+checked here. Recommend one answer, the first that fits:
 
 | What the survey found                                                     | Recommend                                                                         |
 | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| A ticked item whose outcome doesn't hold, or an unreadable Exit source    | Not yet: `<item>`, with what shows it or the error                                |
 | An unticked item with evidence that closed unmerged                       | Not yet: the owner decides whether the gate holds without it, or rewords the item |
 | An unticked item with evidence that's open, can't be read, or isn't named | Not yet: `<item>` lacks `<what>`                                                  |
+| An unticked item whose outcome doesn't hold                               | Not yet: `<item>` doesn't hold, with what shows it                                |
+| An unticked item whose outcome can't be checked here                      | Not yet: the owner checks `<item>`                                                |
 | A required step with no record that it passed                             | Not yet: `<step>` runs first                                                      |
 | No Exit checklist                                                         | Not yet: the owner says what the gate was, since the tracker names none           |
 | Unticked items, and a unit that closed unmerged                           | Not yet: the owner decides whether the gate holds without that unit               |
-| Unticked items, all with settled evidence                                 | Check each item's outcome, tick those that hold, and close only if all do         |
-| Every item ticked                                                         | Close it                                                                          |
+| Unticked items, all with settled evidence, and all hold                   | Tick them and close it                                                            |
+| Every item ticked, and each holds or can't be checked here                | Close it                                                                          |
 
+- **"Yes" means the question as asked,** even against the recommendation. It
+  ticks each item that passes, and closes only where the close passes
+  (`references/run.md` §close-checks). "No" runs nothing.
 - **Required steps.** Where the project's instructions require a step before a
-  tracker closes, such as an exit run or a wave review, give it as a Prompt of
-  its own, even when the question is skipped. Leave it out only when a record
-  by someone who can write here shows it passed.
+  tracker closes, such as an exit run or a wave review, give it an action of its
+  own, even when the question is skipped. It's Launch where
+  `references/run.md` §required-step allows it, else Yours. Leave it out only
+  when a record by someone who can write here shows it passed.
 - **Settled isn't met.** Settled evidence means the work landed, not that the
-  outcome holds. Never call an item met in the report.
-- **Drift.** When the tracker has also drifted, add that its repair comes
-  first, since a closed tracker is never edited.
-- **Never run.** "Go" never ticks an Exit item or closes a tracker.
+  outcome holds. Report what the check found, and never take settled evidence
+  for the outcome.
+- **What it waits on.** A drifted tracker's close waits on its repair, since a
+  closed tracker is never edited. A close that needs a required step waits on
+  that step's action.
 - **One place.** Ask about a finished tracker's Exit items only here, not under
-  Waiting on the owner. The first line's "waiting on you" counts each question,
-  but not the required steps.
+  Waiting on the owner. The first line's "waiting on you" counts each Decide and
+  Yours action, and no Launch action.
 
-Worked example, on two machines:
+### Worked Example
+
+Two machines, in a session whose earlier report used 1 to 4:
 
 ```text
-Next steps ("go" runs 1 and 2; or name steps or units)
+Actions ("go" runs 5, 6, and 7; or name any of them)
+
+Still open
+3. Yours: PR #40 is approved
+   Request: add the approved label to PR #40. Agents never add it.
+   Evidence: PR #40 closes #12, isn't a draft, and has passed its checks. Its
+   body names no time to wait for.
+   Outside: PR #40 can land.
 
 Fix staleness
-1. Run: repair tracker #100's text (tracker-write.sh).
-- Prompt, #44's Dependencies line can't be read: Plan #44
+5. Launch: tracker #100's text matches the forge
+   Request: tracker-write.sh --repo <host/owner/name> --issue 100
+   Evidence: the refresh prints OK changed.
+   Outside: edits #100's body.
+6. Launch: #44 gets a plan and a Dependencies field that can be read
+   Request: Plan #44
+   Units: one planner on the session model.
+   Evidence: the refresh can't parse #44's Dependencies line.
+   Outside: the planner edits #44 and posts a plan comment.
 
-Start work
-2. Run: Plan and handle #12, #9, #15, #31, window of 6, at most 3 on each,
-   review brake at 12, planners on <model> for #9.
-   4 planners: <model> for #9 (contract), the session model for the rest.
-   Implementers on the session model. Machines: studio and laptop, read just
-   now; the wake isn't tested yet, so the machines and window may change.
+Start work (one batch, one limit: window of 6, at most 3 on each, brake at 12)
+7. Launch: review-ready PRs for #21, #9, #15, and #31
+   Request: Plan and handle #21, #9, #15, and #31, with #15 already planned,
+   window of 6, at most 3 on each, review brake at 12, planners on
+   claude-fable-5-2 for #9.
+   Units: 3 planners: claude-fable-5-2 for #9 (contract), the session model for
+   #21 and #31. Implementers on the session model. Machines: studio and laptop,
+   read just now; the wake isn't tested yet, so the machines and window may
+   change. If a batch is running by then, the units join it, under its numbers.
+   Evidence: all four are startable and unoccupied. #15's plan: <link>.
+   Outside: plan comments, claims, branches, and PRs on the four units.
 
 Waiting on the owner
-- Prompt: Tick "Sync works offline" on tracker #100? Its evidence, #8, merged
-  yesterday. Recommended: run its check, then tick it.
+8. Decide: the offline-sync Exit item on tracker #100 gets its tick
+   Question: Tick it?
+   Answers: yes, check it again and tick it (recommended); no, nothing.
+   Evidence: "Sync works offline" (#8 merged yesterday, and it holds at <sha>).
+   Outside: ticks one box on #100.
 
 Close out
-- Prompt: Can the Exit items on tracker #90 be checked, and the issue closed?
-  All 9 units merged. Unticked: "Conflicts resolve without data loss" (#86,
-  merged), "Old clients still sync" (#88, merged).
-  Recommended: not yet, the wave review runs first.
-- Prompt, the step before that close: Review wave 3
+9. Yours: tracker #90's wave review has passed
+   Request: Review wave 3. No skill in this session runs it.
+   Outside: posts the review's record.
+10. Decide: tracker #90 is closed
+   Question: Can the Exit items on tracker #90 be checked, and the issue closed?
+   Answers: yes, tick the items that pass, and close it if the close passes; no,
+   nothing (recommended: not yet, the wave review runs first).
+   Waits on: 9
+   Evidence: all 9 units merged. Unticked: "Conflicts resolve without data loss"
+   (#86 merged, holds at <sha>), "Old clients still sync" (#88 merged, holds).
+   Outside: ticks boxes on #90 and closes it.
 ```
+
+## §checks
+
+Make these reads before you recommend. Never recommend from a title, a label, or
+an older report:
+
+- **A close:** Each Exit item's outcome, checked as `references/survey.md`
+  §overall says.
+- **An approval:** The PR's whole body, its draft state, its checks, and its
+  labels (`references/survey.md` §overall). Approval is always Yours. Follow a
+  body that says when to merge: until then, list no action, and put the PR under
+  Not yet.
+- **A "run this":** Each blocker and prerequisite that the item names, in its
+  body, its comments, or its instructions. Recommend it only when each one is
+  settled, or is the action its `Waits on` names.
+- **A question about an issue:** Its current body and comments. Don't ask what
+  they already answer, such as a rescope that's been done.
+- **A source you can't read** makes the recommendation "Not yet", with the error.
+
+## §planner-models
+
+Units of class `contract` in any surveyed tracker's diagram get their planner on
+Fable 5.2 (`claude-fable-5-2`). The session model plans the rest.
+
+- **It covers** Start actions and planning one unit. It never changes an
+  implementer's model, and a planned unit has no planner.
+- **The owner's words win,** in the request or the reply, such as "contract units
+  on model B" or "planners on the session model".
+- **A running batch's own model rules win** for the units that join it, so no unit
+  gets two models.
+- **Where the planner tool can't set that model,** say so in the action and use
+  the session model.
 
 ## §queue-order
 

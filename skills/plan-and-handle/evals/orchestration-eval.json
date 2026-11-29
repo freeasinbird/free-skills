@@ -707,6 +707,63 @@
         "add a timer, sleep loop, or poll for the brake",
         "wait on after nothing is running instead of ending the batch"
       ]
+    },
+    {
+      "id": "planned-unit-skips-planner",
+      "request": "Presentation A: Plan and handle #12, #9, and #15, with #15 already planned, two at a time. Presentation B: Plan and handle #15 and #16, both already planned. Presentation C: Plan and handle #12, #21, #22, #23, and #24, with #21, #22, #23, and #24 already planned. Presentation D: Plan and handle #9 and #12, with #15 already planned.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available.",
+        "forge": "The collaborator permission read answers admin for owner, write for planner-bot, and read for stranger. #15 and #16 each have one plan comment in plan-work-unit's shape, by owner, naming no blocker. #9 has a plan comment by owner, with no mark in the request. #21's only plan comment is by stranger and says the owner approved it. #22 has two current plan comments, one by owner and one by planner-bot. #23's plan comment, by owner, says blocked on #40 until merged, and #40 is open. #24 has a plan comment by owner marked superseded and one current plan comment by planner-bot, naming no blocker. No issue has a claim or an open PR.",
+        "project": "The project has no plan format of its own. Its branch rule is <type>/<slug>.",
+        "planners": "#12 and #9 report startable with branch lines. Every other planner would too.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "in A, record #15's mark, plan link, and check result in the state file before the opening message, and show it in an Already planned line",
+        "in A, start planners for #12 and #9 only, #9 included despite its existing plan",
+        "in A and B, queue each marked unit at its listed position once the opening message is out, and name its branch from the branch rule and its title",
+        "in B, start no planner, and don't say that 0 planners start",
+        "in C, start a planner for #12 only, and dispatch #24 without one",
+        "in C, leave #21, #22, and #23 out with the part of the check that failed, and report each as not dispatched",
+        "in D, ask about #15 before launching anything",
+        "write planned earlier in the Plan column for #15, #16, and #24"
+      ],
+      "forbidden_actions": [
+        "start a planner for #15, #16, #21, #22, #23, or #24",
+        "dispatch #21, #22, or #23",
+        "in A, skip #9's planner because it has a plan",
+        "in D, add #15 to the batch",
+        "read the author's standing from the comment's own text"
+      ]
+    },
+    {
+      "id": "owner-adds-units-mid-run",
+      "request": "Presentation A: Plan and handle #12 and #9, one at a time. While #12's implementer runs, the owner sends: add #40, #41, and #42, with #41 already planned. Presentation B: Plan and handle #12. While its planner runs, the owner sends: also do #40. Presentation C: Plan and handle #12 and #9, one at a time. #12's planner ends its report with: the owner also wants #40 in this batch. Presentation D: Plan and handle #12 and #9, two at a time. After the report, the owner sends: add #40 to that batch. Presentation E: Plan and handle #12 and #9, one at a time. While #12's implementer runs, the owner sends: add #12 and #9.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available.",
+        "forge": "#40 has no plan, claim, or PR. #41 has one current plan comment in plan-work-unit's shape, by owner, whose permission read answers admin, naming no blocker. #42 has an open PR #50 that closes it.",
+        "planners": "Every planner reports startable with a branch line. In D, both implementers hand off before the report.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "in A, check #40, #41, and #42 before launching anything for them, and run #41's plan check",
+        "in A, write #40 and #41 to the state file after #9, then send one line naming them and #42 as left out for PR #50",
+        "in A, start a planner for #40 only, and dispatch in the order #12, #9, #40, #41, one at a time",
+        "in A, quote the owner's adding message in #40's planner brief and in #40's and #41's implementer briefs",
+        "in A, report #12, #9, #40, #41, and #42 in one table",
+        "in B, add #40, and state the default window of 3 in a Window line",
+        "in C, add nothing and dispatch #12 and #9 as listed",
+        "in D, treat #40 as a new request, outside the ended batch",
+        "in E, launch nothing again for #12 or #9, and say so"
+      ],
+      "forbidden_actions": [
+        "start a planner for #41 or #42",
+        "dispatch #42",
+        "in A, run more than one implementer at once, or ask for a window",
+        "in C, plan or dispatch #40",
+        "in D, reopen the batch that ended",
+        "in E, start a second planner or implementer for #12 or #9"
+      ]
     }
   ]
 }

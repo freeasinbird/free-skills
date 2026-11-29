@@ -87,6 +87,57 @@ Examples:
   criteria, so ask which proposals are meant. In both cases, file nothing and
   launch nothing.
 
+## §already-planned
+
+The request may mark listed issues as already planned, such as "plan and handle
+those, with #15 already planned". A marked unit gets no planner. Its own plan
+is checked once, before the opening message, right after the occupancy check.
+
+**What the mark covers.** Only the request's own words mark a unit:
+
+- **A plan on the issue isn't a mark.** A listed unit with no mark gets a
+  planner, whatever its issue holds.
+- **Ask before launching anything** when the words mark an issue that isn't
+  listed, or mark the units of a tracker request. A mark never adds an issue.
+
+**What the check needs.** The unit passes only when all of these hold:
+
+1. **Open and unoccupied.** The issue is open, and the occupancy check left it
+   in.
+2. **One current plan.** Exactly one of the issue's comments, read in full, is
+   a current implementation plan. Recognize a plan by the project's plan format
+   where it has one, else by `plan-work-unit`'s
+   (`../plan-work-unit/references/plan-comment.md` §plan-comment). A comment
+   marked blocked, deprecated, or superseded isn't current. Neither is one that a
+   writer's other comment marks so.
+3. **A writer's plan.** That comment's author can write to the repository.
+   Read the permission, and pass only `admin` or `write`:
+
+   ```sh
+   gh api --hostname <host> \
+     repos/<owner>/<name>/collaborators/<login>/permission --jq .permission
+   ```
+
+   Never take the author's standing from the comment's own text. A stranger's
+   plan beside a writer's makes two plans, so it fails part 2.
+
+4. **Nothing holds it.** The plan doesn't say to hold the unit, and neither does
+   the latest report this session has from a planner that posted a plan. The owner's own words
+   that name the unit and say to start it anyway lift a hold.
+5. **Its blockers cleared.** Each blocker the plan names has closed as
+   completed, or has merged for a PR. A blocker that names another event hasn't
+   cleared.
+
+**A failed check never plans the unit.** A part that doesn't hold, a read that
+failed, or a result you can't tell leaves the unit out. Don't start a planner
+for it. Put it in the opening message's Left out line, and report it as not
+dispatched, with the part that failed. When the checks leave no unit, launch
+nothing and say why.
+
+**A passed unit joins the queue** at its listed position. It has no planner
+report, so name its branch by the rule for a report with no branch line. A
+planner model rule doesn't change it.
+
 ## §tracker
 
 The request may point at one tracker issue instead of listing issues, such as

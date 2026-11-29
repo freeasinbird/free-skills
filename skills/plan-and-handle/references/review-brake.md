@@ -46,6 +46,8 @@ Leave these PRs out, and count every other one:
   - **No record, or another mechanism:** Its `reviewDecision` is `APPROVED`. A label alone, or a
     chat message, approves nothing here.
 
+Units added mid-run come under the same brake and the same count.
+
 Treat a read that returns 1000 PRs as at the brake. Record the count, its
 time, and the oldest waiting PR with its creation time.
 
