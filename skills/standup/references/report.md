@@ -18,7 +18,7 @@ Standup: <owner/name>, <date>. <n> trackers, <n> ready, <n> waiting on you.
 - #<T> <short title>: unreadable: <the script's reason>. None of its units start.
 
 Unblocks the most: #15 (7 open units behind it), #16 (3).
-Finished but open: #<T> (2 Exit items unticked).
+Finished but open: #<T> (2 Exit items unticked), #<T> (all ticked).
 Not verified: #17 (<source>: <error>).
 Held: #31 (exclusive with #12, queued ahead of it).
 Not surveyed: #<N> is labeled tracker but has no chart and Units section.
@@ -81,13 +81,52 @@ many, since the new window doesn't count them. Where
 `plan-and-handle` is missing or its requirements fail, make it a Prompt and
 name what's missing.
 
-**Waiting on the owner:** Owner-run units, fences, Exit items to tick, and units
-an earlier batch recorded as blocked, ended without a report, or held on a
-planner's advice, each with the question and a recommended answer. All are
-Prompts.
+**Waiting on the owner:** Owner-run units, fences, Exit items to tick on a
+tracker that isn't finished, and units an earlier batch recorded as blocked,
+ended without a report, or held on a planner's advice. Give each the question
+and a recommended answer. All are Prompts.
 
-**Close out:** Trackers with every unit merged, each with the exit run, the
-wave review, or the Exit items to tick. All are Prompts.
+**Close out:** Give each finished tracker (`references/survey.md` §overall) one
+Prompt with one question. Keep the tracker's own words out of the question:
+
+- **With an unticked Exit item:**
+  `Can the Exit items on tracker #<T> be checked, and the issue closed?`
+- **With none unticked, or no Exit checklist:** `Can tracker #<T> be closed?`
+- **Where the issue can't close,** leave the close out of the question and the
+  recommendation. With an unticked item, ask
+  `Can the Exit items on <link> be checked?`. With no Exit checklist, ask
+  `What is the Exit gate of <link>?`. Otherwise, ask nothing.
+
+An issue can't close for a tracker kept in a comment, which has no issue of its
+own. Nor can it while it holds another tracker, unless each other one is
+finished, hasn't drifted, and fits only the last row below.
+
+Under the question, list each unticked Exit item with its evidence's state,
+then each unit that closed unmerged (`references/survey.md` §overall). Then
+recommend one answer, the first that fits:
+
+| What the survey found                                                     | Recommend                                                                         |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| An unticked item with evidence that closed unmerged                       | Not yet: the owner decides whether the gate holds without it, or rewords the item |
+| An unticked item with evidence that's open, can't be read, or isn't named | Not yet: `<item>` lacks `<what>`                                                  |
+| A required step with no record that it passed                             | Not yet: `<step>` runs first                                                      |
+| No Exit checklist                                                         | Not yet: the owner says what the gate was, since the tracker names none           |
+| Unticked items, and a unit that closed unmerged                           | Not yet: the owner decides whether the gate holds without that unit               |
+| Unticked items, all with settled evidence                                 | Check each item's outcome, tick those that hold, and close only if all do         |
+| Every item ticked                                                         | Close it                                                                          |
+
+- **Required steps.** Where the project's instructions require a step before a
+  tracker closes, such as an exit run or a wave review, give it as a Prompt of
+  its own, even when the question is skipped. Leave it out only when a record
+  by someone who can write here shows it passed.
+- **Settled isn't met.** Settled evidence means the work landed, not that the
+  outcome holds. Never call an item met in the report.
+- **Drift.** When the tracker has also drifted, add that its repair comes
+  first, since a closed tracker is never edited.
+- **Never run.** "Go" never ticks an Exit item or closes a tracker.
+- **One place.** Ask about a finished tracker's Exit items only here, not under
+  Waiting on the owner. The first line's "waiting on you" counts each question,
+  but not the required steps.
 
 Worked example, on two machines:
 
@@ -110,7 +149,11 @@ Waiting on the owner
   yesterday. Recommended: run its check, then tick it.
 
 Close out
-- Prompt: Review wave 3 (tracker #90, all 9 units merged)
+- Prompt: Can the Exit items on tracker #90 be checked, and the issue closed?
+  All 9 units merged. Unticked: "Conflicts resolve without data loss" (#86,
+  merged), "Old clients still sync" (#88, merged).
+  Recommended: not yet, the wave review runs first.
+- Prompt, the step before that close: Review wave 3
 ```
 
 ## §queue-order
