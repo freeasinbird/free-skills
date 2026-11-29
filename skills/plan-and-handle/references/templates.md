@@ -105,6 +105,14 @@ critical path first, in dispatch order).
 Left out: #899 (open PR #930), #905 (held: Blocker line in Dependencies).
 ```
 
+When the request marks units already planned, add one line for those that
+passed their check, with each plan's link. Count only the planners that start.
+With none to start, leave the last line out:
+
+```text
+Already planned: #15 (<plan link>).
+```
+
 Whenever the batch filed issues for approved proposals
 (`references/request-sources.md` §approved-proposals), add a line marking
 each new issue with its link. Send it before any planner starts:
@@ -179,13 +187,17 @@ in, because only it knows the commit it hands off and when.
 End with one table, one row per listed issue, in dispatch order:
 
 ```text
-| Issue | Plan        | Implementation | PR    | State                        |
-| ----- | ----------- | -------------- | ----- | ---------------------------- |
-| #3268 | startable   | <thread link>  | #3301 | Ready for review             |
-| #3171 | held        | n/a            | n/a   | Not dispatched: <reason>     |
-| #3166 | startable   | <agent link>   | n/a   | Blocked: <blocker>           |
-| #3170 | startable   | <thread link>  | n/a   | Running in its own thread    |
+| Issue | Plan            | Implementation | PR    | State                     |
+| ----- | --------------- | -------------- | ----- | ------------------------- |
+| #3268 | startable       | <thread link>  | #3301 | Ready for review          |
+| #3171 | held            | n/a            | n/a   | Not dispatched: <reason>  |
+| #3166 | startable       | <agent link>   | n/a   | Blocked: <blocker>        |
+| #3170 | startable       | <thread link>  | n/a   | Running in its own thread |
+| #3172 | planned earlier | <thread link>  | #3305 | Ready for review          |
 ```
+
+The Plan column reads "planned earlier" for a unit marked already planned that
+passed its check, and n/a for one that failed it.
 
 Use these states: ready for review, running in its own thread (route 1
 only), blocked (with the blocker), and waiting on owner (with the question).

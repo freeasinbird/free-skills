@@ -21,7 +21,8 @@ description: >-
 
 Run one or more issues from plan to review-ready PR: one planner per issue, one
 implementer per startable plan in an isolated checkout (up to N running at
-once), and one status table at the end.
+once), and one status table at the end. An issue the request marks already
+planned gets no planner.
 
 As orchestrator, you launch delegates, relay questions, keep the window full,
 keep the state file, and report. Never plan or implement yourself: no issue or
@@ -35,7 +36,7 @@ Follow this procedure:
 2. Choose the planner tool, the implementer route, and the machines.
 3. Read the request into an ordered issue list and a window.
 4. Write the state file, then send the opening message.
-5. Plan every issue.
+5. Plan every issue that isn't marked already planned.
 6. Dispatch startable plans in a rolling window.
 7. Report one table.
 
@@ -115,9 +116,12 @@ needs before a turn ends.
 
 Invoking this skill assigns `Plan #N` and `Handle #N` for each issue in the
 batch (for a tracker, the set resolved by `references/request-sources.md`
-§tracker), and nothing else. It authorizes launching planners and implementers
-without per-launch confirmation, and counts as the user's request where a host
-requires one for new top-level threads. If the host still refuses top-level
+§tracker), and nothing else. For a unit marked already planned, it assigns
+`Handle #N` alone, even when the unit's check fails.
+
+It authorizes launching planners and implementers without per-launch
+confirmation, and counts as the user's request where a host requires one for
+new top-level threads. If the host still refuses top-level
 threads, switch to route 2 for that launch and the rest, update the state file
 with the refusal as the reason and route 2's wake, and tell the owner in one
 line. Keep only the recorded machines where route 2 can run with a wake on
@@ -223,6 +227,10 @@ Read these from the request's plain words:
   new implementer launches ("review brake at 12"). With no count in the
   request there is no brake. With one, read `references/review-brake.md`
   §review-brake before launching anything.
+- **Already planned.** Optional: the listed issue numbers the request's words
+  mark that way, such as "with #15 already planned". Every listed issue may be
+  marked. Read `references/request-sources.md` §already-planned before
+  launching anything.
 - **Repository.** The session's project only. If the request names another
   repository's issues, say so and launch nothing.
 
@@ -269,9 +277,10 @@ without waiting for a reply.
 
 ## Plan Every Issue
 
-Start one background planner per issue, all at once, through the recorded
-planner tool; planners don't count against the window. If the platform caps
-concurrent delegates, start the rest as earlier planners finish. Read
+Start one background planner for each issue that isn't marked already planned,
+all at once, through the recorded planner tool; planners don't count against
+the window. If the platform caps concurrent delegates, start the rest as
+earlier planners finish. Read
 `references/templates.md` §planner-brief for the brief and fill-in rules.
 Record each report in the state file as it arrives; record a planner ending
 with neither report nor question as ended without a report, and don't dispatch
@@ -294,7 +303,9 @@ answer. Never answer for the owner.
 
 Queue an issue only when its report's status line reads
 `#N planned, startable now` (ignoring a bold `Status.` lead, a link on `#N`,
-and trailing punctuation). Follow the issue list's order, not finish order.
+and trailing punctuation). Also queue each unit marked already planned whose
+check passed, as soon as the opening message is out. Follow the issue list's
+order, not finish order.
 Keep every other outcome out of the queue and report it as not dispatched with
 its reason:
 
@@ -303,9 +314,9 @@ its reason:
 - `#N planning blocked: <blocker>`: planning blocked, with the blocker.
 
 Even if blocking issue #M is in this batch, don't dispatch its dependent (#M
-needs a human merge first). If a startable report omits the branch line, name
-the branch from the project's branch-naming rule and issue title; naming a
-branch isn't planning.
+needs a human merge first). If a startable report omits the branch line, or a
+unit marked already planned has no report, name the branch from the project's
+branch-naming rule and issue title; naming a branch isn't planning.
 
 ### Start Each Implementer
 
