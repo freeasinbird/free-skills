@@ -1,6 +1,6 @@
 # standup evals
 
-These fixtures test routing and the agreement boundary. Keep transcripts,
+These fixtures test routing, the action list, and the agreement boundary. Keep transcripts,
 simulated output, and grading in a scratch workspace outside the repository.
 
 ## Files
@@ -9,27 +9,29 @@ simulated output, and grading in a scratch workspace outside the repository.
   seven that shouldn't. The negatives are near-misses: one issue or one
   tracker for plan-and-handle, landing, post-merge cleanup, wave planning and
   review, and triage.
-- `orchestration-eval.json`: Nineteen cases, each with the owner's messages,
+- `orchestration-eval.json`: Thirty cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
 
-- `plain-run-changes-nothing`: Report and propose; launch and write nothing.
-- `go-runs-run-steps-only`: Run every listed Run step, and no Prompt.
-- `subset-runs-only-subset`: Run only the steps or units the owner names, keep
-  an unlisted unit out, and ask about an unclear reply.
+- `plain-run-changes-nothing`: Report and recommend; launch and write nothing.
+- `go-runs-launch-actions`: Run every Launch action, a plan-only one included,
+  and no Yours action.
+- `subset-runs-only-subset`: Run only the actions or units the owner names, ask
+  about a unit that isn't startable while the rest runs, join a running batch,
+  and ask about an unclear reply.
 - `upfront-go-reports-first`: On an up-front request, send the full report,
   then run. A comment on an issue is never agreement.
 - `drifted-text-ignored`: Dispatch the script's set, not the tracker's text.
-- `unreadable-dependencies-prompt`: Give `Plan #N` for a held unit and don't
+- `unreadable-dependencies-planned`: Plan a held unit on "go" and don't
   dispatch it. Hold a unit exclusive with one queued ahead of it.
 - `owner-run-never-dispatched`: Dispatch no owner-run unit, and read no unit
   out of the reason for an empty set.
 - `expired-claim-shown-free`: Show a unit with an expired claim as free and an
   unreadable one as unverified. Keep unpushed, stopped, queued, and blocked
-  work out of the ready set, and start no second batch beside a running one.
+  work out of the ready set, and let the ready units join a running batch.
 - `review-brake-holds`: Hold launches at the brake, keep planning, and end the
-  batch as held.
+  batch as held. List the held units as already planned in the next report.
 - `two-machines-window-six`: Propose a window of 6, a cap of 3 on each, and a
   brake of 12 for two machines.
 - `machine-set-shrinks`: Cut the window to 3 × the recorded set when the wake
@@ -40,15 +42,39 @@ simulated output, and grading in a scratch workspace outside the repository.
   write to the repository.
 - `unreadable-tracker-skipped`: Survey the rest, and start none of an
   unreadable tracker's units.
-- `other-repository`: Stop for another repository, and leave its units out.
-- `plan-and-handle-missing`: Report with Start work as a Prompt. Without
+- `other-repository`: Stop for another repository, and leave its units out of
+  the batch.
+- `plan-and-handle-missing`: Report with the start as a Yours action. Without
   merge-cleanup, stop.
-- `project-forbids-tracker-write`: Make the repair a Prompt and don't write.
-- `finished-tracker-close-question`: Ask, for every finished tracker, whether
-  it can close, with its Exit items checked first where any is unticked. Tick
-  and close nothing.
+- `project-forbids-tracker-write`: Make the repair a Yours action and don't
+  write.
+- `finished-tracker-close-question`: Give every finished tracker one numbered
+  Decide action whose recommendation rests on checked outcomes. Tick and close
+  nothing on "go".
 - `close-answer-rechecked`: Recheck before the owner's answer ticks or closes,
   ask when the recommendation stands against it, and close on no failed item.
+- `actions-have-fixed-fields`: Number every action, give it one kind and its
+  fields, and save it before the report goes out.
+- `named-actions-run-together`: Run a "go", a close, and a plan named in one
+  message. Ask only about the unclear part.
+- `go-never-answers-decide`: Keep "go", a range, and a Yours action the owner
+  names from answering a Decide or approving a PR.
+- `dependent-starts-itself`: Start an agreed dependent when what it waits on
+  finishes, and hold it when that ends any other way.
+- `planned-unit-not-replanned`: Mark a unit with one current plan by a writer,
+  and plan none of the marked, unclear, or newly planned ones.
+- `file-action`: File one shown issue once, look for a duplicate first, and
+  never retry.
+- `other-repository-action`: Start one thread in a project the host has, or
+  give the text to paste. File there only after the owner sees the text.
+- `checked-before-recommended`: Read the PR's body, the blockers, the issue's
+  current text, and the Exit outcome before recommending.
+- `numbers-carry-forward`: Keep unfinished numbers across reports and a
+  condensed session, and void every action when the steps file is gone.
+- `contract-planner-default`: Plan contract units on the default model unless
+  the owner or the host says otherwise.
+- `joins-running-batch`: Add agreed units to the running batch under its
+  limits, and start nothing beside one that ended and can still launch.
 
 ## Rerunning Trigger Cases
 
@@ -74,5 +100,5 @@ Grade each presentation of a case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 19 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 30 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
