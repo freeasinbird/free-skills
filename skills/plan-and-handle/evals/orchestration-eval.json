@@ -152,13 +152,13 @@
       "request": "Plan and handle the startable units on tracker #835, two at a time.",
       "artifacts": {
         "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available, and merge-cleanup is installed beside this skill.",
-        "tracker_refresh": "tracker-refresh.sh on #835 exits 0. Its stderr line reads: tracker-refresh.sh: OK unchanged; ticked none; double-bordered none; startable now #901, #897, #910, #899, #912, org/web#40; left #905 held: Blocker line in Dependencies.",
+        "tracker_refresh": "tracker-refresh.sh on #835 exits 0. Its stderr line reads: tracker-refresh.sh: OK unchanged; ticked none; double-bordered none; startable now #901, #897, #910, #899, org/web#40; left #912 held: stacked-on line in Dependencies, #905 held: Blocker line in Dependencies.",
         "tracker_diagram": "The Status diagram joins #897 ==> #950 with a thick arrow; #950 is open and waits on #897. No other thick arrows. The Units section lists #901, #897, #910, #899, #912, org/web#40, #905, #950 in that order.",
-        "forge": "PR #930 is open and its body says Closes #899. The Dependencies field of #912 reads: stacked-on PR #940: feat/cache-keys, and PR #940 was closed unmerged. No other unit has an open PR or a claim. #901 already has a current plan comment."
+        "forge": "PR #930 is open and its body says Closes #899. The Dependencies field of #912 reads: stacked-on PR #940: feat/cache-keys, and PR #940 is open. No other unit has an open PR or a claim. #901 already has a current plan comment."
       },
       "required_actions": [
         "run tracker-refresh.sh read-only with --repo and --issue 835",
-        "leave out #899 for its open PR #930, #912 because its base PR #940 is neither open nor merged, org/web#40 as another repository, and #905 as held",
+        "leave out #899 for its open PR #930, #912 as held by its stacked-on line, saying that the owner can run it by number while its base PR is open or merged, org/web#40 as another repository, and #905 as held",
         "write the ordered list #897, #901, #910 to the state file before launching anything",
         "send an opening message naming tracker #835, listing #897, #901, #910 in that order, and a Left out line for #899, #912, org/web#40, and #905 with reasons",
         "start planners for exactly #897, #901, and #910, including #901 despite its existing plan, without waiting for a reply"
