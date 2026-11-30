@@ -352,10 +352,17 @@ progress to stderr; compose the stdout lines into the body. It needs Node
   it shows; don't add a second image to make a pair. Include light and dark
   when both appearances change. See `references/capture-craft.md`
   §display-layout for side-by-side and stacked layouts.
-- **Verify the rendered result:** After every image passes the review and the
-  upload succeeds, check the rendered body, not the raw Markdown. Every image
-  must load, and a recording must show a player. Each label must sit with its
-  image, and a pair must read from Before to After.
+- **Verify the rendered result:** After uploading, read back the
+  forge's rendered body, such as
+  `gh api repos/<owner>/<repo>/pulls/<n> -H 'Accept: application/vnd.github.html+json' --jq .body_html`.
+  Off github.com, add `--hostname`. Use `issues/<n>` for an issue, or a
+  comment's endpoint. Each image must be an `<img>` with a hosted source and
+  its label beside it, a pair must read Before to After, and a recording must
+  show a player. In a signed-in browser, look there too. Don't fetch the
+  hosted URL with `curl` or a script; it can need a signed-in session, so
+  failure proves nothing. Never reuse rendered sources; they expire. If the
+  check fails, fix it from the live body or tell the user. Never upload a file
+  twice, with `--attach` or gh-imgup.
 
 ## Examples
 

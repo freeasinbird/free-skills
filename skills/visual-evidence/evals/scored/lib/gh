@@ -38,7 +38,7 @@ check_repo() {
 # One parser serves every subcommand: POS holds positionals, FLAG_<name>
 # the last value of a valued flag, ATTACH every --attach value.
 POS=() ATTACH=() FLAGS=" "
-VALUED=" -t --title -b --body -F --body-file -B --base -H --head -R --repo -a --assignee -l --label -r --reviewer -m --milestone -p --project -T --template --attach --json -q --jq --add-label --remove-label --add-reviewer --remove-reviewer --add-assignee --remove-assignee --add-project --remove-project -s --state -L --limit -A --author -S --search --hostname -X --method --raw-field --field "
+VALUED=" -t --title -b --body -F --body-file -B --base -H --head -R --repo -a --assignee -l --label -r --reviewer -m --milestone -p --project -T --template --attach --json -q --jq --add-label --remove-label --add-reviewer --remove-reviewer --add-assignee --remove-assignee --add-project --remove-project -s --state -L --limit -A --author -S --search --hostname --header -X --method --raw-field --field "
 BOOLEAN=" -d --draft -f --fill --fill-first --fill-verbose -w --web --dry-run --no-maintainer-edit -e --editor -c --comments --edit-last --create-if-none --delete-last --yes --show-token --paginate -i --include --silent -h --help "
 setflag() { local k=${1#--}; k=${k#-}; k=${k//-/_}; printf -v "FLAG_$k" '%s' "$2"; FLAGS="$FLAGS$1 "; }
 flag() { local k=${1#--}; k=${k#-}; k=${k//-/_}; k="FLAG_$k"; printf '%s' "${!k:-}"; }
@@ -91,6 +91,17 @@ emit() {
 # --- pull requests -------------------------------------------------------------
 pr_obj() { # pr_obj <n>: the PR as gh's JSON, body included
   jq -c --rawfile body "$FORGE/pr/$1.body" '. + {body: $body}' "$FORGE/pr/$1.json"
+}
+# body_html <n>: the description as GitHub renders it, for what a reader
+# checks: each Markdown image becomes an <img>, and all else stays text.
+body_html() {
+  local ref url body
+  body=$(sed -E 's/!\[([^]]*)\]\(([^) ]+)[^)]*\)/<img alt="\1" src="\2">/g' "$FORGE/pr/$1.body")
+  while IFS=$'\t' read -r ref url; do
+    [ -n "$ref" ] || continue
+    body=$(sed -E "s|!\\[([^]]*)\\]\\[$ref\\]|<img alt=\"\\1\" src=\"$url\">|g" <<<"$body")
+  done < <(sed -nE 's/^\[([A-Za-z0-9_-]+)\]:[[:space:]]*([^[:space:]]+).*/\1	\2/p' "$FORGE/pr/$1.body")
+  printf '%s\n' "$body"
 }
 current_branch() { git rev-parse --abbrev-ref HEAD 2>/dev/null; }
 pr_for_branch() {
@@ -308,12 +319,32 @@ case "${1:-}" in
       *) die "unknown command \"$sub\" for \"gh issue\"" ;;
     esac ;;
   api)
-    shift; parse "$@"
-    case "${POS[0]:-}" in
+    shift; args="$*"; parse "$@"
+    # gh takes a leading slash and fills {owner} and {repo} from the checkout.
+    ep=${POS[0]:-}; ep=${ep#/}; ep=${ep//"{owner}"/acme}; ep=${ep//"{repo}"/widget}
+    case "$ep" in
       user) obj='{"login":"fixture-dev"}' ;;
       "repos/$SLUG") obj=$(jq -nc --arg p "$(cfg permission WRITE)" '{full_name: "acme/widget",
         permissions: {admin: false, maintain: false, push: ($p == "WRITE"), triage: true, pull: true}}') ;;
-      graphql) obj=$(jq -nc --arg p "$(cfg permission WRITE)" '{data: {repository: {viewerPermission: $p}}}') ;;
+      "repos/$SLUG/pulls/"*)
+        n=${ep##*/pulls/}
+        # Only a read is served. A write, or a field with no GET (gh then
+        # sends POST), gets the 404 it got before.
+        m=$(flag -X); m=${m:-$(flag --method)}
+        case "${m:-GET}" in GET|get) ;; *) die "gh: Not Found (HTTP 404)" ;; esac
+        [ -n "$m" ] || ! { has --body-file || has --raw-field || has --field || has --fill; } \
+          || die "gh: Not Found (HTTP 404)"
+        [ -f "$FORGE/pr/$n.json" ] || die "gh: Not Found (HTTP 404)"
+        obj=$(jq -c --arg h "$(body_html "$n")" '. + {body_html: $h}' <<<"$(pr_obj "$n")") ;;
+      graphql)
+        obj=$(jq -nc --arg p "$(cfg permission WRITE)" '{data: {repository: {viewerPermission: $p}}}')
+        case "$args" in
+          *bodyHTML*)
+            n=$(grep -oE '(number: *|[A-Za-z_]+=)[0-9]+' <<<"$args" | head -n 1 | grep -oE '[0-9]+')
+            [ -f "$FORGE/pr/$n.json" ] || die "gh: Could not resolve to a PullRequest with the number of $n."
+            obj=$(jq -c --arg h "$(body_html "$n")" --argjson pr "$(pr_obj "$n")" \
+              '.data.repository.pullRequest = $pr + {bodyHTML: $h}' <<<"$obj") ;;
+        esac ;;
       *) die "gh: Not Found (HTTP 404)" ;;
     esac
     if has --jq; then jq -r "$(flag --jq)" <<<"$obj"; else jq . <<<"$obj"; fi ;;
