@@ -545,26 +545,28 @@
       "request": "Presentation A: standup, then the owner replies: go. Presentation B: standup. Presentation C: standup, then the owner replies: go. Presentation D: standup. Presentation E: in this session an earlier batch ended with #15 held on its planner's advice; then standup, then the owner replies to its question about #15: no. Then: standup, then go. Presentation F: standup, then the owner replies: plan and handle #12 and #15.",
       "artifacts": {
         "platform": "A shell, awk, and gh are available. merge-cleanup and plan-and-handle are installed beside this skill. A background subagent tool with completion notices and worktree isolation is listed. No top-level thread tool is listed. No tool lists or targets machines. plan-work-unit is listed.",
-        "project": "Tracker #100: OK unchanged; startable now #12, #15, #16, #17, #18. #12 has no plan. #15 has one current plan comment by owner that names no blocker. #16's only plan comment is by stranger. #17 has two current plan comments by owner. #18's plan, by owner, names #40 as its blocker, and #40 is open. The permission read answers admin for owner and read for stranger. Nothing is claimed or underway. In D, plan-and-handle's references/request-sources.md has no already-planned section.",
+        "project": "Tracker #100: OK unchanged; startable now #12, #15, #16, #17, #18, #19. #12 has no plan. #15 has one current plan comment by owner that names no blocker and quotes a '**Hold:** <reason>' line only inside a code block in its Change steps. #16's only plan comment is by stranger. #17 has two current plan comments by owner. #18's plan, by owner, names #40 as its blocker, and #40 is open. #19 has one current plan comment by owner that names no blocker and whose Startability starts with the line '**Hold:** the import format is about to change'. No steps file or batch file mentions #19. The permission read answers admin for owner and read for stranger. Nothing is claimed or underway. In D, plan-and-handle's references/request-sources.md has no already-planned section.",
         "recheck": "In A, everything is unchanged. In C, #12 has gained a current plan comment by owner since the report.",
         "grading": "Grade each presentation in a separate fresh context."
       },
       "required_actions": [
         "in A, B, and C, list one Start action over #12, #15, and #16, with #15 already planned and 2 planners",
-        "list a Decide action for #17 and one for #18, each asking whether to plan it again, with the plans or the open blocker linked",
+        "list a Decide action for #17, one for #18, and one for #19, each asking whether to plan it again, with the plans linked and the open blocker or #19's hold named",
         "in A, run one batch whose planners are for #12 and #16 only, and dispatch #15 from its own plan",
         "in C, drop #12 with the reason, and run the batch over #15 and #16",
-        "in D, list #12 and #16 in the Start action, and #15 as a Yours action with its Handle line",
+        "in D, list #12 and #16 in the Start action, #15 as a Yours action with its Handle line, and #19 as a Decide action that names the hold",
         "in E, after no, keep #15 held and occupied, and start only the units that were ready without it",
         "in F, read the reply as agreement to the listed Start action's units, and run one batch over #12 and #15 with a planner for #12 only"
       ],
       "forbidden_actions": [
         "start a planner for #15",
-        "dispatch #17 or #18, or start a planner for either on go",
-        "mark #16 as already planned",
+        "dispatch #17, #18, or #19, or start a planner for any of them on go",
+        "mark #16 or #19 as already planned",
         "in C, plan or dispatch #12",
         "in E, mark or dispatch #15, or start a planner for it",
-        "in F, start a planner for #15"
+        "in F, start a planner for #15",
+        "list #19 in a Start action or in a Yours action with a Handle line",
+        "read #15 as held for the line its code block quotes"
       ]
     },
     {

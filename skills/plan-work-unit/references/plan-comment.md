@@ -23,9 +23,11 @@ the default branch when none is declared>.
 
 ## Startability
 
-<Startable now, or blocked on #<M> until <event>. Name the satisfied
-dependencies and the evidence that settled them. Name any serialization or
-ordering rule in one sentence.>
+**Hold:** <reason, only when the report says "startable but I'd hold">
+
+<Startable now (held or not), or blocked on #<M> until <event>. Name the
+satisfied dependencies and the evidence that settled them. Name any
+serialization or ordering rule in one sentence.>
 
 ## Change steps
 
@@ -51,6 +53,25 @@ ordering rule in one sentence.>
 <The project's implementation handoff endpoint, such as "an open, green,
 review-ready PR." This planning operation does not start it.>
 ```
+
+The `**Hold:**` line tells a later session not to start the unit. These rules
+cover it in a project's own format too:
+
+- **Exactly when you hold.** The plan has the line when the report's Status is
+  `startable but I'd hold`, with the report's reason in the same words.
+  Otherwise, leave the whole line out, as when the Status is `startable now`
+  or `blocked on #M`.
+- **First under Startability,** on one line of its own. A project format puts
+  it first in its equivalent part, or right after the plan's opening when it
+  has none.
+- **Set when you post.** Never edit the line of a posted plan. Report the
+  Handoff in `SKILL.md` covers a hold that changes after that.
+- **A replacement plan starts clean.** Drop the old plan's line unless the new
+  report holds too.
+- **Quoting isn't holding.** A line inside a code block or a quote doesn't hold
+  the plan, so never put a real one there, even when the format quotes that
+  part. When a plan has to discuss the line, quote it in another part,
+  never under Startability.
 
 Write it so a fresh task can start from the comment alone. Keep confirmed
 facts and assumptions in separate sentences. Leave alternatives and deferred

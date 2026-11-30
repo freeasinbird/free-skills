@@ -208,8 +208,9 @@ the plan, author, hold, and blocker parts of the test in
 - **None:** No current plan by an author who can write here. A stranger's plan
   alone is none. The Start action gives it a planner.
 - **Unclear:** Two or more current plans with at least one by a writer, or one
-  that holds the unit or names a blocker that hasn't cleared. Leave the unit out
-  of Start actions. It becomes a Decide action.
+  that holds the unit, with its `**Hold:**` line or in other words, or names a
+  blocker that hasn't cleared. Leave the unit out of Start actions. It becomes a
+  Decide action.
 - **A read that fails** leaves the unit out of the ready set, marked unverified
   with the error.
 
@@ -221,8 +222,11 @@ steps and batch files.
 Where that section is missing, find the same states yourself. Count any comment
 shaped like a plan, unless it or a writer's comment marks it blocked, deprecated,
 or superseded. Read its author's permission (§trackers), its holds, and its
-blockers. A Planned unit then goes only in a Yours action
-(`references/report.md` §actions), and gets no planner.
+blockers. A hold is a `**Hold:**` line under Startability, in the project
+format's equivalent, or right after the plan's opening, or any other words that
+say to hold the unit. A Hold line inside a code block or a quote doesn't count.
+A Planned unit then goes only in a Yours action (`references/report.md`
+§actions), and gets no planner.
 
 ## §overall
 
