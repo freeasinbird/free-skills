@@ -389,6 +389,8 @@ a recheck of its own. The whole action waits, a close's ticks included.
 
 - **Look when you're already awake:** after an action here ends, at a notice you
   were waiting for, and on an owner message. Add no timer, poll, or wait.
+  Only `sprint` adds a wake on a merge, and only once the owner agrees to it
+  there.
 - **When it ends any other way,** the actions that wait on it are waiting on the
   owner, with the reason.
 - **The forge shows it** by its own state, such as a merge, or by a record whose
@@ -444,7 +446,7 @@ with a cap of 3 on each.
   unit. No batch starts beside it, until none of its units is queued, unknown,
   or still running after an answer resumed it, and the owner has answered each
   open question or said that the unit is finished or freed. Units held at the
-  review brake don't count.
+  review brake, or at a sprint's stop, don't count.
 - **A held batch continues alone.** It doesn't continue while another batch runs or
   can still launch. Once continued, it counts as running: no batch starts beside
   it. It takes no added units, so Start actions wait for its end.
