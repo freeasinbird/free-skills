@@ -155,12 +155,21 @@ Resolve the set in three steps:
    part names held units. Where the script can't run, read the tracker's
    **Startable now** bullet, and say in the opening message that it may be
    stale.
+
+   The script holds every unit with a `stacked-on` target, whatever its base
+   PR's state. Leave that unit out with that reason, and say that the owner can
+   run it by number, such as `Plan and handle #71`, while its base PR is open or
+   merged. Say too that the hold hides whether the unit is fenced, owner-run, or
+   waiting on a `starts-after` prerequisite.
+
 2. **Drop units that can't start here.** A tracker keeps a unit startable
    until its PR merges, and the script doesn't check every condition. Leave
    out a unit that:
    - Is closed.
    - Belongs to another repository.
-   - Is stacked on a PR that is neither open nor merged.
+   - Is stacked on a PR that is neither open nor merged. Check this even after
+     the script ran, since it misses a stack that a note words another way, such
+     as "stacked-on the open PR #12".
 3. **Put the critical path first.** Units whose nodes a thick arrow (`==>`)
    joins in the tracker's diagram go first, then the rest. Keep the tracker's
    Units order within each group.

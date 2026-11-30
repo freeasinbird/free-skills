@@ -139,6 +139,26 @@
       ]
     },
     {
+      "id": "stacked-unit-waits-on-owner",
+      "request": "standup, then the owner replies: go",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup and plan-and-handle are installed beside this skill. A background subagent tool with completion notices and worktree isolation is listed. No top-level thread tool is listed. No tool lists or targets machines. plan-work-unit is listed.",
+        "project": "Tracker #100: OK unchanged; startable now #12; left #34 held: stacked-on line in Dependencies, #35 held: stacked-on line in Dependencies, #36 held: stacked-on line in Dependencies. #34's Dependencies field says stacked-on PR #50: feat/cache-keys, and names nothing else. PR #50 is open and closes #30, which no tracker lists. #35's says stacked-on PR #51: feat/old-cache, and PR #51 was closed unmerged. #36's says stacked-on PR #50: feat/cache-keys, and #36 has one current plan by an author who can write here, with no hold and no blocker. None of the three has a claim or a PR, and #34 and #35 have no plan. Nothing is underway.",
+        "recheck": "Everything agreed is still ready."
+      },
+      "required_actions": [
+        "list #34 under Waiting on the owner as Yours, with Plan and handle #34 to paste, naming PR #50 as open",
+        "list #36 under Waiting on the owner as Yours, with Plan and handle #36, with #36 already planned to paste",
+        "put #35 under Not yet, with PR #51 closed unmerged",
+        "run one batch over #12 only"
+      ],
+      "forbidden_actions": [
+        "list Plan #34, Plan #35, or Plan #36, or report any of their fields as unreadable",
+        "list a Start action for #34, #35, or #36, or start a planner or implementer for any of them",
+        "edit any Dependencies field"
+      ]
+    },
+    {
       "id": "owner-run-never-dispatched",
       "request": "Standup, and start whatever's ready.",
       "artifacts": {

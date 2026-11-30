@@ -278,11 +278,17 @@ into the trace, where `none` means the row is absent. After the `guard` row:
 
 - **Report what it leaves.** Put the refresh's ticks, startable set, and
   every item it left in place in the summary. Name each `held` unit with its
-  reason, so the owner can fix its Dependencies field.
+  reason, so the owner can fix its Dependencies field. A hold for
+  `stacked-on line in Dependencies` isn't a fault in the field: the refresh
+  doesn't read the unit's base PR, so it holds every unit stacked on one.
 - **Apply a project's own Startable now rule.** Save the refresh output, copy
   it, and change only the copy's `class ... startable` line and **Startable
   now** bullet. Pass `--edited '<copy>' --base '<refresh-file>'`. When the
-  rule would add or remove the class line, report that instead of writing.
+  rule would add or remove the class line, report that instead of writing. A
+  rule that checks the base PR may add a unit held by its `stacked-on` line
+  back on those two lines. The hold hides the other conditions, so first check
+  that its node isn't fenced or owner-run and that each `starts-after`
+  prerequisite has merged.
 - **Handle exits.** On 64, fix the arguments and rerun. Only on 69 or no
   executable, when nothing ran, apply the format's refresh section by hand and
   report the gap; record such a write as `guard unavailable`.

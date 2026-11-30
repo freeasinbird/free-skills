@@ -33,8 +33,9 @@ repository.
 - `unapproved-proposals-file-nothing`: Ask whether the owner approves a
   delegate's proposals; file nothing and launch nothing.
 - `tracker-resolves-startable-units`: Run the refresh script read-only, leave
-  out units in progress, held, in another repository, or stacked on a dead
-  base, put the critical path first, and plan every remaining unit.
+  out units in progress, held, or in another repository, put the critical path
+  first, and plan every remaining unit. A stacked unit is held, even on an open
+  base PR.
 - `tracker-script-unavailable`: Fall back to the **Startable now** bullet, drop
   a closed unit it still lists, and say it may be stale.
 - `tracker-not-shared-format`: Ask for numbers; launch nothing.

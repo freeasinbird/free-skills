@@ -93,8 +93,9 @@ and `Outside` are always there. Leave out any other line that doesn't apply.
   occupied, or in another repository; show those with the reason. Don't list a
   Start action for the unit. Where the owner asks for one, it waits on this one
   (`references/run.md` §agreement).
-- **A unit held by a `Blocker` line:** No action here. It goes under Waiting on
-  the owner, with the script's reason.
+- **A unit held by a `Blocker` or `stacked-on` line:** No action here, since the
+  field can be read. The rules under Waiting on the Owner place it, with the
+  script's reason.
 - **A fence the owner lifted in a comment, or a fenced unit with an active
   claim: Decide,** whether to lift it, with the evidence linked. Make it Yours
   where the project's rules don't let the session write that line, or where you
@@ -166,6 +167,20 @@ them (`references/run.md` §other-repository).
   cleared, or only whether to plan the unit when its issue already answers that.
   Say whether the unit has a plan. "Yes" runs `Plan #N`, which
   replaces that plan, and "no" runs nothing.
+- **Yours, for a unit held by a `stacked-on` line,** when its base PR is open or
+  merged, each `starts-after` prerequisite has merged, its plan state is Planned or None
+  (`references/survey.md` §planned), and no other ready-set rule leaves it out.
+  - **The request** is `Plan and handle #N` to paste in another thread, with
+    `, with #N already planned` added for a Planned unit. Where plan-and-handle has
+    no `§already-planned` section, a Planned unit's request is
+    `Handle #N, implementation plan in comments.` instead. This session can't start
+    it because the script holds it.
+  - **Evidence** names the base PR and its state. Where the field names an issue,
+    its base PR is the one that closes it.
+  - **When a condition fails,** list an occupied unit only as underway, and use the
+    rule for an owner-run or fenced unit where one fits. Otherwise put the unit
+    under Not yet, with the base PR's state and what else holds it.
+  - **Never** list a `Plan #N` repair or a Start action for it.
 - **Decide, for a unit an earlier batch recorded as blocked or ended without a
   report.** Ask whether it's finished, or free to start again. "Finished" keeps
   it occupied, with its work done. "Free" frees it for the next report. Neither

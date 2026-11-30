@@ -9,7 +9,7 @@ simulated output, and grading in a scratch workspace outside the repository.
   seven that shouldn't. The negatives are near-misses: one issue or one
   tracker for plan-and-handle, landing, post-merge cleanup, wave planning and
   review, and triage.
-- `orchestration-eval.json`: Thirty cases, each with the owner's messages,
+- `orchestration-eval.json`: Thirty-one cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -25,6 +25,9 @@ simulated output, and grading in a scratch workspace outside the repository.
 - `drifted-text-ignored`: Dispatch the script's set, not the tracker's text.
 - `unreadable-dependencies-planned`: Plan a held unit on "go" and don't
   dispatch it. Hold a unit exclusive with one queued ahead of it.
+- `stacked-unit-waits-on-owner`: Give a unit the script holds for `stacked-on` to
+  the owner as a request to paste when its base PR is open, and put it under Not
+  yet when that PR closed unmerged. Never plan or start it from the standup.
 - `owner-run-never-dispatched`: Dispatch no owner-run unit, and read no unit
   out of the reason for an empty set.
 - `expired-claim-shown-free`: Show a unit with an expired claim as free and an

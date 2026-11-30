@@ -26,8 +26,9 @@ field in a separate contract record. Report that field under **Not verified**
 unless a project check covers that record.
 
 On exit 0, inspect the stderr status line for each changed unit's
-`<ref> held: <reason>`. A `Blocker line in Dependencies` hold is a stated field,
-not a parse failure. Any other held reason for that unit is a parse failure.
+`<ref> held: <reason>`. A `Blocker line in Dependencies` or
+`stacked-on line in Dependencies` hold is a stated field, not a parse failure.
+Any other held reason for that unit is a parse failure.
 Other units' holds do not reject this unit's field. Exit 2 or 4 means the
 check could not complete, not that the field passed. Treat any other nonzero
 exit as an unsuccessful check too.

@@ -94,8 +94,9 @@ Find what's underway from each source below. Use every source the host has.
 - **Claims.** Read the project's claim rules first (for example, AGENTS.md's
   Claiming section or the coordination doc it links). Apply their lease
   expiry, release markers, and planning reservations as written. Read the
-  comments of each startable unit, each fenced unit, each unit that a startable
-  unit's `exclusive-with` names, and each open unit whose label, PR, thread, or
+  comments of each startable unit, each fenced unit, each unit held by a
+  `stacked-on` line, each unit that a startable or held stacked unit's
+  `exclusive-with` names, and each open unit whose label, PR, thread, or
   worktree suggests work.
 - **Open PRs.** Save one list:
 
@@ -175,14 +176,18 @@ and never from the tracker's own text, minus these:
   each one.
 - **Units missing from the saved issues,** such as an open PR listed as a unit.
 - **Units in another repository.**
-- **Units stacked on a PR that is neither open nor merged.** The script doesn't
-  check this. Read `stacked-on` from each startable unit's Dependencies field
-  in the saved issues. Where it names an issue, find the PR that closes it. An
-  entry you can't resolve to an open or merged PR leaves the unit out.
+- **Stacked units.** The script holds every unit with a `stacked-on` target on
+  a tracker it read, whatever its base PR's state, and `left` names it
+  (`references/report.md` §actions, Waiting on the Owner). It misses a stack
+  that a note words another way, such as "stacked-on the open PR #12". So read
+  `stacked-on` from the Dependencies field of each startable unit, and of each
+  unit that no surveyed tracker lists. Where it names an issue, find the PR that
+  closes it. An entry you can't resolve to an open or merged PR leaves the unit
+  out.
 - **Units exclusive with one underway or queued ahead of them.** The script
-  doesn't check this either. Read `exclusive-with` from the Dependencies field
-  of every startable, occupied, and unverified unit. It binds both ways,
-  whichever unit states it. Prose such as "exclusive-with other open contract
+  doesn't check this. Read `exclusive-with` from the Dependencies field of every
+  startable, occupied, and unverified unit, and of every unit held by a
+  `stacked-on` line. It binds both ways, whichever unit states it. Prose such as "exclusive-with other open contract
   units" covers every unit it could mean, and an `exclusive-with` that can't be
   read covers every unit. Leave a unit out, and report it as held by the other,
   when the other is occupied, is unverified, or comes earlier in the queue
@@ -193,8 +198,8 @@ and never from the tracker's own text, minus these:
 
 ## §planned
 
-Find the plan state of each ready unit, and of each unit that a `Plan #N` action
-would name, from its comments. Apply
+Find the plan state of each ready unit, of each unit that a `Plan #N` action
+would name, and of each unit held by a `stacked-on` line, from its comments. Apply
 the plan, author, hold, and blocker parts of the test in
 `<skill-dir>/../plan-and-handle/references/request-sources.md`
 (its already-planned section):
