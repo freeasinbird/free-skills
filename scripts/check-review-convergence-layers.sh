@@ -64,7 +64,7 @@ python3 - "$root" "$table" <<'PY'
 import os
 import sys
 
-REFERENCE_PATH = "skills/await-pr-review/references/review-response.md"
+REFERENCE_PATH = "skills/babysit-pr/references/review-response.md"
 
 
 def normalize(value):

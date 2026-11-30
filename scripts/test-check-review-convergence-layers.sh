@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 checker=$PWD/scripts/check-review-convergence-layers.sh
-reference=skills/await-pr-review/references/review-response.md
+reference=skills/babysit-pr/references/review-response.md
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

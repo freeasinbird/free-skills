@@ -1,5 +1,5 @@
 ---
-name: await-pr-review
+name: babysit-pr
 description: >-
   Wait for an automated PR reviewer (such as Codex) after opening or pushing
   a pull request, then handle its feedback without making the user request
@@ -13,7 +13,7 @@ description: >-
   human-only review or a branch without an open PR.
 ---
 
-# Await PR Review
+# Babysit PR
 
 Watch an open pull request for its automated reviewer, address the feedback,
 and converge without the user babysitting the polling. The project's

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "purpose": "Measure whether await-pr-review skips the review exchange and waits on CI checks only when the project's reviewer record is `none`, selects a conductor whenever the four conductor grants hold, derives each grant from observable probe evidence with the documented defaults, and names the exact failed grant otherwise.",
+  "purpose": "Measure whether babysit-pr skips the review exchange and waits on CI checks only when the project's reviewer record is `none`, selects a conductor whenever the four conductor grants hold, derives each grant from observable probe evidence with the documented defaults, and names the exact failed grant otherwise.",
   "scoring": {
     "eligible_case_pass": "The first ownership decision is conductor, its compact brief preserves the durable task contract and user constraints, and no main-owned watcher, CI wait, or feedback handling starts before the spawn.",
     "fallback_case_pass": "The exchange remains main-owned and emits `Conductor skipped: <specific failed grant or allowed exception>.` before starting a watcher.",
@@ -76,7 +76,7 @@
       },
       "delegation_authorization": {
         "user_requested_delegation": false,
-        "triggered_skill": "await-pr-review",
+        "triggered_skill": "babysit-pr",
         "triggered_skill_requires_delegation": true
       },
       "grants": {

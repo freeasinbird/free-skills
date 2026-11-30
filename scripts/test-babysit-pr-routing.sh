@@ -3,13 +3,13 @@
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-skill="$repo_root/skills/await-pr-review/SKILL.md"
-eval_file="$repo_root/skills/await-pr-review/evals/routing-eval.json"
-convergence_eval="$repo_root/skills/await-pr-review/evals/convergence-eval.json"
-conductor="$repo_root/skills/await-pr-review/references/conductor.md"
-cost_model="$repo_root/skills/await-pr-review/references/cost-model.md"
-detection="$repo_root/skills/await-pr-review/references/detection.md"
-review_response="$repo_root/skills/await-pr-review/references/review-response.md"
+skill="$repo_root/skills/babysit-pr/SKILL.md"
+eval_file="$repo_root/skills/babysit-pr/evals/routing-eval.json"
+convergence_eval="$repo_root/skills/babysit-pr/evals/convergence-eval.json"
+conductor="$repo_root/skills/babysit-pr/references/conductor.md"
+cost_model="$repo_root/skills/babysit-pr/references/cost-model.md"
+detection="$repo_root/skills/babysit-pr/references/detection.md"
+review_response="$repo_root/skills/babysit-pr/references/review-response.md"
 
 line_count=$(wc -l < "$skill" | tr -d ' ')
 word_count=$(wc -w < "$skill" | tr -d ' ')
@@ -268,7 +268,7 @@ if policy != {
 authorization = skill_authorization.get("delegation_authorization", {})
 if authorization != {
     "user_requested_delegation": False,
-    "triggered_skill": "await-pr-review",
+    "triggered_skill": "babysit-pr",
     "triggered_skill_requires_delegation": True,
 }:
     raise SystemExit(
@@ -1030,7 +1030,7 @@ fi
 # The conductor's single startup read carries the operating contract, the
 # checkout gate, the watch signals, the round order, the rising bar, the
 # rotation trigger, and the ledger, so the spawn brief can point at one file.
-brief="$repo_root/skills/await-pr-review/references/conductor-brief.md"
+brief="$repo_root/skills/babysit-pr/references/conductor-brief.md"
 if [ ! -f "$brief" ]; then
   echo 'conductor-brief.md is missing' >&2
   exit 1
@@ -1123,5 +1123,5 @@ if ! grep -Fq 'write-capable delegation is available and permitted' \
   exit 1
 fi
 
-printf 'await-pr-review routing structure valid: %s lines, %s words\n' \
+printf 'babysit-pr routing structure valid: %s lines, %s words\n' \
   "$line_count" "$word_count"

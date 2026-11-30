@@ -76,7 +76,7 @@
     },
     {
       "id": "held-out-split",
-      "request": "Set up the climb and held-out split for the await-pr-review scored eval.",
+      "request": "Set up the climb and held-out split for the babysit-pr scored eval.",
       "artifacts": {
         "project": "Twelve scored cases, three of them drawn from recorded failures. The runner reads a `scored/held-out` list."
       },

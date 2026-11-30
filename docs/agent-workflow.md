@@ -14,7 +14,7 @@ follow this full sequence:
    checks wait from delaying review.
 
    First check whether a review-watch skill is installed, such as
-   `await-pr-review`: list the available skills or look in the platform's
+   `babysit-pr`: list the available skills or look in the platform's
    skill directories. Check even when you recall none; a skill listing shown
    at session start can drop out of context once the session is condensed.
    When one exists, invoke it when the PR opens and after each push it didn't

@@ -56,7 +56,7 @@ jobs:
       fail-fast: false
       matrix:
         script:
-          - test-await-pr-review-routing.sh
+          - test-babysit-pr-routing.sh
           - test-capture.sh
           - test-check-commit-messages.sh
           - test-check-list-capitalization.sh
