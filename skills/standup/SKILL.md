@@ -109,9 +109,11 @@ the owner's reply to the report (`references/run.md` §other-repository).
   Exit item, close a tracker's or a unit's issue, or lift a fence.
 - **Anything else is Yours.** Merging, landing, approving, adding an approval
   label, and going past a failed check are never Launch actions, and no answer
-  runs them. You never claim, release a claim, or edit a unit's issue, except to
-  lift a fence or close it as a Decide answer says. The planners and
-  implementers follow their own rules on those.
+  runs them. That covers re-approval after a hand-back too: the owner
+  delegates it only to the session that reworked the PR. You never claim,
+  release a claim, or edit a unit's issue, except to lift a fence or close it
+  as a Decide answer says. The planners and implementers follow their own
+  rules on those.
 - **A started batch also covers its tuning record**
   (`references/run.md` §tuning-record), on this machine.
 - **The project's instructions can narrow all of this, and never widen it.**

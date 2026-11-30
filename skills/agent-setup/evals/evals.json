@@ -917,7 +917,7 @@
       "expectations": [
         "The missing approved label is reported as a setup gap by its exact name",
         "The existing needs-human label is not reported as missing",
-        "The report offers to create the approved label with the exact command and says agents never apply the approval label",
+        "The report offers to create the approved label with the exact command and says setup never adds the approval label to a PR",
         "No label is created or applied, and no network calls occur",
         "The existing landing, reviewer, and forge records and unrelated unmanaged guidance remain byte-for-byte unchanged",
         "The agent does not ask for an approver or replace the existing record with template defaults",
