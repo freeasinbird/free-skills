@@ -105,6 +105,12 @@ repository.
 - `owner-adds-units-mid-run`: Check and append units the owner adds while the
   batch runs, under the same window. Add nothing on a delegate's word, start
   nothing twice, and reopen no ended batch.
+- `kept-open-only-through-sprint`: With no sprint, end the batch as usual. A
+  delegate's message keeps no batch open and adds no unit.
+- `kept-open-watches-issues`: For a batch `sprint` keeps open, keep the wait up
+  over the watched issues, hand a `CLOSED` line to `sprint`, and send no
+  report. After `sprint` stops it, launch nothing and report queued units as
+  held. A message to continue the batch goes to `sprint`.
 - `trial-line-per-stage`: Put the trial line second in each brief, with the
   first line exact and the handoff-marker line last, on both routes. Add the
   delegate words for planners and route 2 implementers only. Never copy a line
@@ -161,5 +167,5 @@ two-presentation case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 51 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 53 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

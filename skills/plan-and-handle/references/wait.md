@@ -18,7 +18,9 @@ wait-for-handoff.sh --repo <owner/name> [--branch <name>]...
 - **`--branch`:** The branch of one running implementer. Repeat it for each.
   The script needs at least one `--branch` or `--issue`.
 - **`--issue`:** An issue to watch until it closes. A pull request's number
-  works too. Repeat it for each. The branches are checked first.
+  works too. Repeat it for each. The branches are checked first. Only `sprint`
+  has it passed: for a batch it keeps open (`SKILL.md`, A Batch Kept Open),
+  or by itself before that batch's first unit starts.
 - **`--thread`:** The thread implementing a branch, for each thread the
   thread-state command can read. Leave the others out.
 - **`--thread-state`:** A shell command that prints one thread's state. It

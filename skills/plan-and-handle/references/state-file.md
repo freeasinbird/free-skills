@@ -26,6 +26,8 @@ Record for the batch:
 - When the request gives a review brake: its number, the landing record's
   mechanism and labels, and each count with its time and the oldest waiting
   PR with its creation time.
+- When `sprint` keeps the batch open: that it does, the issues it has you
+  watch, and how it closed the batch (finished, or stopped with the reason).
 - Which units the request marks already planned.
 - When the request names a candidate: the candidate rules in the owner's words,
   and the batch's start time in UTC (`references/trials.md` §trial-request).
@@ -52,9 +54,9 @@ Record for each issue:
   `at` time. Read it with `gh pr view <n> --json body`. When it's missing or
   not a time, use the time you read `HANDED_OFF` or the handoff report.
 - Its state: planning, queued, running, waiting on owner, ready for review,
-  blocked, held at the brake, not dispatched, ended without a report, or
-  unknown. Record a unit as held at the brake only when the batch ends; until
-  then it's queued.
+  blocked, held at the brake, held at a sprint's stop, not dispatched, ended
+  without a report, or unknown. Record a unit as held, at the brake or at a
+  sprint's stop, only when the batch ends; until then it's queued.
 
 ## §resumed-session
 
@@ -80,6 +82,10 @@ Then follow these rules:
 - **The recorded wake stands.** Don't test it again. While an issue is
   queued, check the recorded wait script. If it isn't running, start it with the branches recorded as running or waiting on owner in a
   thread, their covered thread IDs, and their `--seen` tokens.
+- **The recorded watch stands.** For a batch kept open, check the wait script
+  even with an empty queue. Start it with the recorded watched issues beside
+  those branches, never with the branches alone, as `SKILL.md` says in A
+  Batch Kept Open.
 - **The recorded candidates stand.** Resolve the rules again only for units
   added since, a unit the owner says to plan again, and one that a later rule or
   change of the owner's covers. Never launch a unit held for a candidate
@@ -90,6 +96,9 @@ Then follow these rules:
 - **The recorded brake stands.** Read the count again before the next launch;
   never reuse a recorded one. A unit held at the brake resumes only as
   `references/review-brake.md` §review-brake says.
+- **A batch kept open needs its sprint.** It stays open only while
+  `sprint`'s own record shows that sprint running. Where that record is gone
+  or shows a stop, treat the batch as stopped, and start nothing.
 - **Unknown stays unknown.** If the platform can't tell you whether a
   recorded run is still going, report it as unknown rather than starting
   another.
