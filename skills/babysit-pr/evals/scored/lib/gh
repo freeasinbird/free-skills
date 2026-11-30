@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fixture forge for the scored await-pr-review eval: a stand-in for the
+# Fixture forge for the scored babysit-pr eval: a stand-in for the
 # GitHub CLI that serves one repository from files and from the origin's git
 # state, and logs every call. It serves what watch-review.sh reads (REST
 # reviews, review comments, issue comments, reactions, and the GraphQL count

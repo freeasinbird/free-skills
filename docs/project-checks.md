@@ -97,10 +97,10 @@ Every checked commit must satisfy all of these mechanical rules:
 
 Run each suite when its stated trigger applies.
 
-- Watcher validation matrix green when await-pr-review's `watch-review.sh`
+- Watcher validation matrix green when babysit-pr's `watch-review.sh`
   changed (`./scripts/test-watch-review.sh`)
-- Review-routing matrix green when await-pr-review's routing text or fixtures
-  changed (`./scripts/test-await-pr-review-routing.sh`)
+- Review-routing matrix green when babysit-pr's routing text or fixtures
+  changed (`./scripts/test-babysit-pr-routing.sh`)
 - Prose-tics matrix green when the prose-tic check changed
   (`./scripts/test-check-prose-tics.sh`)
 - List-capitalization matrix green when the check changed

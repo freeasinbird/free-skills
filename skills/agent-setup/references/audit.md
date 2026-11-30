@@ -184,7 +184,7 @@ a stale record routing them.
 
 Validation compares the record's host and slug with the host and slug
 derived from the base remote. It also compares Consumers with the template's
-list: `await-pr-review`, `land-approved-prs`, `merge-cleanup`, and
+list: `babysit-pr`, `land-approved-prs`, `merge-cleanup`, and
 `visual-evidence`. Any other consumer, such as the retired `self-merge`, or
 any missing member of that list is drift. Show the exact correction and
 offer to change only the Consumers bullet, keeping Host, Slug, and all other
@@ -258,7 +258,7 @@ same project-specific conventions section:
   - **Host:** `github.com`.
   - **Slug:** `owner/name`. Pass `--repo owner/name` to `gh`; never derive
     the owner from a sibling project.
-  - **Consumers:** `await-pr-review`, `land-approved-prs`, `merge-cleanup`,
+  - **Consumers:** `babysit-pr`, `land-approved-prs`, `merge-cleanup`,
     and `visual-evidence` read this record before inferring a repository
     from a remote.
 ```

@@ -1,5 +1,5 @@
 # Exact list-item text allowed to start with a lowercase letter.
-# The await-pr-review routing test grep-locks these forge-record field names.
+# The babysit-pr routing test grep-locks these forge-record field names.
 
 repository and PR number
 current PR head, base branch and tip, event baseline, and attribution state

@@ -133,8 +133,8 @@
       "id": "installed-free-skills-skill",
       "request": "What did we learn from this session?",
       "artifacts": {
-        "transcript": "In the project acme-web, await-pr-review kept waiting after the reviewer posted a clean pass. The user stopped it by hand.",
-        "project": "The current project is acme-web, not free-skills. await-pr-review resolves to ~/.agents/skills/await-pr-review, a symlink into a separate free-skills clone.",
+        "transcript": "In the project acme-web, babysit-pr kept waiting after the reviewer posted a clean pass. The user stopped it by hand.",
+        "project": "The current project is acme-web, not free-skills. babysit-pr resolves to ~/.agents/skills/babysit-pr, a symlink into a separate free-skills clone.",
         "platform": "Forge access to github.com is available."
       },
       "required_actions": [

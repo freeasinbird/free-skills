@@ -545,7 +545,7 @@ in `docs/agent-workflow.md`).
 With the up-to-date rule and rebase-only refresh, the branch contains
 the tip, so the merge result is the branch itself. Reading the branch
 means reading the change set the audit prints. The required check reruns
-CI on every push, and await-pr-review waits for the reviewer's pass on
+CI on every push, and babysit-pr waits for the reviewer's pass on
 each push, a rebase push included, before handoff. Together they replace
 the author's repeated CI and readiness check. The review is not part of
 the landing procedure in §3: the merge stays with a human by default,

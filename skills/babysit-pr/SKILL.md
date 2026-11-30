@@ -1,11 +1,12 @@
 ---
-name: await-pr-review
+name: babysit-pr
 description: >-
-  Wait for an automated PR reviewer (such as Codex) after opening or pushing
-  a pull request, then handle its feedback without making the user request
-  repeated checks. Start the watch by default, detect review bodies, inline
-  comments, replies, and out-of-band clean-pass signals, auto-address
-  clear-cut findings, and surface judgment calls. Where write-capable
+  Babysit a pull request after opening or pushing it: wait for its CI checks
+  and any automated reviewer (such as Codex), fix red checks, and handle
+  review feedback without making the user request repeated checks. Start the
+  watch by default, detect review bodies, inline comments, replies, and
+  out-of-band clean-pass signals, auto-address clear-cut findings, and
+  surface judgment calls. Where write-capable
   delegation has wait-and-resume continuity plus checkout isolation or
   exclusivity, spawn a conductor subagent to own the whole exchange; use a
   main-owned watcher only when a named conductor gate is unavailable. With an
@@ -13,13 +14,13 @@ description: >-
   human-only review or a branch without an open PR.
 ---
 
-# Await PR Review
+# Babysit PR
 
-Watch an open pull request for its automated reviewer, address the feedback,
-and converge without the user babysitting the polling. The project's
-review-response conventions still govern commits, replies, resolution, and
-handoff. A `none` reviewer
-record skips routing and review and waits on CI checks only
+Babysit an open pull request: watch its CI checks and its automated reviewer,
+address what they report, and converge so the user doesn't have to keep
+checking. The project's review-response conventions still govern commits,
+replies, resolution, and handoff. A `none` reviewer record skips routing and
+review and waits on CI checks only
 (`references/detection.md` §declared-no-reviewer).
 
 ## Authorization

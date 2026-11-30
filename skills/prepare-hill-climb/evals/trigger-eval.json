@@ -28,7 +28,7 @@
     "should_trigger": true
   },
   {
-    "query": "We want to shrink await-pr-review's SKILL.md; first work out what check would catch a dropped rule",
+    "query": "We want to shrink babysit-pr's SKILL.md; first work out what check would catch a dropped rule",
     "should_trigger": true
   },
   {

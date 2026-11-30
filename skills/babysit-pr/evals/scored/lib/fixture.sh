@@ -1,4 +1,4 @@
-# Shared setup helpers for scored await-pr-review cases. Source this file
+# Shared setup helpers for scored babysit-pr cases. Source this file
 # from a case's `setup`, then call the helpers in order:
 #
 #   fixture_init <fixture-dir> <record>   forge, gh stub, origin, main, and

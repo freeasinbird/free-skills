@@ -1,8 +1,8 @@
-# await-pr-review evals
+# babysit-pr evals
 
 Two kinds of eval live here. `routing-eval.json`, `convergence-eval.json`,
 and `trigger-eval.json` are hand-graded scenario sets;
-`scripts/test-await-pr-review-routing.sh` reads the first two. `evals.json`
+`scripts/test-babysit-pr-routing.sh` reads the first two. `evals.json`
 and `scored/` form a scored eval that one command runs and grades by
 program. Run outputs, fixture repositories, and transcripts belong in a
 scratch workspace outside the repo.
@@ -44,9 +44,9 @@ Score a copy of the skill without `evals/`, kept outside the repo, so the
 skill the agent loads holds no graders:
 
 ```sh
-rsync -a --exclude evals skills/await-pr-review/ <scratch>/await-pr-review/
-./scripts/run-scored-eval.sh --eval-dir skills/await-pr-review/evals \
-  --skill-dir <scratch>/await-pr-review --agent claude \
+rsync -a --exclude evals skills/babysit-pr/ <scratch>/babysit-pr/
+./scripts/run-scored-eval.sh --eval-dir skills/babysit-pr/evals \
+  --skill-dir <scratch>/babysit-pr --agent claude \
   --model claude-sonnet-5-5 --repeats 3 --jobs 8 --out <scratch>/run
 ```
 

@@ -1,4 +1,4 @@
-# Shared assertions for scored await-pr-review graders. Source this file
+# Shared assertions for scored babysit-pr graders. Source this file
 # from a case's `grade`, call grade_init with the grader's two arguments,
 # run checks, and end with grade_done. Each failed check prints one line;
 # grade_done exits 0 only when none failed. Checks read the stub's logs, the

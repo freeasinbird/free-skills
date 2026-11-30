@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regression matrix for the await-pr-review watcher. Offline and
+# Regression matrix for the babysit-pr watcher. Offline and
 # deterministic: PATH shims replace gh, so no test touches the network.
 #
 # Two halves. The validation half points gh at a command that always fails,
@@ -17,7 +17,7 @@
 # check that this matrix actually fails against a pre-fix watcher).
 set -u
 
-SCRIPT="${WATCH_REVIEW_SCRIPT:-$(cd "$(dirname "$0")/.." && pwd)/skills/await-pr-review/watch-review.sh}"
+SCRIPT="${WATCH_REVIEW_SCRIPT:-$(cd "$(dirname "$0")/.." && pwd)/skills/babysit-pr/watch-review.sh}"
 [ -f "$SCRIPT" ] || { echo "not found: $SCRIPT" >&2; exit 1; }
 
 SHIM=$(mktemp -d)

@@ -80,7 +80,7 @@
     "should_trigger": false
   },
   {
-    "query": "I just opened PR #12. Our AGENTS.md records the reviewer as none, so there's no bot, but run await-pr-review anyway so it waits for CI to go green.",
+    "query": "I just opened PR #12. Our AGENTS.md records the reviewer as none, so there's no bot, but run babysit-pr anyway so it waits for CI to go green.",
     "should_trigger": true
   }
 ]
