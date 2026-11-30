@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
-# wait-for-handoff.sh: plan-and-handle's wake for route 1 threads. Run it as
-# a background command: its exit wakes the orchestrator. It only watches. The
-# skill's prose decides what a result frees.
+# wait-for-handoff.sh: plan-and-handle's wake for route 1 threads, and for
+# the issues a batch kept open waits on. Run it as a background command: its
+# exit wakes the orchestrator. It only watches. The skill's prose decides what
+# a result frees or starts.
 #
 # Usage:
-#   wait-for-handoff.sh --repo <owner/name> --branch <name> [--branch <name>]...
-#     [--thread <branch>=<thread-id>]... [--thread-state <command>]
-#     [--seen <branch>=<token>]... [--interval <seconds>] [--max-rounds <n>]
+#   wait-for-handoff.sh --repo <owner/name> [--branch <name>]...
+#     [--issue <number>]... [--thread <branch>=<thread-id>]...
+#     [--thread-state <command>] [--seen <branch>=<token>]...
+#     [--interval <seconds>] [--max-rounds <n>]
 #
-# --repo          The repository the branches belong to.
+# At least one --branch or --issue is required.
+#
+# --repo          The repository the branches and issues belong to.
 # --branch        A running implementer's branch. Repeatable; checked in order.
+# --issue         An issue to watch until it closes. A pull request's number
+#                 works too. Repeatable; checked in order, after the branches.
 # --thread        The thread implementing a branch, one per branch. Needs
 #                 --thread-state. A branch without one is watched on the
 #                 forge only.
@@ -40,20 +46,28 @@
 # The handoff signal is checked before the thread's state, so a thread that
 # handed off and then stopped reports HANDED_OFF.
 #
+# A watched issue is closed when the forge says its state is closed. The line
+# doesn't say why: merged, completed, and closed as not planned all print it,
+# so the caller reads the forge again before it starts anything. Whoever can
+# close the issue can cause the wake, and the most that does is one early
+# read.
+#
 # Exactly one line on stdout:
 #   HANDED_OFF <branch> <pr>   exit 0
 #   STOPPED <branch> <token>   exit 0
+#   CLOSED <issue>             exit 0
 #   WAITING <rounds>           exit 3: the round limit ended the wait
 # A failed read never ends the wait and never counts as a result. It prints
-# one line on stderr and the branch is read again next round:
+# one line on stderr and the branch or issue is read again next round:
 #   READ_FAILED <branch> <pr|checks|thread-state>: <what went wrong>
+#   READ_FAILED #<issue> issue: <what went wrong>
 #   UNKNOWN_STATE <branch> <the thread-state command's first line>
 # Other exit codes: 64 usage error; 69 gh (GitHub CLI) not found on PATH;
 # 70 no temporary file.
 set -u
 
 REPO="" THREAD_STATE="" INTERVAL=120 MAX_ROUNDS=14
-BRANCHES=() THREAD_ARGS=() SEEN_ARGS=()
+BRANCHES=() ISSUES=() THREAD_ARGS=() SEEN_ARGS=()
 
 usage() {
   sed -n '2,/^set -u$/p' "$0" | sed '$d' >&2
@@ -65,7 +79,7 @@ die_usage() { echo "wait-for-handoff.sh: $1" >&2; usage; }
 while [ $# -gt 0 ]; do
   opt="$1"
   case "$opt" in
-    --repo|--branch|--thread|--thread-state|--seen|--interval|--max-rounds) ;;
+    --repo|--branch|--issue|--thread|--thread-state|--seen|--interval|--max-rounds) ;;
     *) die_usage "unknown option: $opt" ;;
   esac
   [ $# -ge 2 ] || die_usage "$opt requires a value"
@@ -73,6 +87,7 @@ while [ $# -gt 0 ]; do
   case "$opt" in
     --repo) REPO="$val" ;;
     --branch) BRANCHES+=("$val") ;;
+    --issue) ISSUES+=("$val") ;;
     --thread) THREAD_ARGS+=("$val") ;;
     --thread-state) THREAD_STATE="$val" ;;
     --seen) SEEN_ARGS+=("$val") ;;
@@ -90,12 +105,25 @@ esac
 case "$INTERVAL" in ''|0?*|*[!0-9]*|??????*) die_usage "--interval must be a whole number of seconds" ;; esac
 case "$MAX_ROUNDS" in ''|0*|*[!0-9]*|??????*) die_usage "--max-rounds must be a positive whole number" ;; esac
 
-[ "${#BRANCHES[@]}" -gt 0 ] || die_usage "at least one --branch is required"
+[ "${#BRANCHES[@]}" -gt 0 ] || [ "${#ISSUES[@]}" -gt 0 ] \
+  || die_usage "at least one --branch or --issue is required"
+# The number goes into a URL path, so it must be digits only. Ten digits is
+# more than any forge's issue count and keeps the value out of arithmetic.
+i=0
+for n in ${ISSUES[@]+"${ISSUES[@]}"}; do
+  case "$n" in ''|0*|*[!0-9]*|???????????*) die_usage "--issue must be an issue number" ;; esac
+  j=0
+  while [ "$j" -lt "$i" ]; do
+    [ "${ISSUES[$j]}" != "$n" ] || die_usage "--issue $n is given twice"
+    j=$((j + 1))
+  done
+  i=$((i + 1))
+done
 # THREADS and SEENS run parallel to BRANCHES (bash 3.2 has no associative
 # arrays).
 THREADS=() SEENS=()
 i=0
-for b in "${BRANCHES[@]}"; do
+for b in ${BRANCHES[@]+"${BRANCHES[@]}"}; do
   case "$b" in
     ''|-*|*[[:space:]]*|*[[:cntrl:]]*) die_usage "--branch must be a branch name" ;;
     *=*) die_usage "a branch name with = can't be paired with --thread or --seen" ;;
@@ -142,7 +170,7 @@ if [ "${#THREAD_ARGS[@]}" -gt 0 ] && [ -z "$THREAD_STATE" ]; then die_usage "--t
 if [ "${#THREAD_ARGS[@]}" -eq 0 ] && [ -n "$THREAD_STATE" ]; then die_usage "--thread-state needs --thread"; fi
 
 command -v gh >/dev/null 2>&1 || {
-  echo "wait-for-handoff.sh: gh (GitHub CLI) not found on PATH; route 1 needs it for its wake" >&2
+  echo "wait-for-handoff.sh: gh (GitHub CLI) not found on PATH; the wake needs it" >&2
   exit 69
 }
 
@@ -161,7 +189,7 @@ gh_read() {
 # One printable line of at most 300 bytes, whatever the source held.
 one_line() { LC_ALL=C tr '\n\r\t' '   ' | LC_ALL=C tr -d '\000-\037\177' | head -c 300; }
 
-read_failed() { # read_failed <branch> <what> [detail, else stderr's text]
+read_failed() { # read_failed <branch or #issue> <what> [detail, else stderr's text]
   local detail="${3:-}"
   [ -n "$detail" ] || detail=$(one_line < "$ERR")
   echo "READ_FAILED $1 $2: ${detail:-no error output}" >&2
@@ -267,10 +295,32 @@ stopped() { # stopped <branch> <thread-id> <seen>
   return 1
 }
 
+# Is the issue closed? The issues endpoint answers for a pull request's number
+# too. The filter matches the state whole, since the shell would strip a
+# trailing newline from it. An HTTP error's JSON body, which gh api prints on
+# stdout whatever the filter, is then never a close either. The answer must
+# also carry the number asked for, so another issue's state never counts. The
+# number is digits only (checked above), so it's safe inside the filter.
+closed() { # closed <issue>
+  local state
+  if ! state=$(gh_read api "repos/$REPO/issues/$1" \
+    --jq "if (.state == \"closed\" or .state == \"open\") | not then \"unexpected\" elif .number != $1 then \"other\" else .state end"); then
+    read_failed "#$1" issue
+    return 1
+  fi
+  case "$state" in
+    closed) return 0 ;;
+    open) return 1 ;;
+    other) read_failed "#$1" issue "the answer names another issue"; return 1 ;;
+  esac
+  read_failed "#$1" issue "unexpected issue state"
+  return 1
+}
+
 PR="" TOKEN="" round=1
 while :; do
   i=0
-  for b in "${BRANCHES[@]}"; do
+  for b in ${BRANCHES[@]+"${BRANCHES[@]}"}; do
     if handed_off "$b"; then
       printf 'HANDED_OFF %s %s\n' "$b" "$PR"
       exit 0
@@ -280,6 +330,12 @@ while :; do
       exit 0
     fi
     i=$((i + 1))
+  done
+  for n in ${ISSUES[@]+"${ISSUES[@]}"}; do
+    if closed "$n"; then
+      printf 'CLOSED %s\n' "$n"
+      exit 0
+    fi
   done
   [ "$round" -lt "$MAX_ROUNDS" ] || break
   round=$((round + 1))
