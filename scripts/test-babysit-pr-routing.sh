@@ -1077,6 +1077,14 @@ for required in \
   'Run each delayed read where its exit re-enters you' \
   'some hosts refuse that call' \
   'gh pr view <n> --repo <slug> --json headRefOid' \
+  'gh pr view <n> --repo <slug> --json headRefOid,mergeable,mergeStateStatus' \
+  'A conflicting merge state stops the wait per §merge-conflict, at this' \
+  'gh pr view <n> --repo <slug> --json mergeable,mergeStateStatus' \
+  '## §merge-conflict' \
+  '`mergeable` is `CONFLICTING` or' \
+  '`mergeStateStatus` is `DIRTY`' \
+  'Make no fix, rebase, or push.' \
+  'Never report a conflicting PR as ready' \
   'Fix a red check this PR caused.' \
   'Record no reviewer you notice on older PRs or a manual run' \
   'A `none` record differs from no record' \

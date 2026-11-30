@@ -130,7 +130,9 @@ or connector poll.
 Under either owner, keep one active watch per PR and reviewer per
 `references/detection.md` §watcher-invocation. An in-progress reaction is not
 completion, incomplete coverage is not quiet, and `unresolved_threads` above
-zero means the round is not clean.
+zero means the round is not clean. A PR that can't merge cleanly ends the
+wait under either owner and on the checks-only path too: hand it back per
+`references/detection.md` §merge-conflict, never as ready.
 
 ## 4. Address Feedback
 

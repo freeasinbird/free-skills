@@ -270,6 +270,10 @@ locally verifiable triage push. It emits the terminal ledger only at quiescence:
 - A bounded timeout whose coverage and baseline are recorded
 - Every finding dispositioned, with no push pending
 
+A merge conflict ends the exchange too, without quiescence. Stop waiting and
+emit the terminal ledger marked not ready, with the conflict report from
+`references/detection.md` §merge-conflict. Make no rebase or push for it.
+
 Past the final triage push, a new blocker reopens fix rounds. New non-blockers
 take terminal dispositions only (defer or decline), so a reviewer producing one
 new nit per push can't hold checkout exclusivity forever.
@@ -285,8 +289,9 @@ must carry:
 - Automated-review evidence: either a completed pass tied to that head with
   every activity dispositioned, or a fully covered bounded timeout whose final
   observation found no in-progress signal
-- The current base tip and freshness, every review thread and blocker, pending
-  push state, and any automated-review activity after the last handled boundary
+- The current base tip and freshness, including the host's merge state, every
+  review thread and blocker, pending push state, and any automated-review
+  activity after the last handled boundary
 
 Page every collection needed to prove those facts to exhaustion.
 
@@ -328,6 +333,8 @@ Don't declare the PR ready while any of these holds:
 - The reviewer is known to be in progress
 - Review or snapshot coverage is incomplete or broken
 - A required check is failed or incomplete
+- The merge state is conflicting per `references/detection.md`
+  §merge-conflict
 - The base is stale
 
 If the current base branch or tip differs from the recorded base, report the

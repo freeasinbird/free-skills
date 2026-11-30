@@ -65,6 +65,7 @@ HELP_OUT=$(PATH="$SHIM:$PATH" bash "$SCRIPT" --help 2>/dev/null)
 HELP_ERR=$(PATH="$SHIM:$PATH" bash "$SCRIPT" --help 2>&1 >/dev/null)
 if printf '%s' "$HELP_OUT" | grep -q '^# Exit codes:' && \
   printf '%s' "$HELP_OUT" | grep -q 'REQUEST_INCOMPLETE' && \
+  printf '%s' "$HELP_OUT" | grep -q 'MERGE_CONFLICT' && \
   printf '%s' "$HELP_OUT" | grep -q -- '--request-artifacts' && \
   [ -z "$HELP_ERR" ]; then
   pass=$((pass + 1))
@@ -213,7 +214,9 @@ scenario() { SCENARIO="$1"; rm -f "$FIX"/*.json "$FIX/posted" "$FIX/requests.log
 
 # The GraphQL count query, which sizes the backward page walks and carries
 # the first page of review threads. counts <reviews> <reactions>
-# [unresolved] [resolved] [next-cursor]; threads_page <cursor> <unresolved>
+# [unresolved] [resolved] [next-cursor] [mergeable] [merge-state-status];
+# the merge-state fields are left out unless given, the way the existing
+# cases have always served the query. threads_page <cursor> <unresolved>
 # [resolved] [next-cursor] serves a later page under that cursor.
 threads_json() {  # threads_json <unresolved> <resolved> [next-cursor]
   tj_nodes=""
@@ -226,8 +229,11 @@ threads_json() {  # threads_json <unresolved> <resolved> [next-cursor]
   printf '{"pageInfo":%s,"nodes":[%s]}' "$tj_page" "${tj_nodes#,}"
 }
 counts() {
-  printf '{"data":{"repository":{"pullRequest":{"reviews":{"totalCount":%s},"reactions":{"totalCount":%s},"reviewThreads":%s}}}}' \
-    "$1" "$2" "$(threads_json "${3:-0}" "${4:-0}" "${5:-}")" > "$FIX/graphql.json"
+  c_merge=""
+  [ -n "${6:-}" ] && c_merge="\"mergeable\":\"$6\","
+  [ -n "${7:-}" ] && c_merge="$c_merge\"mergeStateStatus\":\"$7\","
+  printf '{"data":{"repository":{"pullRequest":{%s"reviews":{"totalCount":%s},"reactions":{"totalCount":%s},"reviewThreads":%s}}}}' \
+    "$c_merge" "$1" "$2" "$(threads_json "${3:-0}" "${4:-0}" "${5:-}")" > "$FIX/graphql.json"
 }
 threads_page() {
   printf '{"data":{"repository":{"pullRequest":{"reviewThreads":%s}}}}' \
@@ -405,6 +411,66 @@ counts 0 1; page reviews 1; page comments 1
 page reactions 1 "$(reaction "$OTHER" '+1' "$AFTER")"
 run_watch $VALID
 want_rc 2
+
+# Merge state rides on the count query. A conflicting PR gets no workflow
+# runs, so the watcher hands it back (exit 4) instead of sitting out the cap.
+# UNKNOWN (GitHub still computing) and BEHIND are not conflicts.
+scenario "a conflicting PR ends the wait"
+counts 0 0 0 0 '' CONFLICTING DIRTY; page reviews 1; page comments 1
+run_watch $VALID
+want_rc 4
+want_out 'MERGE_CONFLICT {"mergeable":"CONFLICTING","merge_state":"DIRTY","unresolved_threads":0}'
+
+scenario "a DIRTY merge state is a conflict while mergeable is UNKNOWN"
+counts 0 0 2 0 '' UNKNOWN DIRTY; page reviews 1; page comments 1
+run_watch $VALID
+want_rc 4
+want_out 'MERGE_CONFLICT {"mergeable":"UNKNOWN","merge_state":"DIRTY","unresolved_threads":2}'
+
+scenario "an UNKNOWN merge state does not block a clean pass"
+counts 0 1 0 0 '' UNKNOWN UNKNOWN; page reviews 1; page comments 1
+page issue-comments 1; page reactions 1 "$(reaction "$BOT" '+1' "$AFTER")"
+run_watch $VALID
+want_rc 3
+want_not_out 'MERGE_CONFLICT'
+
+scenario "a BEHIND branch is not a conflict"
+counts 0 0 0 0 '' MERGEABLE BEHIND; page reviews 1; page comments 1
+page issue-comments 1; page reactions 1
+run_watch $VALID
+want_rc 2
+want_not_out 'MERGE_CONFLICT'
+
+scenario "reviewer activity outranks a conflict"
+counts 1 0 0 0 '' CONFLICTING DIRTY
+page reviews 1 "$(review "$BOT" "$AFTER")"; page comments 1
+run_watch $VALID
+want_rc 0
+want_out 'REVIEW_ACTIVITY {"new_reviews":1'
+
+scenario "a conflict outranks a clean pass"
+counts 0 1 0 0 '' CONFLICTING DIRTY; page reviews 1; page comments 1
+page issue-comments 1; page reactions 1 "$(reaction "$BOT" '+1' "$AFTER")"
+run_watch $VALID
+want_rc 4
+want_out 'MERGE_CONFLICT'
+
+# A partial scan may hide reviewer activity, so the conflict waits for a
+# complete one (the retry notice shows the poll went on); at the cap it
+# still reports, flagged as partial.
+scenario "a conflict after a partial scan reports at the cap, flagged"
+counts 0 0 0 0 '' CONFLICTING DIRTY; page reviews 1
+run_watch $VALID
+want_rc 4
+want_out 'MERGE_CONFLICT'
+want_err 'scan failed (comments=err reviews=ok)'
+want_err 'activity scan incomplete at the cap; reviewer activity may be unread'
+
+scenario "a merge state that is not an enum name reads as UNKNOWN"
+counts 0 0 0 0 '' CONFLICTING 'DIRTY\"x'; page reviews 1; page comments 1
+run_watch $VALID
+want_rc 4
+want_out 'MERGE_CONFLICT {"mergeable":"CONFLICTING","merge_state":"UNKNOWN","unresolved_threads":0}'
 
 # A reply lands on an existing thread: no new review, no new thread.
 scenario "reviewer reply on an existing thread counts"
@@ -982,6 +1048,14 @@ run_watch $VALID --request-comment "$REQ" \
 want_rc 0
 want_not_posted
 want_out '"new_reviews":1'
+
+scenario "a conflict report carries the request's artifact token"
+page issue-comments 1; posted_at "$REQUESTED"
+counts 0 0 0 0 '' CONFLICTING DIRTY; page reviews 1; page comments 1
+page reactions 1
+run_watch $VALID --request-comment "$REQ"
+want_rc 4
+want_out 'MERGE_CONFLICT {"mergeable":"CONFLICTING","merge_state":"DIRTY","unresolved_threads":0,"request_artifacts":"r=;c=;a=;s="}'
 
 scenario "a retry can repost with its earlier artifact token"
 page issue-comments 1; posted_at "$REQUESTED"

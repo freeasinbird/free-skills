@@ -92,6 +92,15 @@
 #                           the window, nothing else. Its clean_reactions and
 #                           summary_completed counts say which fired; either
 #                           above 0 ends the round.
+#   MERGE_CONFLICT <json>   the PR can't merge cleanly: on GitHub,
+#                           mergeable CONFLICTING or mergeStateStatus DIRTY.
+#                           UNKNOWN (still computing) and BEHIND don't count.
+#                           It carries both fields. Reviewer activity still
+#                           reports REVIEW_ACTIVITY, so a conflict waits for
+#                           complete review and comment scans; it outranks
+#                           CLEAN_PASS and CAP_EXPIRED. Past the cap with
+#                           scans still failing, it reports anyway with a
+#                           stderr notice that activity may be unread.
 #   CAP_EXPIRED <json>      no reviewer activity within the cap
 # A request whose post result is unknown prints the captured recovery state:
 #   REQUEST_INCOMPLETE <json>  retry with its request_artifacts token
@@ -101,12 +110,12 @@
 #   unresolved_threads  review threads whose isResolved is false. A
 #                 REVIEW_ACTIVITY count is read after the review and comment
 #                 scans that produced its report, so it matches the activity
-#                 it ships beside; CLEAN_PASS and CAP_EXPIRED report the
-#                 count from the poll's first read. null means no read
-#                 succeeded after the reported activity. Threads open since
-#                 before the baseline count too, so a round with
-#                 unresolved_threads above 0 is not clean, whatever the exit
-#                 code.
+#                 it ships beside; CLEAN_PASS, MERGE_CONFLICT, and
+#                 CAP_EXPIRED report the count from the poll's first read.
+#                 null means no read succeeded after the reported activity.
+#                 Threads open since before the baseline count too, so a
+#                 round with unresolved_threads above 0 is not clean,
+#                 whatever the exit code.
 # Persistent API failure surfaces as CAP_EXPIRED too: the cap is the
 # backstop. Read the coverage fields in that payload before reporting the
 # result; each failing poll also names its failure on stderr, followed by
@@ -121,9 +130,10 @@
 #                 honest report is "could not watch this PR".
 #
 # Exit codes: 0 review activity (or --help); 3 clean pass; 2 cap expired;
-# 64 usage error; 69 gh (GitHub CLI) not found on PATH; 75 the request
-# comment could not be checked or posted, nothing watched. When exit 75
-# carries REQUEST_INCOMPLETE, pass its request_artifacts token on the retry.
+# 4 merge conflict; 64 usage error; 69 gh (GitHub CLI) not found on PATH;
+# 75 the request comment could not be checked or posted, nothing watched.
+# When exit 75 carries REQUEST_INCOMPLETE, pass its request_artifacts token
+# on the retry.
 set -u
 
 PR="" BASELINE="" LOGIN="" REPO="" REST_LOGIN="" REACTION_LOGIN="" HEAD=""
@@ -469,8 +479,10 @@ JQ_COMMENTS="\"\([.[] | select(.user.login == \"$REST_LOGIN\" and .created_at $B
 JQ_REVIEWS="\"\([.[] | select(.user.login == \"$REST_LOGIN\" and (.submitted_at // \"\") $BASELINE_OPERATOR \"$BASELINE\"$HEAD_REVIEWS and ((.id | tostring) as \$id | (\$ENV.WATCH_PREEXISTING_REVIEWS | split(\"\\n\") | index(\$id)) == null))] | length) 0 \(([.[] | .submitted_at // empty] | first) // \"none\")\""
 # The per-poll count query also reads the first page of review threads;
 # JQ_THREADS reads each later page. Both count threads whose isResolved is
-# false and hand back the paging cursor.
-JQ_COUNTS='.data.repository.pullRequest | "\(.reviews.totalCount) \(.reactions.totalCount) \([.reviewThreads.nodes[] | select(.isResolved == false)] | length) \(.reviewThreads.pageInfo.hasNextPage) \(.reviewThreads.pageInfo.endCursor // "none")"'
+# false and hand back the paging cursor. The count query also carries the
+# PR's merge state; a missing field reads as UNKNOWN, which never counts as
+# a conflict.
+JQ_COUNTS='.data.repository.pullRequest | "\(.reviews.totalCount) \(.reactions.totalCount) \([.reviewThreads.nodes[] | select(.isResolved == false)] | length) \(.reviewThreads.pageInfo.hasNextPage) \(.reviewThreads.pageInfo.endCursor // "none") \(.mergeable // "UNKNOWN") \(.mergeStateStatus // "UNKNOWN")"'
 JQ_THREADS='.data.repository.pullRequest.reviewThreads | "\([.nodes[] | select(.isResolved == false)] | length) \(.pageInfo.hasNextPage) \(.pageInfo.endCursor // "none")"'
 JQ_REACTIONS="\"\([.[] | select(.user.login == \"$REST_LOGIN\" and .content == \"$CLEAN_REST\" and .created_at $BASELINE_OPERATOR \"$BASELINE\" and ((.id | tostring) as \$id | (\$ENV.WATCH_PREEXISTING_REACTIONS | split(\"\\n\") | index(\$id)) == null))] | length) \([.[] | select(.user.login == \"$REST_LOGIN\" and .content == \"$PROGRESS_REST\" and .created_at $BASELINE_OPERATOR \"$BASELINE\" and ((.id | tostring) as \$id | (\$ENV.WATCH_PREEXISTING_REACTIONS | split(\"\\n\") | index(\$id)) == null))] | length) \(if length == 0 then \"none\" else .[0].created_at end)\""
 # The summary source keeps the reviewer's own comment that carries the marker
@@ -579,18 +591,23 @@ scan_summary() {
 }
 
 # Read the thread state: the count query, then every later thread page.
-# Sets n_reviews, n_reactions, and n_open on success. On failure returns
-# non-zero and sets read_fail to the query that failed ("count query" or
-# "thread page"); the caller prints the notice, because a poll-start read
-# retries while a recount before the positive exit does not.
+# Sets n_reviews, n_reactions, n_open, mergeable, and merge_state on
+# success. On failure returns non-zero and sets read_fail to the query that
+# failed ("count query" or "thread page"); the caller prints the notice,
+# because a poll-start read retries while a recount before the positive exit
+# does not.
 read_counts() {
   read_fail=''
-  read -r n_reviews n_reactions n_open more cursor <<< "$(gh_q "count query" api graphql \
-    -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){reviews{totalCount} reactions{totalCount} reviewThreads(first:100){pageInfo{hasNextPage endCursor} nodes{isResolved}}}}}' \
+  read -r n_reviews n_reactions n_open more cursor mergeable merge_state <<< "$(gh_q "count query" api graphql \
+    -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){mergeable mergeStateStatus reviews{totalCount} reactions{totalCount} reviewThreads(first:100){pageInfo{hasNextPage endCursor} nodes{isResolved}}}}}' \
     -F o="$OWNER" -F r="$NAME" -F n="$PR" --jq "$JQ_COUNTS")"
   case "${n_reviews:-x}${n_reactions:-x}${n_open:-x}" in *[!0-9]*)
     read_fail="count query"; return 1 ;;
   esac
+  # The merge-state fields are host enum names that the report echoes into
+  # its JSON, so any other shape reads as UNKNOWN rather than breaking it.
+  case "$mergeable" in ''|*[![:upper:]_]*) mergeable=UNKNOWN ;; esac
+  case "$merge_state" in ''|*[![:upper:]_]*) merge_state=UNKNOWN ;; esac
   # Threads past the first page are read the same way. A page that fails
   # leaves the count short, and a short count would let the caller call a
   # round clean over threads it never saw, so it fails the read rather than
@@ -607,7 +624,14 @@ read_counts() {
   return 0
 }
 
+# Print MERGE_CONFLICT from the latest count read and exit 4.
+merge_conflict_report() {
+  echo "MERGE_CONFLICT {\"mergeable\":\"$mergeable\",\"merge_state\":\"$merge_state\",\"unresolved_threads\":$unresolved$REQUEST_ARTIFACTS_REPORT}"
+  exit 4
+}
+
 seen_progress=false
+conflict=false
 polls_ok=0
 last_poll_ok=false
 unresolved=null
@@ -665,11 +689,21 @@ while :; do
       echo "REVIEW_ACTIVITY {\"new_reviews\":$revs,\"new_review_comments\":$replies,\"unresolved_threads\":$unresolved$REQUEST_ARTIFACTS_REPORT}"
       exit 0
     fi
+    conflict=false
+    [ "$mergeable" = CONFLICTING ] || [ "$merge_state" = DIRTY ] && conflict=true
     # A clean pass is an absence-based verdict: it requires that the
     # review and comment scans actually completed with zero matches. On a
     # failed scan, skip the verdict and retry next poll; the cap backstops
     # persistent failure.
     if [ "$c_status" = ok ] && [ "$v_status" = ok ]; then
+      # A conflicting PR can't land and gets no pull_request workflow runs,
+      # so waiting on would only sit out the cap. It reports only after
+      # complete scans found no reviewer activity: the rebase push that
+      # resolves it moves the baseline, so activity the caller never read
+      # would be lost.
+      if [ "$conflict" = true ]; then
+        merge_conflict_report
+      fi
       read -r clean eyes r_status <<< "$(scan_asc_tail "repos/$OWNER/$NAME/issues/$PR/reactions?" "$JQ_REACTIONS" "$n_reactions" reactions)"
       if [ "$s_status" != ok ]; then
         retrying "summary scan failed"
@@ -701,5 +735,12 @@ while :; do
   fi
 done
 
+# A conflict still outranks the cap when scans kept failing past it, so the
+# PR is handed back rather than watched again; say the activity scan was
+# partial, since reviewer activity may be unread.
+if [ "$conflict" = true ]; then
+  notice "activity scan incomplete at the cap; reviewer activity may be unread"
+  merge_conflict_report
+fi
 echo "CAP_EXPIRED {\"baseline\":\"$BASELINE\",\"cap_minutes\":$CAP_MINUTES,\"polls_ok\":$polls_ok,\"last_poll_ok\":$last_poll_ok,\"in_progress_seen\":$seen_progress,\"unresolved_threads\":$unresolved$REQUEST_ARTIFACTS_REPORT}"
 exit 2
