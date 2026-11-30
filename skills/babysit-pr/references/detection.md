@@ -22,6 +22,7 @@ pretending to watch.
 - [Event-anchored baselines](#event-anchored-baselines)
 - [Snapshot sources and paging](#snapshot-sources-and-paging)
 - [Declared no reviewer](#declared-no-reviewer)
+- [Merge conflict](#merge-conflict)
 - [Reviewer identity and trigger](#reviewer-identity-and-trigger)
 - [Signals and login forms](#signals-and-login-forms)
 - [Watcher invocation](#watcher-invocation)
@@ -213,31 +214,44 @@ the review exchange but still wait on CI:
 4. Wait in the main agent for every check on the PR's current head. It is
    one command, so it needs no conductor; read only its final table. First
    confirm the host-reported head equals the head you expect, such as your
-   last pushed SHA. On GitHub:
+   last pushed SHA, and read the PR's merge state. On GitHub:
 
    ```sh
-   gh pr view <n> --repo <slug> --json headRefOid
+   gh pr view <n> --repo <slug> --json headRefOid,mergeable,mergeStateStatus
    gh pr checks <n> --repo <slug> --watch --fail-fast --interval 60
    ```
+
+   A conflicting merge state stops the wait per §merge-conflict, at this
+   read or any later one. GitHub runs no `pull_request` workflow on a
+   conflicting PR, so the checks wait would otherwise end with "no checks"
+   after five reads.
 
    Run the wait where its exit re-enters you: a background run with a
    completion notice, else a bounded foreground run. Without a shell or CLI,
    poll the same checks through the host's API or connector instead. If no
    wait fits the turn, report the checks pending. Exit 0 means every check
    reported so far passed; any other exit is a failed check or an error, so
-   read the output.
+   read the output. After any exit, read the merge state again before step 5
+   or the confirming reads below, so a fix is never pushed onto a conflict.
 
    Confirm a pass, because checks register asynchronously. A push's checks
    can take a minute to appear, and a fan-in job that depends on other jobs
    appears only after they finish. After exit 0 or a "no checks" report,
-   wait a minute and read `gh pr checks <n> --repo <slug>` again. Pass only
+   wait a minute and read the merge state and the checks again. Pass only
    on two consecutive reads that list the same checks, all passing. Wait
    again when a new check appears; after about five reads with no checks,
    report that none ran.
 
    Run each delayed read where its exit re-enters you, as you ran the watch:
-   a background run of `sleep 60; gh pr checks <n> --repo <slug>` with a
-   completion notice, or the host's own wait or scheduled-wake primitive.
+   a background run of the commands below with a completion notice, or the
+   host's own wait or scheduled-wake primitive. The checks read comes last,
+   so the run's exit status is its own:
+
+   ```sh
+   sleep 60; gh pr view <n> --repo <slug> --json mergeable,mergeStateStatus
+   gh pr checks <n> --repo <slug>
+   ```
+
    Don't write the minute as a foreground sleep before the read, because
    some hosts refuse that call. Don't chain shorter sleeps instead, and
    don't rerun the watch at once in place of the wait, because a late check
@@ -258,6 +272,46 @@ A `none` record differs from no record. With no reviewer record, detect and
 record a reviewer per §reviewer-identity-and-trigger as before. A landing
 record's `Reviewer: none` alone means only that no reviewer is recorded, so
 it doesn't skip the review exchange.
+
+## §merge-conflict
+
+A PR that can't merge cleanly into its base ends the wait, under either path
+and either exchange owner. The base-integration step resolves it, not the
+review exchange. GitHub runs no `pull_request` workflow on a conflicting PR,
+so a wait for its checks or review would only sit out the cap.
+
+On GitHub, the PR is conflicting when `mergeable` is `CONFLICTING` or
+`mergeStateStatus` is `DIRTY`. `watch-review.sh` reads both in its count
+query; elsewhere read them with `gh pr view`, the GraphQL `pullRequest`
+fields of the same names, or the host's API or connector. On another host,
+use its report that the PR can't merge cleanly. Two states don't count:
+
+- **`UNKNOWN`:** The host is still computing the state, often just after a
+  push. Read it again on the next poll or delayed read.
+- **`BEHIND`:** The base moved, but the PR still merges. It's no conflict,
+  and this skill doesn't report it.
+
+On a conflict:
+
+1. Stop the wait. Cancel any scheduled wake and stop any watcher still
+   running for the PR.
+2. Make no fix, rebase, or push.
+3. Report the PR, its head, the base branch and its current tip, and the
+   merge state as read. Name the PR branch that needs a rebase onto that
+   base, and point to the project's base-integration step: in an
+   agent-setup project, `docs/agent-workflow.md` §handing-off step 3. On
+   GitHub, `gh pr view <n> --repo <slug> --json headRefOid,baseRefName,baseRefOid`
+   reads the head, base branch, and base tip.
+4. Never report a conflicting PR as ready, whatever its checks and review
+   show.
+
+Reviewer activity still comes first, because a rebase push would move the
+baseline past findings nobody read. The watcher reports a conflict only once
+a poll's review and comment scans complete with no activity. When scans keep
+failing until the cap, it reports the conflict anyway and says on stderr that
+reviewer activity may be unread; read the PR's reviews and comments since
+the baseline before handing back. When activity comes first, handle that
+round as usual; the next watch or read reports the conflict.
 
 ## §reviewer-identity-and-trigger
 
@@ -402,14 +456,15 @@ not be checked or posted and nothing was watched. An inclusive pending request
 without its prior token also exits 75 rather than misattribute an artifact. A
 retry is safe because a request that did post is found as pending.
 
-| Exit | Report            | Meaning                                             |
-| ---- | ----------------- | --------------------------------------------------- |
-| 0    | `REVIEW_ACTIVITY` | Review or review comment after the baseline         |
-| 3    | `CLEAN_PASS`      | Clean-pass signal after the baseline, nothing else  |
-| 2    | `CAP_EXPIRED`     | Cap reached; inspect coverage fields                |
-| 64   | usage on stderr   | Invalid invocation; fix it rather than retrying     |
-| 69   | note on stderr    | `gh` missing; this environment cannot run the watch |
-| 75   | recovery or note  | Request handling failed before any watch            |
+| Exit | Report            | Meaning                                               |
+| ---- | ----------------- | ----------------------------------------------------- |
+| 0    | `REVIEW_ACTIVITY` | Review or review comment after the baseline           |
+| 3    | `CLEAN_PASS`      | Clean-pass signal after the baseline, nothing else    |
+| 2    | `CAP_EXPIRED`     | Cap reached; inspect coverage fields                  |
+| 4    | `MERGE_CONFLICT`  | PR can't merge cleanly; hand back per §merge-conflict |
+| 64   | usage on stderr   | Invalid invocation; fix it rather than retrying       |
+| 69   | note on stderr    | `gh` missing; this environment cannot run the watch   |
+| 75   | recovery or note  | Request handling failed before any watch              |
 
 For `REQUEST_INCOMPLETE`, extract `request_artifacts` from stdout and pass it
 back with `--request-artifacts` on the retry. An exit 75 without that report
@@ -417,12 +472,12 @@ has no artifact state to carry.
 
 Every report carries `unresolved_threads`: the PR's review threads whose
 `isResolved` is false. A `REVIEW_ACTIVITY` count is read after the review and
-comment scans it reports, so it matches that activity; `CLEAN_PASS` and
-`CAP_EXPIRED` report the poll's first read. `null` means no read succeeded
-after the reported activity, a failed recount included. The watch reports
-activity after the baseline, but this count includes threads open since
-before it. A round is not clean while the count is above zero, whatever the
-exit code; disposition each open thread before calling it clean.
+comment scans it reports, so it matches that activity; `CLEAN_PASS`,
+`MERGE_CONFLICT`, and `CAP_EXPIRED` report the poll's first read. `null`
+means no read succeeded after the reported activity, a failed recount
+included. The watch reports activity after the baseline, but this count
+includes threads open since before it. A round is not clean while the count
+is above zero, whatever the exit code; disposition each open thread before calling it clean.
 
 A failed query prints a notice on stderr followed by the first line of `gh`'s
 own error, labelled by query; a positive exit still prints the notice for a
@@ -444,7 +499,8 @@ Every positive match still needs round attribution before it is accepted. If a
 matched review/comment is stale, scan reactions separately because the script
 exits on the positive item before reaching a clean-pass reaction. Branch on
 every exit code, and report incomplete coverage as incomplete, not quiet. A
-round ends only on the activity listed under Signals and Login Forms.
+round ends only on the activity listed under Signals and Login Forms. A merge
+conflict ends the wait, not the round, per §merge-conflict.
 
 Keep one active watch per PR and reviewer. Start it promptly, before waiting
 on required checks. After a new push, advance or replace its baseline instead
@@ -471,7 +527,7 @@ agent:
 The watcher-only subagent is not the conductor. It must not edit, commit, push,
 trigger a review, reply, or resolve threads. It reports compact IDs,
 timestamps, states, paths and lines, the top-level review body, status
-reactions, and checks state.
+reactions, checks state, and the PR's merge state.
 
 ## §connector-or-api-polling
 
@@ -506,6 +562,9 @@ time. Normalize the review and reaction login forms, apply the
 completion rules above, and confirm round attribution before accepting a match.
 A progress reaction keeps the loop active; it is not completion.
 
+Each poll also reads the PR's merge state. A conflicting state ends the loop
+per §merge-conflict, unless the same poll found reviewer activity.
+
 Keep the loop bounded to the same overall deadline and choose its cadence per
 [Cadence and Cap](#cadence-and-cap). A scheduled wake must resume the same
 conductor without releasing exchange ownership. The routing gate must
@@ -519,10 +578,10 @@ progress was seen, and whether the final window is covered. A failed final
 snapshot is an incomplete tail, not a quiet round.
 
 Map outcomes to the script semantics so later workflow steps do not depend on
-the transport: review activity, clean pass, covered cap expiry, or broken or
-incomplete observation. Connector-only access changes how the exchange owner
-polls, not what counts as a completed round. Under conductor ownership, grant 2
-supplies the blocking wait or scheduled same-conductor wake. Under main
+the transport: review activity, clean pass, merge conflict, covered cap
+expiry, or broken or incomplete observation. Connector-only access changes
+how the exchange owner polls, not what counts as a completed round. Under
+conductor ownership, grant 2 supplies the blocking wait or scheduled same-conductor wake. Under main
 ownership, the mechanism ladder can use a scheduled connector or API poll even
 when scheduling cannot target a subagent.
 
@@ -538,14 +597,15 @@ On each wake:
 
 - Review activity or clean pass: confirm round attribution, cancel if current,
   otherwise scan reactions and re-arm when unresolved.
+- Merge conflict: cancel and hand back per §merge-conflict.
 - Covered cap expiry or quiet snapshot: re-arm unless the overall deadline has
   arrived. Two consecutive wakes with no successful complete snapshot make the
   watch broken rather than quiet.
 - Invalid, unavailable, or incomplete detection: cancel and fix the call or
   transport instead of treating the round as quiet.
 
-For the script these states are exits 0 or 3, exit 2 with its coverage fields,
-and exits 64, 69, or 75. Size each script cap just under the wake gap; a
+For the script these states are exits 0 or 3, exit 4, exit 2 with its
+coverage fields, and exits 64, 69, or 75. Size each script cap just under the wake gap; a
 connector wake normally takes one complete paged snapshot. At the overall deadline, run
 one final `--cap-minutes 0` script poll or complete connector snapshot so the
 tail is scanned, then stop and report quiet, pending, or incomplete. The

@@ -104,6 +104,7 @@ Branch on every exit code:
 | 0    | `REVIEW_ACTIVITY` | Review or review comment after the baseline                              |
 | 3    | `CLEAN_PASS`      | Clean-pass signal after the baseline, nothing else                       |
 | 2    | `CAP_EXPIRED`     | Cap reached; `polls_ok:0` or `last_poll_ok:false` is incomplete coverage |
+| 4    | `MERGE_CONFLICT`  | PR can't merge cleanly; end the exchange per §merge-conflict             |
 | 64   | Usage on stderr   | Invalid invocation; fix it, do not retry                                 |
 | 69   | Note on stderr    | `gh` missing; the watch cannot run here                                  |
 | 75   | Recovery or note  | Request handling failed before any watch                                 |
@@ -133,6 +134,9 @@ Signals to read:
   summary can carry findings without an inline thread.
 - Keep one active watch per PR and reviewer, and replace it after each push
   rather than leaving two alive.
+- `MERGE_CONFLICT`, or a conflicting merge state in the connector loop, ends
+  the exchange per `references/detection.md` §merge-conflict. Make no rebase
+  or push for it.
 
 When the spawn message says the reviewer is unrecorded, discover and record
 it per `references/detection.md` §reviewer-identity-and-trigger, following
@@ -239,3 +243,7 @@ the human. Add checks and thread state, PR head, base freshness, and pending
 review state. Review completion is not CI completion: wait for every required
 check, and leave the PR open for human merge unless the project opts into
 self-merge.
+
+A merge conflict ends the exchange without quiescence. Emit the terminal
+ledger then, marked not ready, with the conflict report from
+`references/detection.md` §merge-conflict.
