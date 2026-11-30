@@ -458,6 +458,30 @@ reviewer when there is none, however many files it touches.
   risky or not, gets one reviewer in a fresh context with the brief below.
   The `council` skill is an escalation, not a default: run it only when the
   user asks for it.
+- **Prefer another provider for risky work.** When the change is risky and the
+  platform can reach a provider other than the author's (the one whose model
+  wrote the change), choose that one reviewer from it, if the next bullet
+  allows it. Follow the user's or project's reviewer order when there is one,
+  skipping the author's provider. With no order, any other allowed provider
+  will do. For any reviewer of risky work, set the model and effort explicitly
+  where the route offers them, since the host's defaults can be low.
+- **Follow that preference only where instructions allow.** The user's or
+  project's instructions must allow sending the change to that provider. A
+  reviewer order that names the provider or one of its models counts. Silence
+  isn't permission, a reachable provider isn't permission, and this rule
+  grants none. If the user or project forbids a provider, don't use it, even
+  when an order names it.
+- **Replace an unavailable reviewer; never add one.** For risky work, a
+  reviewer is unavailable when it can't be reached or launched, needs
+  permission you don't have, or returns no review within a bounded wait. Stop
+  it where you can, then use the next in the order or, with no order, another
+  allowed provider. When those run out, use a fresh-context reviewer from the
+  author's provider, then the delegation fallback below. An unavailable
+  reviewer never blocks the push. Each round runs one completed review.
+- **Report who reviewed risky work.** Add one `Checked:` bullet to the PR's
+  Verification section naming each reviewer that completed a review, or a
+  `Not run:` bullet when none did. Either way, name any reviewer or reachable
+  provider passed over and why.
 - **Give the single reviewer a fixed brief.** Send the same words every
   round, changing only the revision. Give the reviewer no reasoning trail, and
   ask it to work read-only:
@@ -483,7 +507,8 @@ reviewer when there is none, however many files it touches.
   subagent; after many blocker rounds, reassess as §review-convergence says.
 - **Fall back when delegation is missing.** When delegation is unavailable
   or needs permission you don't have, skip it and rely on the external bot or
-  human. You may ask the user first.
+  human. For risky work, do this when every reviewer above is unavailable for
+  any reason, and not before. You may ask the user first.
 - **Match the review effort to risk.** A same-model delegate is only partly
   independent and costs tokens.
 
