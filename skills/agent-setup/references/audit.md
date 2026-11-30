@@ -314,7 +314,8 @@ reviewer records in the unmanaged project-specific conventions section:
 
   - **Mechanism:** `label`.
   - **Approval:** `approved`, added by a collaborator with the Approver
-    permission; agents never add it.
+    permission. Agents add it only to re-approve a handed-back PR they
+    reworked, when the owner's own message in that session says so.
   - **Hand-back:** `needs-rework`.
   - **Approver permission:** `write`.
   - **Stale lock age:** `240` minutes.
@@ -370,10 +371,10 @@ gh api --hostname <host> --paginate 'repos/<slug>/labels' --jq '.[].name'
 Compare the result with the record's Approval and Hand-back values, or the
 proposed values when the offer is pending. Report each missing label by its
 exact name and offer to create it, showing the exact command first. Creating
-a label grants nobody approval; applying the approval label to a PR is the
-act agents never perform, so never add either label to a PR here. Keep a
-project's existing colors. These defaults match the `land-approved-prs`
-skill; substitute the record's names when they differ:
+a label grants nobody approval. Approving a PR is the owner's act, so never
+add either label to a PR here. Keep a project's existing colors. These
+defaults match the `land-approved-prs` skill; substitute the record's names
+when they differ:
 
 ```sh
 gh label create approved --repo <host>/<slug> --color 0e8a16 \

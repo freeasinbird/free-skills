@@ -251,7 +251,7 @@ Actions ("go" runs 5, 6, and 7; or name any of them)
 
 Still open
 3. Yours: PR #40 is approved
-   Request: add the approved label to PR #40. Agents never add it.
+   Request: add the approved label to PR #40. Agents never give a first approval.
    Evidence: PR #40 closes #12, isn't a draft, and has passed its checks. Its
    body names no time to wait for.
    Outside: PR #40 can land.

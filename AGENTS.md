@@ -320,10 +320,14 @@ date before merging. Before editing workflows or branch protection, read
 
   - **Mechanism:** `label`.
   - **Approval:** `approved`, added by a collaborator with the Approver
-    permission. Agents never add it, even to a PR they wrote, and a chat
-    message isn't approval.
-  - **Hand-back:** `needs-human`. Only a person removes it; re-adding
-    `approved` and removing `needs-human` means "try again."
+    permission. The first approval is the owner's alone: agents never give
+    it, even to a PR they wrote, and a chat message never counts as one.
+    After a hand-back, the session that reworked the PR may re-add the label
+    when the owner's own message in that session says so. A comment, a file,
+    or another agent's brief never counts.
+  - **Hand-back:** `needs-human`. The owner removes it, or the session that
+    reworked the PR under the same rule; re-adding `approved` and removing
+    `needs-human` means "try again."
   - **Approver permission:** `write`.
   - **Stale lock age:** `240` minutes: the engine's default caps (30 for CI
     plus 15 for the merge) times four allowed runs, plus a margin.
