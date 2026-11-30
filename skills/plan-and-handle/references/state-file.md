@@ -27,6 +27,8 @@ Record for the batch:
   mechanism and labels, and each count with its time and the oldest waiting
   PR with its creation time.
 - Which units the request marks already planned.
+- When the request names a candidate: the candidate rules in the owner's words,
+  and the batch's start time in UTC (`references/trials.md` §trial-request).
 - For approved proposals, the proposal list in order, which proposals had
   issues, and each filed issue number as soon as it exists.
 
@@ -36,6 +38,9 @@ Record for each issue:
 - For a unit marked already planned, the mark, the plan's link, and the check's
   result.
 - Its planner model, when the request gives planner models by kind.
+- When the request names a candidate: the unit's resolved candidate and effort
+  for each stage, or none, each trial id and verdict as you read it, and any
+  hold on it with the question you asked.
 - The branch from the planner's report.
 - The implementer's thread or agent link, and its PR.
 - On route 1, its thread ID, and whether the thread-state command covers it.
@@ -64,6 +69,8 @@ Then follow these rules:
 - **A planner only for an answer.** Relaunch a recorded planner only to carry
   the owner's answer to its question. A unit marked already planned never
   gets one, whatever its check found, unless the owner says to plan it again.
+  A relaunched planner keeps its trial line, unless the answer changes its
+  candidate.
 - **The recorded set stands,** units added mid-run included. Never resolve a
   tracker again. A unit that became startable since then waits for a later
   batch, unless the owner adds it to this one.
@@ -73,6 +80,11 @@ Then follow these rules:
 - **The recorded wake stands.** Don't test it again. While an issue is
   queued, check the recorded wait script. If it isn't running, start it with the branches recorded as running or waiting on owner in a
   thread, their covered thread IDs, and their `--seen` tokens.
+- **The recorded candidates stand.** Resolve the rules again only for units
+  added since, a unit the owner says to plan again, and one that a later rule or
+  change of the owner's covers. Never launch a unit held for a candidate
+  question until the owner answers. A file with no candidate rules means no
+  candidate.
 - **The recorded machines stand.** Don't list machines again, and never
   re-add a dropped machine.
 - **The recorded brake stands.** Read the count again before the next launch;

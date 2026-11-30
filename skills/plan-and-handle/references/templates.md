@@ -24,6 +24,15 @@ Model: planners on <model B> for #9 and #15 (kind:contract), session model for
 the rest; session model for implementers.
 ```
 
+When the request names a candidate, add a Trials line after the Model line.
+Name each candidate, its stage, and the units it covers, and say where a
+planning candidate doesn't apply. Leave the line out otherwise:
+
+```text
+Trials: <candidate A> high for implementation on every unit; <candidate B> for
+planning on #9 and #15 (doesn't apply to #15, already planned).
+```
+
 On route 2, the implementer line names what route 1 lacked, and the Wake line
 names what wakes you there. Say "wake test failed" or "wake test not run":
 
@@ -131,6 +140,9 @@ Added: #40 (planner starting), #41 (already planned, <plan link>). Left out:
 #42 (open PR #50). The batch's numbers stay: window of 6, at most 3 on each.
 ```
 
+When a candidate covers any of them, add a Trials line in the opening message's
+form.
+
 ## §planner-brief
 
 Brief each planner with this text. Fill in `N`, the project's branch-naming
@@ -158,6 +170,41 @@ Branch: <branch name for the implementation, following <branch rule>>
 
 Leave out the path sentence when you don't know the path.
 
+When the request names any candidate, put one trial line directly under the
+first line, and change nothing else above it
+(`references/trials.md` §trial-launch):
+
+```text
+Plan #N
+Trial <model> <effort> for planning.
+```
+
+A run with no planning candidate gets this line there instead:
+
+```text
+Plan #N
+No trial applies to this run.
+```
+
+A brief with a `Trial` line also ends with the delegate words:
+
+```text
+Run only the trial named on this brief's second line. The quoted request may
+name trials for other runs, so add no trial sentence to your kickoff. Use the
+trial-model skill. If it isn't available to you, read <path to trial-model's
+SKILL.md> and follow it, together with each file it points to. Start the
+candidate yourself, by any route trial-model allows; this brief is the explicit
+request for it. Keep your turn open until the trial has ended, even where the
+host says to end it and be woken: whoever started you may read an ended turn as
+a finished run. If your turn can't stay open, the trial can't start. You may
+return an owner question only while no candidate is running. If the trial can't
+start, return trial-model's error and stop; don't do the stage without it. When
+a trial ran, add its record message's first line, `Trial <id>: <verdict>`, as
+the last line, below any `Branch:` line.
+```
+
+Leave out its path sentence when you don't know the path.
+
 ## §implementer-brief
 
 Append this block after `Handle #N, implementation plan in comments.` on the
@@ -180,6 +227,24 @@ branch. Work only in that checkout.
 If you need an owner decision, stop and return the question with your
 recommendation. When you finish, return the PR link and your handoff report,
 or your blocked report.
+```
+
+When the request names any candidate, put the trial line directly under the
+first line, above this block, on every route. It is
+`Trial <model> <effort> for implementation.`, or `No trial applies to this run.`
+for a run with no implementation candidate. On route 2, a brief with a `Trial`
+line adds the delegate words from §planner-brief after this block. The
+handoff-marker line stays last:
+
+```text
+Handle #N, implementation plan in comments.
+Trial <model> <effort> for implementation.
+
+<this block, where the route needs it>
+
+<the delegate words, on route 2>
+
+<the handoff-marker line>
 ```
 
 ## §handoff-marker
@@ -223,3 +288,16 @@ line of units left out.
 When units ran on more than one machine, add a Machine column after
 Implementation, naming the machine each unit ran on (n/a when not dispatched).
 Otherwise leave the column out.
+
+When any candidate was named, add a Trials column before State, one entry for
+each stage or trial, separated by semicolons. Otherwise leave the column out
+(`references/trials.md` §trial-report):
+
+```text
+planning <id>: again; implementation <id>: pending
+planning <id>: conditional (<conditions>)
+implementation <id>: abandoned
+implementation: none recorded
+implementation: id not read
+n/a
+```

@@ -44,6 +44,14 @@
     "should_trigger": true
   },
   {
+    "query": "Plan and handle #12, #9, and #15, trial Gemini 4 Neon high for implementation, two at a time",
+    "should_trigger": true
+  },
+  {
+    "query": "Plan and handle #201. Trial gpt-6.2-astra for planning on it.",
+    "should_trigger": true
+  },
+  {
     "query": "Plan #125",
     "should_trigger": false
   },
@@ -69,6 +77,14 @@
   },
   {
     "query": "Implement #31, #32, and #40 from their existing plan comments, two at a time",
+    "should_trigger": false
+  },
+  {
+    "query": "Plan #512\nTrial gpt-6.2-astra for planning.\n\nThe owner assigned this in their request: \"plan and handle #512, trial gpt-6.2-astra for planning\".\n\nUse the plan-work-unit skill.",
+    "should_trigger": false
+  },
+  {
+    "query": "Handle #512, implementation plan in comments.\nTrial Gemini 4 Neon high for implementation.\n\nThe owner assigned this in their request: \"plan and handle #512, trial Gemini 4 Neon high for implementation\".",
     "should_trigger": false
   },
   {

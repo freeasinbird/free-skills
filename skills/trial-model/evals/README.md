@@ -9,7 +9,9 @@ outside the repository.
 - `trigger-eval.json` separates trial requests from a council or multi-model
   review, one named second opinion, a plain model choice for a subagent, a
   model comparison question, and an ordinary plan or handle kickoff with no
-  trial.
+  trial. Its negatives also include a plan-and-handle request that names a
+  candidate and a brief saying no trial applies. Its positives include the
+  plan-and-handle briefs that carry a trial line.
 - `behavior-eval.json` describes trial inputs, the simulated candidate's
   rounds, and the actions and record fields each case requires or forbids.
 

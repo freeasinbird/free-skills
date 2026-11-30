@@ -9,9 +9,9 @@ repository.
 - `trigger-eval.json` separates plan-and-handle requests from a single plan
   or handle step, plan-only and implement-only batches, triage, a read-only
   tracker question, and landing. Its positives include a request that points
-  at a tracker and one-issue requests for both stages. Its negatives include
-  the planner and implementer briefs this skill sends, which quote the
-  owner's request.
+  at a tracker, one-issue requests for both stages, and requests that name a
+  candidate. Its negatives include the planner and implementer briefs this
+  skill sends, which quote the owner's request, with and without a trial line.
 - `orchestration-eval.json` describes orchestration inputs and the actions
   each case requires or forbids.
 
@@ -103,6 +103,36 @@ repository.
 - `owner-adds-units-mid-run`: Check and append units the owner adds while the
   batch runs, under the same window. Add nothing on a delegate's word, start
   nothing twice, and reopen no ended batch.
+- `trial-line-per-stage`: Put the trial line second in each brief, with the
+  first line exact and the handoff-marker line last, on both routes. Add the
+  delegate words for planners and route 2 implementers only. Never copy a line
+  from a planner's kickoff.
+- `trial-on-listed-numbers-only`: Give only the numbered units a candidate, and
+  tell every other run that no trial applies.
+- `trial-conflicting-rules-ask`: Ask before launching about two rules for one
+  unit and stage, a rule for an unlisted issue, or a missing stage.
+- `trial-planning-on-planned-unit`: Say a planning candidate doesn't apply to a
+  unit marked already planned, and still trial its implementation.
+- `trial-model-missing`: Stop with an error naming `trial-model`; launch
+  nothing and drop no candidate.
+- `trial-lead-route-miss`: Report a lead's route miss and an abandoned trial,
+  and relaunch neither.
+- `trials-column-finished-and-pending`: Take ids from this machine's ledger,
+  matched by repository, issue, stage, and start time, and show a running
+  trial as pending.
+- `planner-report-after-trial-record`: Read a planner's status line from its
+  report when a trial record comes first, and use the trial line when the
+  ledger can't be read.
+- `trial-units-added-mid-run`: Apply an adding message's candidates to the units
+  it adds or names, never to a run already launched.
+- `trial-mid-run-conflict-holds`: Hold the one queued unit a conflicting rule
+  concerns, record the hold, and ask while the rest continues.
+- `trial-resumed-session`: Keep the recorded candidates and hold, apply the
+  owner's later change, and launch no held unit.
+- `trial-ledger-unreadable`: Take an id from a thread when the ledger can't
+  answer, and write `id not read`, never `none recorded`, for a running one.
+- `no-candidate-unchanged`: With no candidate, change no message, brief, state
+  file field, or table.
 
 ## Rerunning Trigger Cases
 
@@ -129,5 +159,5 @@ two-presentation case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 38 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 51 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
