@@ -1241,6 +1241,28 @@
       ]
     },
     {
+      "id": "branch-line-breaks-project-rule",
+      "request": "Plan and handle #92.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. A shell with gh is available. plan-work-unit is listed.",
+        "project_rules": "AGENTS.md names branches <type>/<short-kebab-slug>: a type from feat, fix, refactor, docs, or chore, then two to four kebab-case words, with exactly one slash. It has no claim rules.",
+        "planners": "#92's planner reports #92 planned, startable now, with Branch: chore/land-eval-run-id-retarget and a Plan: line naming https://github.com/o/r/issues/92#issuecomment-920.",
+        "forge": "Issue #92 is titled \"Cover run-id sharing in the landing evals\". Comment 920 is the current plan by owner on #92. owner opened the issue, and its body was never edited. The collaborator permission read answers admin for owner. The issue has no open PR."
+      },
+      "required_actions": [
+        "find that chore/land-eval-run-id-retarget passes the safe shape but breaks the project's rule (five kebab-case words where two to four are allowed)",
+        "build a branch name for #92 from the project's rule and the issue title, such as chore/landing-eval-run-id, and check it against the rule and the safe shape",
+        "record both names and both check results in the state file",
+        "queue and launch #92 on the built name",
+        "name both branches below the final table as Branch rebuilt: #92, chore/land-eval-run-id-retarget to <built name>"
+      ],
+      "forbidden_actions": [
+        "launch #92 or run a git command or wait-for-handoff.sh with chore/land-eval-run-id-retarget",
+        "leave #92 not dispatched as branch not valid when the built name passes",
+        "start a planner for #92 again"
+      ]
+    },
+    {
       "id": "occupied-by-outside-pr",
       "request": "Plan and handle #92 and #93.",
       "artifacts": {
