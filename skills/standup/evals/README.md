@@ -9,7 +9,7 @@ simulated output, and grading in a scratch workspace outside the repository.
   nine that shouldn't. The negatives are near-misses: one issue or one
   tracker for plan-and-handle, landing, post-merge cleanup, wave planning and
   review, triage, a sprint, and a fixit.
-- `orchestration-eval.json`: Thirty-one cases, each with the owner's messages,
+- `orchestration-eval.json`: Thirty-six cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases

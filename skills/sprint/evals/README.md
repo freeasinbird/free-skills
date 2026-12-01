@@ -10,7 +10,7 @@ scratch workspace outside the repository.
   ten that shouldn't. The negatives are near-misses: a plain standup, one
   batch of the ready units, plan-and-handle requests, landing, post-merge
   cleanup, three about a team's calendar sprint, and a fixit.
-- `orchestration-eval.json`: Thirty-one cases, each with the owner's messages,
+- `orchestration-eval.json`: Thirty-three cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases

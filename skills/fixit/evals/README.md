@@ -9,7 +9,7 @@ workspace outside the repository.
 - `trigger-eval.json`: Twenty queries, ten that should load the skill and ten
   that shouldn't. Every negative is a plain request to fix something, since
   that's the name's main risk.
-- `orchestration-eval.json`: Twenty-nine cases, each with the owner's messages,
+- `orchestration-eval.json`: Thirty-one cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
