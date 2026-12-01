@@ -227,8 +227,15 @@ date before merging. Before editing workflows or branch protection, read
 
 ## Conventions
 
-- **Keep the README skills table alphabetical.** Insert each new skill by
-  name, not at the end.
+- **List each skill in its README group.** Add a new skill to the group
+  whose job it serves. Within a group, order skills by when a reader would
+  use them, not by name. A skill that fits no group calls for a new group,
+  named as an imperative phrase in title case. Give each row a one- or
+  two-sentence "What it does" summary a newcomer can act on and a quoted
+  "Say" phrase from the skill's triggers, capitalized like a sentence.
+  Use the precise request a regular user would type, which for a skill
+  named as a verb, such as standup, is its name. When a skill joins or
+  leaves the issue-to-merge loop, update the README diagram.
 
 - **Write prose without em dashes.** Use commas, colons, semicolons, or
   parentheses instead. This covers skill prompts and canonical conventions

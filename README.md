@@ -1,15 +1,100 @@
 # free-skills
 
-free-skills provides open, platform-agnostic prompt skills for AI coding
-agents.
+free-skills gives AI coding agents the skills to run a software project's whole
+loop, from planning an issue to cleaning up after the merge. You make the two
+decisions that matter, shown as rounded steps:
 
-Each self-contained skill teaches an agent a task, such as reviewing code or
-setting up a project. A skill lives under `skills/` and uses `SKILL.md` as its
-entry point. [Claude Code](https://docs.anthropic.com/en/docs/claude-code),
-[Codex](https://openai.com/index/introducing-codex/), and other compatible
-agents can load and run these prompts.
+```mermaid
+flowchart LR
+  pick([You pick the work]) --> pah[plan-and-handle]
+  prop[standup, sprint, or fixit] -. proposes .-> pick
+  pah -. plans with .-> pwu[plan-work-unit]
+  pah -- opens a PR --> bab[babysit-pr]
+  bab --> ok([You approve the merge])
+  ok --> land[land-approved-prs]
+  land -. cleans up with .-> mc[merge-cleanup]
+  land -- hands back --> fix[fix-handed-back-prs]
+  fix --> ok
+```
 
-## Quick Install
+Other skills cover multi-model review, measured improvement, and clear writing.
+Each is a plain Markdown prompt that works in
+[Claude Code](https://docs.anthropic.com/en/docs/claude-code),
+[Codex](https://openai.com/index/introducing-codex/), and other agents that
+load skills. Pick and install skills with one command:
+
+```sh
+npx skills add freeasinbird/free-skills
+```
+
+## Where to Start
+
+- **In any repository:** ask your agent to "Write this plainly" on your next
+  PR description, or say "Reflect on this session" after a rough one.
+  Neither needs any setup.
+- **To run the full loop:** ask your agent to "Make this project
+  agent-ready" with [agent-setup](skills/agent-setup/). The planning,
+  shipping, and landing skills read the rules and records it writes to your
+  `AGENTS.md`.
+
+## Skills
+
+<!-- Grouped by job. Within a group, order skills by when you'd use them. -->
+
+Start a skill by name, such as `/standup` in Claude Code or `$standup` in
+Codex, or ask for it in your own words, like the phrases in the last column.
+
+### Set Up a Project
+
+| Skill                                              | What it does                                                                                                                                                                                                 | Say                             |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| [agent-setup](skills/agent-setup/)                 | Writes an `AGENTS.md` of shared rules for branches, PRs, commits, and review, plus a PR template, contributor docs, and an optional decision log. Re-run it to sync the rules and audit the repo's settings. | "Make this project agent-ready" |
+| [license-philosopher](skills/license-philosopher/) | Suggests the copyleft license that fits what you're making (docs, library, app, or network service), adds the one you choose, and writes down why.                                                           | "Add a license"                 |
+
+### Plan and Build
+
+Three of these (plan-and-handle, sprint, and fixit) start background agents,
+so they need an agent that can run them.
+
+| Skill                                      | What it does                                                                                                                                                     | Say                           |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| [plan-work-unit](skills/plan-work-unit/)   | Writes a work contract (goal, acceptance criteria, scope, non-goals) into one issue and posts an implementation plan grounded in the code. Stops before coding.  | "Plan #12"                    |
+| [plan-and-handle](skills/plan-and-handle/) | Plans one or more issues, then gives each ready plan to its own implementer in an isolated checkout, a few at a time, each ending in a PR.                       | "Plan and handle #12 and #14" |
+| [standup](skills/standup/)                 | Checks every open tracker issue against live issues and PRs, reports what's done, underway, startable, waiting on you, or stale, and runs only what you approve. | "Standup"                     |
+| [sprint](skills/sprint/)                   | Runs a standup, then keeps agreed work moving: starts each unit once what it waits on merges, until something breaks, a set time arrives, or you end it.         | "Sprint until 18:00"          |
+| [fixit](skills/fixit/)                     | Ranks open bug and chore issues that no tracker lists by value against effort, shows the evidence for each score, and runs only the ones you pick.               | "Fixit, top five"             |
+
+### Ship Pull Requests
+
+| Skill                                              | What it does                                                                                                                                                             | Say                            |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| [visual-evidence](skills/visual-evidence/)         | Captures tight before/after screenshots of a UI change, checks them for sensitive data, and attaches them to the PR.                                                     | "Add before/after screenshots" |
+| [babysit-pr](skills/babysit-pr/)                   | Watches a PR through CI and any automated reviewer, fixes red checks and clear-cut findings, and brings you only the judgment calls.                                     | "Babysit this PR"              |
+| [land-approved-prs](skills/land-approved-prs/)     | Merges each PR you approved, one at a time, fixing only what a just-landed change requires, then cleans up. Anything that needs new work or a decision goes back to you. | "Land the approved PRs"        |
+| [fix-handed-back-prs](skills/fix-handed-back-prs/) | Rechecks each PR a landing batch handed back against the current default branch, asks you only your decisions, then reworks and verifies it.                             | "Fix the hand-backs"           |
+| [merge-cleanup](skills/merge-cleanup/)             | Tidies up after a merge: deletes the branch and its clean worktree, confirms the issue closed, and updates trackers.                                                     | "Merged, clean up"             |
+
+### Evaluate and Improve
+
+| Skill                                            | What it does                                                                                                                                                                                                        | Say                                            |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| [council](skills/council/)                       | Has independent reviewers from the models you name, or one per provider your agent can reach, check a change or score candidates, and keeps only findings that hold up. Costly, so save it for changes that matter. | "Review this PR with a Neon 4 and Sol council" |
+| [trial-model](skills/trial-model/)               | Hands one stage of real work to a candidate model, reviews what it produces, and logs how it did.                                                                                                                   | "Trial Gemini 4 Neon for implementation"       |
+| [prepare-hill-climb](skills/prepare-hill-climb/) | Builds the score a climb will chase and proves it can tell better from worse beyond noise.                                                                                                                          | "Set up scoring for build time"                |
+| [hill-climb](skills/hill-climb/)                 | Improves code, prompts, or config against a proven score one hypothesis at a time, keeps only gains past noise, and delivers them as a PR.                                                                          | "Hill-climb test time to under 60 seconds"     |
+| [reflect](skills/reflect/)                       | Mines a session for corrections and stumbles and proposes lasting fixes: a script or check first, a prompt edit last.                                                                                               | "Reflect on this session"                      |
+
+### Write for People and Agents
+
+| Skill                                          | What it does                                                                                                             | Say                            |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| [write-plainly](skills/write-plainly/)         | Makes replies, PRs, docs, and handoffs clear on the first read: the point first, short sentences, plain words.           | "Write plainly"                |
+| [refine-exposition](skills/refine-exposition/) | Revises explanatory or argumentative prose for flow without changing its meaning or voice, calibrating to your feedback. | "Revise this chapter for flow" |
+| [prompt-crafter](skills/prompt-crafter/)       | Writes, edits, and audits agent prompts such as `AGENTS.md`, `CLAUDE.md`, and skills, for Claude and Codex alike.        | "Audit my AGENTS.md"           |
+
+## Installation
+
+### Quick Install
 
 The [`skills` CLI](https://github.com/vercel-labs/skills) installs straight
 from this repo (no clone) on macOS, Linux, and Windows:
@@ -22,37 +107,12 @@ npx skills add freeasinbird/free-skills --skill '*'                  # every ski
 
 It symlinks into your agent's skills directory; `npx skills update` keeps them
 current, and `npx skills add --help` lists scope flags (`-g`, `-a`, `--copy`).
-For manual setup or linking every skill from a clone, see
-[Installation](#installation).
 
-## Skills
+Some skills call others: plan-and-handle runs plan-work-unit; standup,
+sprint, and fixit run plan-and-handle; and land-approved-prs runs
+merge-cleanup. The simplest choice is to install every skill.
 
-<!-- Listed alphabetically by skill name. Insert new skills in order. -->
-
-| Skill                                              | Description                                                                                                                                                                                                                                      |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [agent-setup](skills/agent-setup/)                 | Set up a project for agent-driven development: generates AGENTS.md with managed workflow sections, PR template, and repo scaffolding, with optional decision records (devlog) per profile                                                        |
-| [babysit-pr](skills/babysit-pr/)                   | Babysit an open PR through CI and any automated reviewer, using a conductor where supported: fix red checks and clear-cut findings, surface judgment calls, and converge on a severity bar that rises with the rounds                            |
-| [council](skills/council/)                         | Convene a panel of independent reviewers from as many model providers as the host reaches: state the cost first, stage members, count only confirmed findings, and score blinded candidates without a verdict                                    |
-| [fix-handed-back-prs](skills/fix-handed-back-prs/) | Take a landing batch's handed-back PRs back to landable: recheck each against the current default branch, rework what it dictates, and ask the owner's decisions. Verify each one, and re-approve only on the owner's word in the session        |
-| [fixit](skills/fixit/)                             | Rank a project's untracked bugs, chores, and measured optimizations by value against effort, show the owner the list with its evidence, then run only the issues the owner agrees to as one plan-and-handle batch                                |
-| [hill-climb](skills/hill-climb/)                   | Improve an artifact toward a target score in measured attempts: agree a goal file with the owner, prove and freeze the check, keep only gains past noise with guards green, log every attempt, and deliver a PR                                  |
-| [land-approved-prs](skills/land-approved-prs/)     | Land every PR the owner approved, one at a time under a forge-side lock: read each against what landed, rework only what a landed change dictates, merge, clean up, and hand back the rest. Then sweep landed branches' clean worktrees          |
-| [license-philosopher](skills/license-philosopher/) | Apply the Free as in Bird licensing philosophy: suggests and adds the appropriate copyleft license (CC BY-SA 4.0, LGPL-3.0, MPL-2.0, GPL-3.0, or AGPL-3.0) based on the project type                                                             |
-| [merge-cleanup](skills/merge-cleanup/)             | Clean up merged GitHub or compatible GitHub Enterprise PRs and reconcile project obligations, and sweep merged branches' worktrees; requires a shell with Bash, Git, required utilities, and authenticated GitHub CLI                            |
-| [plan-and-handle](skills/plan-and-handle/)         | Plan one issue or a batch, listed or from a tracker, with one planner per unplanned unit, then hand each startable plan to an implementer in an isolated checkout, at most N at once, and report one status table                                |
-| [plan-work-unit](skills/plan-work-unit/)           | Turn an assigned issue into a workable unit: complete the authoritative work-contract record and one code-grounded implementation plan, then stop before claiming or implementing it                                                             |
-| [prepare-hill-climb](skills/prepare-hill-climb/)   | Prepare a climb's check before hill-climb runs: choose the metric and target, build a program, reference, or council check, prove and freeze it, map its blind spots, and leave a draft goal file and proof record                               |
-| [prompt-crafter](skills/prompt-crafter/)           | Write, edit, and review reusable agent prompt payloads (CLAUDE.md / AGENTS.md content, skill prompts, chat instructions) for Claude and ChatGPT/Codex: taxonomy-driven audits, cross-tool alignment, and a mechanical verification battery       |
-| [refine-exposition](skills/refine-exposition/)     | Revise explanatory prose for natural reading while preserving meaning: calibrate from author feedback, work section by section, and make a targeted second pass                                                                                  |
-| [reflect](skills/reflect/)                         | Turn a session's corrections and stumbles into durable fixes: keep only lasting lessons, route each to a script or check first, a skill trigger second, and prose last, and change nothing before approval                                       |
-| [sprint](skills/sprint/)                           | Keep agreed work moving after a standup: list the units that would follow, then start each one when what it waits on has merged, until a stop, an end time, or the owner ends it                                                                 |
-| [standup](skills/standup/)                         | Hold one project's standup over its open trackers: survey them read-only against live claims and PRs, report what's done, underway, startable, and drifted, then run only the numbered actions the owner agrees to                               |
-| [trial-model](skills/trial-model/)                 | Trial a candidate model on one stage of real work: the lead reviews its plan or diff over up to three rounds, fixes what the candidate can't, and records the result in the transcript and a local ledger                                        |
-| [visual-evidence](skills/visual-evidence/)         | Capture tight, deterministic before/after screenshots of a UI change for PR reviewers, or take ones that already exist, then review and upload them with `gh --attach`, falling back to an installed gh-imgup                                    |
-| [write-plainly](skills/write-plainly/)             | Write prose a busy reader understands on the first pass: lead with the point, short concrete sentences, ordinary words and contractions, direct about disagreement and uncertainty; for replies, PRs, issues, plans, reviews, handoffs, and docs |
-
-## Installation
+### Where Agents Look
 
 Install a skill by putting its `SKILL.md` directory where your agent looks for
 skills:
@@ -60,9 +120,6 @@ skills:
 - **Claude Code**: `~/.claude/skills/<name>/`
 - **Codex**: `~/.agents/skills/<name>/`
 - **Antigravity**: `~/.gemini/config/skills/<name>/`
-
-The [quick install](#quick-install) above is the easiest path; use the methods
-below for manual setup or a git-tracked local clone.
 
 ### Manual Install
 
