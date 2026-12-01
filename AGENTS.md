@@ -311,9 +311,9 @@ date before merging. Before editing workflows or branch protection, read
   - **Slug:** `freeasinbird/free-skills`. Pass
     `--repo freeasinbird/free-skills` to `gh`; never derive the owner from a
     sibling project.
-  - **Consumers:** `babysit-pr`, `land-approved-prs`, `merge-cleanup`,
-    and `visual-evidence` read this record before inferring a repository
-    from a remote.
+  - **Consumers:** `babysit-pr`, `fix-handed-back-prs`, `land-approved-prs`,
+    `merge-cleanup`, and `visual-evidence` read this record before inferring
+    a repository from a remote.
 
 - **Land approved PRs by label.** This project has the following landing
   record:
@@ -334,7 +334,8 @@ date before merging. Before editing workflows or branch protection, read
   - **Base-advance checks:** none.
   - **Reviewer:** `none`. The project has no automated reviewer.
   - **Consumer:** `land-approved-prs` reads this record from the default
-    branch's tip. Update the skill if the record's shape changes.
+    branch's tip, and so does `fix-handed-back-prs`. Update both skills if
+    the record's shape changes.
 
 ### Post-merge obligations
 
