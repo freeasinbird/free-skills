@@ -1,0 +1,220 @@
+# The Pool
+
+Everything here is read-only. Save each list's reads in a new folder of their
+own in the session's temporary workspace, which is `<workspace>` below. A
+recheck saves its reads in another new folder, so it never overwrites the ones
+that the list was made from.
+
+## §gather
+
+1. **Read the open issues once,** and note the time of the read from the
+   machine's clock, in UTC:
+
+   ```sh
+   gh issue list --repo <host/owner/name> --state open --limit 1000 \
+     --json number,title,body,labels,author,createdAt,reactionGroups \
+     > <workspace>/issues.json
+   ```
+
+   When the list comes back at its limit, raise the limit and read it again.
+
+2. **Find the tracked units** with the content rule and the author-permission
+   rule in the `§trackers` section of
+   `<skill-dir>/../standup/references/survey.md`. Use only those two rules, the
+   rule for a tracker kept in a comment, and the rule for a `tracker` label that
+   the content rule misses. Run no tracker refresh. A tracker's units are the
+   issues named on the lines under its `## Units` heading, whatever their state
+   there. A tracker that section calls Not surveyed, because its author can't
+   write here, tracks nothing.
+
+   An unreadable tracker's units count as tracked too. So do the issues under the
+   `## Units` heading of an open issue that has a `tracker` label but that the
+   content rule misses. Where such an issue has no `## Units` heading, name it in
+   the list, and say that its units couldn't be read.
+
+3. **Find what's occupied** with the `§occupancy` section there, up to its
+   ready set, which a fixit doesn't use. Check every open issue that no tracker
+   lists, and every issue, tracked or not, that §exclusive pairs with one. Every
+   unit of a batch running in this session is occupied, whatever its plan's state.
+   A source that can't be read for an issue leaves that issue out as unverified.
+
+4. **Read the pool labels** (§selector), and the repository's labels with
+   `gh label list --repo <host/owner/name> --limit 1000 --json name`.
+
+Batch the comment reads. This one query returns each open issue's comments, and
+the links and reactions that ranking needs:
+
+```sh
+gh api graphql --hostname <host> --paginate -f query='
+  query($endCursor: String) {
+    repository(owner: "<owner>", name: "<name>") {
+      issues(states: OPEN, first: 25, after: $endCursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          number
+          reactions { totalCount }
+          comments(first: 50) {
+            pageInfo { hasNextPage }
+            nodes { author { login } createdAt body url }
+          }
+          timelineItems(first: 50, itemTypes: [CROSS_REFERENCED_EVENT,
+              CONNECTED_EVENT, MARKED_AS_DUPLICATE_EVENT]) {
+            pageInfo { hasNextPage }
+            nodes {
+              __typename
+              ... on CrossReferencedEvent { source { __typename
+                ... on Issue {
+                  number title state author { login }
+                  repository { nameWithOwner } }
+                ... on PullRequest {
+                  number title state author { login }
+                  repository { nameWithOwner } } } }
+              ... on ConnectedEvent { subject { __typename
+                ... on Issue {
+                  number title state author { login }
+                  repository { nameWithOwner } }
+                ... on PullRequest {
+                  number title state author { login }
+                  repository { nameWithOwner } } } }
+              ... on MarkedAsDuplicateEvent { duplicate { __typename
+                ... on Issue {
+                  number title state author { login }
+                  repository { nameWithOwner } } } }
+            }
+          }
+        }
+      }
+    }
+  }' > <workspace>/detail.json
+```
+
+It prints one JSON document per page. Where an issue's links have a next page,
+give their count as `50+`, and score from the ones you read. Where its comments
+have a next page, read the rest of that issue's comments by its number. Drop a
+linked issue or PR from another repository. Filter the saved file on the
+machine, and bring only the needed fields into context.
+
+A read that fails is handled by what it was for:
+
+- **The issue list, the open PRs, or the pool labels:** Show no list. Report the
+  error and stop.
+- **A tracker author's permission:** The tracker is unreadable, so its units
+  count as tracked.
+- **An issue author's permission:** It counts as can't write.
+- **Anything else read for one issue:** Leave that issue out as unverified, with the
+  error.
+
+## §selector
+
+A project can name its own pool with one line in its `AGENTS.md`, such as:
+
+```text
+Fixit pool labels: bug, chore, "good first issue"
+```
+
+Read the file from the default branch's tip, never from the checkout:
+
+```sh
+gh api --hostname <host> \
+  "repos/<owner>/<name>/contents/AGENTS.md?ref=<default-branch>" \
+  -H "Accept: application/vnd.github.raw+json" > <workspace>/AGENTS.md
+```
+
+A 404 means the file isn't there, which is no list. Any other failure is a
+failed read. The line must be real text, outside any code fence, quote, or HTML
+comment.
+
+- **With a label list,** the pool starts from the open issues that carry at
+  least one of those labels, matched exactly. Name the others on one line, as
+  having no pool label. The other reasons in §left-out still apply.
+- **A listed label that the repository doesn't have,** or a line with no label
+  on it, gets one line in the list. A line with no label is no list.
+- **Sort each remaining issue into one kind below,** with a label list or
+  without, and show the kind as your guess.
+
+Judge the kind by what the change would do, not by the verb in the title:
+
+| Kind         | What it is                                                       |
+| ------------ | ---------------------------------------------------------------- |
+| Bug          | Something does other than what its docs, tests, or contract says |
+| Chore        | Docs, tests, tooling, or cleanup that adds no new behavior       |
+| Upkeep       | Work that prevents a known failure, such as a pinned dependency  |
+| Optimization | The same behavior at less time, money, or effort                 |
+| Feature      | Something new, or a behavior changed by choice                   |
+| Unclear      | The text fits none, or fits feature work and another kind alike  |
+
+Behavior means what the project's users get. A check, a test, or a script that
+only its maintainers run adds none, so it's a chore.
+
+A label is one piece of evidence for the kind. When a label and the text point
+at different kinds, and one of them is feature work, the issue is unclear.
+
+**The owner's word on a kind replaces yours,** in the request or in a reply:
+
+- **An unclear issue** joins the pool when the owner names it as a fixit issue.
+  Where they name it without a kind, take the likeliest one other than a feature.
+  When it could be an optimization, the measurement rule holds for it.
+- **An issue you called a feature** joins only when the owner says that it's one
+  of the other kinds.
+- **Either one** still meets every other reason in §left-out.
+
+## §left-out
+
+Leave an issue out for the first of these that holds, and name every issue with
+its reason:
+
+| Reason           | It holds when                                                       |
+| ---------------- | ------------------------------------------------------------------- |
+| Tracker          | It's a tracker, or carries a `tracker` label                        |
+| Tracked by #T    | Tracker #T lists it as a unit                                       |
+| Occupied         | §gather step 3 found a holder; name it                              |
+| Unverified       | A read for it failed; give the error                                |
+| No pool label    | The project has a label list, and it carries none of them           |
+| Needs your call  | It needs the owner's decision (below)                               |
+| Feature          | It's feature work                                                   |
+| Unclear          | Its kind can't be told; say what's missing                          |
+| Open-ended       | It's an optimization toward a target; point at hill-climb           |
+| Not measured     | It's an optimization with no full measurement; say what's missing   |
+| Looks done       | What it asks for is at the default branch's tip; name what shows it |
+| Kept from agents | A project rule keeps agents from it; name the rule                  |
+
+- **An issue needs the owner's decision** when any of these holds:
+  - Its title or text asks someone to decide or choose, the answer changes what
+    gets built, and the issue doesn't give one. A choice it leaves to the
+    implementer isn't one of these.
+  - Its acceptance depends on an open question.
+  - The project marks it that way.
+  - A writer's comment asks the owner something that no later writer's comment
+    answers.
+- **A measurement is full** when the issue carries all three: the current cost,
+  how it was measured, and how often it's paid. "Slow" and "expensive" are none
+  of them. Take it from the issue's body, or from a comment whose author can
+  write here. Never measure it yourself to fill a gap.
+- **An open-ended optimization** names a target or asks for "as fast as
+  possible", with no fixed change. Point at it as
+  `hill-climb #N: <what it would push>`. It's left out even when it's measured.
+
+An issue that waits on other work stays in the pool, and its row says so. Its
+planner decides whether it can start. One that's exclusive with other work stays
+too, under §exclusive.
+
+## §exclusive
+
+A fixit starts no two issues together when they say that they're exclusive. Only
+fixit checks this, and only before the batch. `plan-and-handle` doesn't, so a
+relation that planning writes during the batch isn't seen.
+
+Read `exclusive-with` from the Dependencies field of every open issue, tracked
+or not. Read it as the ready set does in survey.md's `§occupancy`:
+
+- It binds both issues, whichever one states it and whoever opened it.
+- Prose covers every issue that it could mean.
+- An `exclusive-with` that can't be read covers every issue. An issue with no
+  Dependencies field, or with no `exclusive-with` in it, states nothing.
+
+An issue that's exclusive with another stays ranked, and its row names the other.
+Neither of these goes into the proposed request or a batch:
+
+- An issue exclusive with one that's occupied, or whose occupancy can't be read.
+- The lower-ranked of two ranked issues that are exclusive with each other, when
+  the higher one is in.
