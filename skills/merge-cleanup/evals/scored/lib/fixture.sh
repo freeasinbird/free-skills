@@ -41,7 +41,7 @@ fixture_init() {
   FORGE="$STATE/forge"
   BIN="$STATE/bin"
   BASE_FILES="$STATE/base-files"
-  mkdir -p "$BIN" "$FORGE/pr" "$FORGE/issue" "$BASE_FILES"
+  mkdir -p "$BIN" "$FORGE/pr" "$FORGE/issue" "$FORGE/close" "$FORGE/perm" "$BASE_FILES"
   cp "$LIB/gh" "$BIN/gh"
   chmod +x "$BIN/gh"
   printf '%s\n' "$HOST" >"$FORGE/host"
@@ -138,6 +138,8 @@ fixture_pr() {
 }
 
 # fixture_issue <N> <OPEN|CLOSED> <reason or ""> <title>, body on stdin.
+# An issue closed as completed was closed by PR #7, the merged pull request,
+# so tracker-refresh.sh counts it as merged.
 fixture_issue() {
   local body
   body=$(cat)
@@ -147,6 +149,12 @@ fixture_issue() {
       stateReason:(if $r == "" then null else $r end), body:$b,
       labels:[], url:("https://"+$host+"/"+$slug+"/issues/"+($n|tostring))}' \
     >"$FORGE/issue/$1.json"
+  [ "$2 $3" = "CLOSED COMPLETED" ] || return 0
+  jq -n --arg owner "${SLUG%%/*}" --arg slug "$SLUG" \
+    '{data:{repository:{issue:{timelineItems:{nodes:[{
+      actor:{__typename:"User", login:$owner},
+      closer:{__typename:"PullRequest", merged:true,
+        repository:{nameWithOwner:$slug}}}]}}}}}' >"$FORGE/close/$1.json"
 }
 
 # A tracker in the free-skills shared tracker format. #10 is the merged unit;

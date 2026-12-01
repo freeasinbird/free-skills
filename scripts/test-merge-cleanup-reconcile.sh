@@ -174,6 +174,13 @@ for arg in "$@"; do
     repos/*) path="$arg" ;; esac
   prev="$arg"
 done
+# tracker-refresh.sh reads who closed an issue closed as completed; every
+# such close here is by a merged pull request.
+if [ "$verb" = graphql ]; then
+  echo '{"data":{"repository":{"issue":{"timelineItems":{"nodes":[{"actor":{"__typename":"User","login":"owner"},"closer":{"__typename":"PullRequest","merged":true,"repository":{"nameWithOwner":"acme/app"}}}]}}}}}' \
+    | jq -r "$jqf"
+  exit
+fi
 case "$path" in
   repos/acme/app/commits/main)
     n=$(( $(cat "$FIX/count.tip" 2>/dev/null || echo 0) + 1 ))

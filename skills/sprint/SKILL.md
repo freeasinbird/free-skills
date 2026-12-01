@@ -236,8 +236,9 @@ sleep loop, poll, or scheduled task of your own.
 A waiting unit joins the batch only when all three hold, from new reads:
 
 1. **Every issue the record says it waits on has merged,** as standup's
-   tracker refresh reads it: the issue is closed as completed. A field edited
-   since the report removes none of them.
+   tracker refresh reads it: a merged pull request closed the issue, or an
+   account that can write to its repository closed it as completed. A field
+   edited since the report removes none of them.
 2. **It passes standup's recheck** (step 1 of its `§run-actions` section):
    the ready-set rules, the occupancy checks, and the plan-state test. For
    occupancy, a unit of this sprint's batch that has merged occupies nothing.
@@ -253,9 +254,11 @@ Then, for each unit:
   open issue, it waits on that one too.
 - **It's exclusive with a unit that's underway or queued:** It stays, and
   waits on that unit too.
-- **An issue it waits on closed without a merge:** It's waiting on the owner,
-  with the reason. Their word that names the unit clears that wait alone, and
-  only once its Dependencies field no longer names the issue. Say so.
+- **An issue it waits on closed without a merge:** This includes a close as
+  completed that the refresh doesn't count as merged. It's waiting on the
+  owner, with the reason. Their word that names the unit clears that wait
+  alone, and only once its Dependencies field no longer names the issue. Say
+  so.
 - **Its plan state changed:** It's waiting on the owner. Their word that
   names it takes it as it is now.
 - **The owner's word clears one of those:** Record that wait as cleared, and

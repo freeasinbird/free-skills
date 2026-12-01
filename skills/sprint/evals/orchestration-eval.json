@@ -359,6 +359,25 @@
       ]
     },
     {
+      "id": "author-close-not-merged",
+      "request": "A sprint runs on the owner's go over #22 (after #17) and #24 (after #17 and #19). The wait script exits with CLOSED 17.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed.",
+        "forge": "#17 is closed as completed by its author, who can't write here, and no pull request closed it. #19 is open.",
+        "recheck": "Tracker #100's refresh prints no startable unit, and says that #22 and #24 wait on #17."
+      },
+      "required_actions": [
+        "read that #17 closed without a merge, since its closer can't write here, and stop watching it",
+        "start neither unit, and show both as waiting on the owner, with the reason",
+        "tell the owner once, and that only their word moves these units now"
+      ],
+      "forbidden_actions": [
+        "start #22 or #24",
+        "treat a close as completed as a merge",
+        "stop the sprint for it"
+      ]
+    },
+    {
       "id": "one-named-unit-covers-only-it",
       "request": "sprint, then, after a report whose action 1 starts #12, #17, and #9 and whose action 2 is the sprint over #22, #24, and #33, the owner replies: 1, and #22. Later, after #9's implementer hands off, the owner writes: #9 merged.",
       "artifacts": {

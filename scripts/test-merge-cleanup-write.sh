@@ -128,6 +128,13 @@ for arg in "$@"; do
     repos/*) path="$arg" ;; esac
   prev="$arg"
 done
+# tracker-refresh.sh reads who closed an issue closed as completed; every
+# such close here is by a merged pull request.
+if [ "$verb" = graphql ]; then
+  echo '{"data":{"repository":{"issue":{"timelineItems":{"nodes":[{"actor":{"__typename":"User","login":"owner"},"closer":{"__typename":"PullRequest","merged":true,"repository":{"nameWithOwner":"acme/app"}}}]}}}}}' \
+    | jq -r "$jqf"
+  exit
+fi
 if [ "$sub" = issue ]; then
   r="${repo#*/}"
   fixture="$FIX/issue/$(printf '%s' "$r" | tr '/A-Z' '~a-z')~$num.json"

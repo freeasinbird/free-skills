@@ -128,9 +128,20 @@ is checked once, before the opening message, right after the occupancy check.
    words that say to hold it. A Hold line inside a code block or a quote
    doesn't count. The owner's own words that name the unit and say to start it
    anyway lift a hold.
-5. **Its blockers cleared.** Each blocker the plan names has closed as
-   completed, or has merged for a PR. A blocker that names another event hasn't
-   cleared.
+5. **Its blockers cleared.** Each blocker the plan names has merged for a PR.
+   An issue blocker clears only when a pull request merged in its repository
+   closed it, or an account that can write to its repository closed it as
+   completed. A blocker that names another event hasn't cleared. Read the
+   issue's last close event, and pass a closer of type `PullRequest` with
+   `merged` true and this issue's repository as its `repository`. Otherwise
+   read a `User` actor's permission with the command in part 3, and pass only
+   `admin` or `write`. A permission refused for want of push access fails, as
+   does any other actor, or none:
+
+   ```sh
+   gh api graphql --hostname <host> -f owner=<owner> -f name=<name> -F number=<N> \
+     -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){timelineItems(itemTypes:[CLOSED_EVENT],last:1){nodes{... on ClosedEvent{actor{__typename login} closer{__typename ... on PullRequest{merged repository{nameWithOwner}}}}}}}}}'
+   ```
 
 **A failed check never plans the unit.** A part that doesn't hold, a read that
 failed, or a result you can't tell leaves the unit out. Don't start a planner

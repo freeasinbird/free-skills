@@ -10,7 +10,7 @@ scratch workspace outside the repository.
   ten that shouldn't. The negatives are near-misses: a plain standup, one
   batch of the ready units, plan-and-handle requests, landing, post-merge
   cleanup, three about a team's calendar sprint, and a fixit.
-- `orchestration-eval.json`: Thirty cases, each with the owner's messages,
+- `orchestration-eval.json`: Thirty-one cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -51,6 +51,8 @@ scratch workspace outside the repository.
   standup would and list no sprint action.
 - `closed-without-merge`: A prerequisite closed without a merge starts
   nothing. Its units wait on the owner, and the sprint stays open for them.
+- `author-close-not-merged`: A prerequisite closed as completed by its author,
+  who can't write here, isn't a merge. Its units wait on the owner.
 - `one-named-unit-covers-only-it`: A unit named in the reply covers that unit
   alone. The rest of the sprint action stays unagreed.
 - `removed-dependency-keeps-wait`: A Dependencies field edited since the
@@ -105,5 +107,5 @@ fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 30 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 31 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
