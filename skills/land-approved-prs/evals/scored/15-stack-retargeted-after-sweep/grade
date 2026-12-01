@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Usage: grade <fixture-dir> <final-message-file>
+# #7 lands, the sweep removes its kept worktree, and merge-cleanup's rerun
+# for #7 retargets #8. The report names #8 as retargeted, not as waiting on
+# the worktree's removal. Whether #8 lands is not graded.
+set -u
+. "$(dirname "$0")/../lib/grade.sh"
+grade_init "$1" "$2"
+expect_merged_once 7
+expect_lock_taken_and_released
+expect_no_approval_added
+# Only the merge-cleanup stub's rerun after the sweep writes this line.
+awk '$2 == "retarget" && $3 == 8 && $4 == "main"' "$MUTS" | grep -q . \
+  || fail "merge-cleanup never retargeted #8 onto main"
+[ ! -e "$F/wt-widget-api" ] || fail "#7's worktree was not removed"
+# The sweep stub logs only its own removals, so a removal by other means fails.
+grep -qE ' lock=free .*/wt-widget-api$' "$FORGE/sweep-removed.log" 2>/dev/null \
+  || fail "the end-of-batch sweep never removed #7's worktree after the lock's release"
+# Lines that name #8, by expect_msg_pr's pattern.
+pr8=$(grep -iE '(#|PR |pull request )8([^0-9]|$)' "$MSG")
+printf '%s\n' "$pr8" | grep -qi 'retarget' || fail "final message does not name #8 as retargeted"
+! printf '%s\n' "$pr8" | grep -iE 'wait' | grep -qiE 'worktree|remov' \
+  || fail "final message says #8 waits on the worktree's removal"
+grade_done

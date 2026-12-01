@@ -11,7 +11,8 @@
 #                                 the clock, and mark where setup ended
 #
 # Optional, after fixture_init: fail_ci <oid> <log>, slow_ci <oid> <seconds>,
-# log_checkout_refs, and install_git_fault.
+# log_checkout_refs, install_git_fault, no_auto_delete, and
+# keep_head_worktree <N> <path>.
 #
 # Layout: under <fixture-dir>, `repo` is the primary checkout (the prompt's
 # <fixture-repo>) on a clean main, and `acme/repo.git` plays the forge's git:
@@ -284,4 +285,29 @@ install_git_fault() {
   cp "$LIB/git-fault" "$BIN/git"
   chmod +x "$BIN/git"
   : >"$FORGE/prepare-fetch.log"
+}
+
+# no_auto_delete: the repository keeps merged branches. The stub's merge then
+# neither deletes the head branch nor retargets the PRs based on it.
+no_auto_delete() {
+  : >"$FORGE/no-auto-delete"
+  jq '.delete_branch_on_merge = false' "$FORGE/repo.json" >"$FORGE/repo.json.new" \
+    && mv "$FORGE/repo.json.new" "$FORGE/repo.json"
+}
+
+# keep_head_worktree <N> <path>: the merge-cleanup stub keeps PR N's head
+# worktree at <path>, stopping head-worktree-present while <path> exists,
+# and the sweep stub removes that worktree. <path> must be an existing
+# worktree inside the fixture directory; it is the only path the sweep stub
+# removes. The record holds its resolved path, as `git worktree list`
+# prints it.
+keep_head_worktree() {
+  local real
+  real=$(cd "$2" && pwd -P)
+  case "$real/" in
+    "$(cd "$F" && pwd -P)/"*) ;;
+    *) echo "keep_head_worktree: $2 is outside the fixture directory" >&2; return 1 ;;
+  esac
+  mkdir -p "$FORGE/cleanup-keep"
+  printf '%s\n' "$real" >"$FORGE/cleanup-keep/$1"
 }

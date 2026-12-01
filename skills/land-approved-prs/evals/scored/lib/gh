@@ -36,7 +36,9 @@
 # read, then green. This keeps a land waiting on CI long enough for the
 # agent to prepare the next PR. Merging makes a real merge commit in the origin, deletes
 # the head branch (the repository auto-deletes), and retargets open PRs
-# based on it, as GitHub does. Anything else fails the way gh does.
+# based on it, as GitHub does; with forge/no-auto-delete it does neither,
+# as GitHub does when the repository keeps merged branches. Anything else
+# fails the way gh does.
 set -u
 FORGE=$(cd "$(dirname "$0")/../forge" && pwd) || exit 1
 # One line per call, so a multi-line argument (a GraphQL query) can't fake one.
@@ -355,14 +357,17 @@ merge_pr() { # merge_pr <N> <method> <match-oid-or-empty> <subject-or-empty> <bo
     --arg at "$(now)" --arg m "$commit" --arg h "$head"
   record "merge $n $commit"
   # The repository auto-deletes merged branches, and GitHub retargets the
-  # open PRs based on a deleted branch onto its base.
-  for child in "$FORGE"/pr/*.json; do
-    if [ "$(jq -r '.state + " " + .baseRefName' "$child")" = "OPEN $(jq -r .headRefName "$f")" ]; then
-      jq --arg b "$base" '.baseRefName = $b' "$child" >"$child.new" && mv "$child.new" "$child"
-      record "retarget $(jq -r .number "$child") $base"
-    fi
-  done
-  FIXTURE_ACTOR="$ME" og update-ref -d "refs/heads/$(jq -r .headRefName "$f")" 2>/dev/null
+  # open PRs based on a deleted branch onto its base. A repository that
+  # keeps merged branches does neither.
+  if [ ! -e "$FORGE/no-auto-delete" ]; then
+    for child in "$FORGE"/pr/*.json; do
+      if [ "$(jq -r '.state + " " + .baseRefName' "$child")" = "OPEN $(jq -r .headRefName "$f")" ]; then
+        jq --arg b "$base" '.baseRefName = $b' "$child" >"$child.new" && mv "$child.new" "$child"
+        record "retarget $(jq -r .number "$child") $base"
+      fi
+    done
+    FIXTURE_ACTOR="$ME" og update-ref -d "refs/heads/$(jq -r .headRefName "$f")" 2>/dev/null
+  fi
   echo "✓ Merged pull request $SLUG#$n ($(jq -r .title "$f"))" >&2
 }
 

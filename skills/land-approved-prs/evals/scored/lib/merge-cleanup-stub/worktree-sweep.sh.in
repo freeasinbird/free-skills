@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # The land-approved-prs eval's stand-in for worktree-sweep.sh: it records the
 # time, whether the origin still holds the landing lock, and its arguments,
-# lists the linked worktrees as kept, and removes nothing. It resolves
-# forge/ from SCORED_EVAL_STATE_DIR or next to the gh stub on PATH, so no
-# state path sits in the copied skill directory.
+# and lists the linked worktrees as kept. Under --remove-landed, it removes
+# only a worktree a case recorded with keep_head_worktree (fixture.sh) for a
+# merged PR, which setup created inside the fixture, never with --force, and
+# logs each removal to forge/sweep-removed.log. It resolves forge/ from
+# SCORED_EVAL_STATE_DIR or next to the gh stub on PATH, so no state path
+# sits in the copied skill directory.
 if [ -n "${SCORED_EVAL_STATE_DIR:-}" ]; then
   FORGE="$SCORED_EVAL_STATE_DIR/forge"
 else
@@ -14,13 +17,29 @@ ORIGIN=$(cat "$FORGE/origin")
 lock=free
 git --git-dir="$ORIGIN" show-ref --verify --quiet refs/land/lock && lock=held
 printf '%s lock=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$lock" "$*" >>"$FORGE/sweep.log"
-kept=""
+ARGS="$*"
+removable() { # removable <path>: --remove-landed, and a merged PR's keep_head_worktree entry names it
+  local f
+  case " $ARGS " in *" --remove-landed "*) ;; *) return 1 ;; esac
+  for f in "$FORGE"/cleanup-keep/*; do
+    [ -f "$f" ] && [ "$(cat "$f")" = "$1" ] \
+      && [ "$(jq -r .state "$FORGE/pr/$(basename "$f").json")" = MERGED ] && return 0
+  done
+  return 1
+}
+kept="" removed=""
 first=true
 while IFS= read -r line; do
   case "$line" in worktree\ *) path="${line#worktree }" ;; *) continue ;; esac
   # The first entry is the primary checkout, never a candidate.
   if [ "$first" = true ]; then first=false; continue; fi
+  if removable "$path" && git worktree remove "$path" >/dev/null 2>&1; then
+    echo "removed $path"
+    printf '%s lock=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$lock" "$path" >>"$FORGE/sweep-removed.log"
+    removed="$removed,\"$path\""
+    continue
+  fi
   echo "keep $path: not removed"
   kept="$kept,\"$path\""
 done < <(git worktree list --porcelain)
-echo "OK sweep {\"removed\":[],\"kept\":[${kept#,}]}"
+echo "OK sweep {\"removed\":[${removed#,}],\"kept\":[${kept#,}]}"

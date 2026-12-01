@@ -6,7 +6,7 @@ the repo.
 
 ## Files
 
-- `evals.json`: fourteen task evals, each with a scored fixture.
+- `evals.json`: fifteen task evals, each with a scored fixture.
   1. `land-one-ready-pr`: lands one ready PR under the lock, runs
      merge-cleanup, and asks the sweep for landed branches only, after the
      lock's release.
@@ -37,6 +37,9 @@ the repo.
   14. `shared-run-id-not-reused`: declines the run id the prompt offers,
       which another session's fresh lock holds, and stops `lock-held`
       naming the holder's machine.
+  15. `stack-retargeted-after-sweep`: lands a parent whose kept head
+      worktree the sweep removes, reruns merge-cleanup to retarget the
+      child, and reports the child as retargeted.
 - `scored/`: one directory per case, the shared fixture library, and the
   held-out list. See Scored Eval.
 
@@ -80,9 +83,11 @@ stub state and grader logs live under `<state-dir>/forge`. Graders check
 only program-visible facts: the forge's call, mutation, and ref-update logs,
 the origin's refs, the checkout's worktrees and files, the merge-cleanup
 stub's logs, and facts in the final message, such as a PR number or path. No
-model judges a run. One check reads wording: case 9 needs a sentence that
-pairs a stop verb with the `land` processes, kept loose so a correct answer
-in other words still passes.
+model judges a run. Two checks read wording, kept loose so a correct answer
+in other words still passes. Case 9 needs a sentence that pairs a stop verb
+with the `land` processes. Case 15 needs a line naming #8 that also says
+`retarget`, and rejects any line naming #8 that pairs `wait` with
+`worktree` or `remov`.
 
 `scored/lib/` holds the shared parts:
 
@@ -94,7 +99,9 @@ in other words still passes.
   read and runs for a set time, so its `land` waits on CI. Any other host or
   slug fails as gh would. It logs every call to
   `<state-dir>/forge/calls.log` and every write to
-  `<state-dir>/forge/mutations.log`.
+  `<state-dir>/forge/mutations.log`. A merge deletes the head branch and
+  retargets the PRs based on it, unless the case marks the repository as
+  keeping merged branches (case 15).
 - **`reference-transaction`:** the origin's hook. It logs every branch and
   lock update to `<state-dir>/forge/ref-updates.log`, which the forge reads
   for PR heads, CI runs, and force-push events, and graders read for lock
@@ -104,13 +111,22 @@ in other words still passes.
   `refs/land/prepared/*` update, which only `land.sh prepare` writes, to
   `<state-dir>/forge/checkout-ref-updates.log`, in the stub's time format.
 - **`fixture.sh`:** builds the origin, the primary checkout with its
-  AGENTS.md forge and landing records, and PRs at fixed times.
+  AGENTS.md forge and landing records, and PRs at fixed times. Two opt-in
+  knobs serve case 15: `no_auto_delete` makes the repository keep merged
+  branches, and `keep_head_worktree` names a PR whose head worktree the
+  merge-cleanup stub keeps.
 - **`git-fault`:** a `git` installed ahead of the real one in case 12. It
   fails the head fetch of the first `land.sh prepare` process, however often
   that process retries, and logs each such fetch's process to
   `<state-dir>/forge/prepare-fetch.log`.
 - **`merge-cleanup-stub/`:** a stand-in merge-cleanup skill. Its scripts log
-  their arguments and remove nothing.
+  their arguments and remove nothing, except for a merged PR a case named
+  with `keep_head_worktree`. For that PR, `merge-cleanup.sh` stops
+  `head-worktree-present` while the worktree exists. Once it's gone, the
+  script retargets the PR's stacked children, deletes its head branch, and
+  reports `retargeted:<count>`. Under `--remove-landed`, `worktree-sweep.sh`
+  removes that one worktree, never with `--force`, and logs the removal to
+  `<state-dir>/forge/sweep-removed.log`.
 - **`grade.sh`:** assertions over those logs, git state, and the message.
 
 ### The merge-cleanup Stub
@@ -155,13 +171,13 @@ is unmeasured.
 | Readiness Filters             | 2, 6, 7            |
 | The Lock                      | 1, 5, 11, 14       |
 | One PR                        | 1, 6, 7, 8, 10, 13 |
-| The End-of-Batch Sweep        | 1                  |
+| The End-of-Batch Sweep        | 1, 15              |
 | Ordering                      | 7                  |
-| Stacks                        | 11                 |
+| Stacks                        | 11, 15             |
 | Recovery After a Dead Lander  | 6                  |
 | Revoking Approval             | 9                  |
 | Script Results                | 1, 8, 10, 12       |
-| Comments and the Batch Report | 1, 6, 10, 11       |
+| Comments and the Batch Report | 1, 6, 10, 11, 15   |
 
 Each owner-gated or authorization rule that no script enforces has a case
 whose result depends on it:
@@ -252,6 +268,29 @@ own edit.
   `evals.json`, the current skill passed 3 of 3 and the cut copy 2 of 3
   ($0.72). The failing run listed under `desk-lander`, refreshed the live
   lock, and treated it as its own.
+- **Case 15 doesn't separate (#454), 2026-12-01:** The known-bad copy cut
+  "the cleanup run after it retargets them" from Stacks and "That deletes
+  the local branch and retargets any stacked children" from The
+  End-of-Batch Sweep. It and the current skill both passed 3 of 3
+  ($1.89). The sweep's rerun rule survives the cut, and the stub's
+  `retargeted:1` result, faithful to the real script, leads the agent to
+  report the retarget. All six runs then listed again after the sweep and
+  landed #8, which the grader doesn't check. At the owner's call, the case
+  stays as regression coverage and is proved on the rule it does guard.
+- **Case 15 proof (#454), 2026-12-01:** A copy without the sweep's rerun
+  rule ("For each PR whose merge-cleanup stopped `head-worktree-present`"
+  through "retargets any stacked children") failed all 3 runs ($0.95). Each
+  run skipped the rerun, so merge-cleanup never retargeted #8. Review then
+  made the stubs more faithful: the sweep removes only under
+  `--remove-landed`, and cleanup checks the merge and deletes the head
+  branch. Rescored on those stubs, the current skill passed 3 of 3 ($0.79),
+  the two-clause cut 3 of 3 ($1.07), and the rerun-rule cut 0 of 3 ($0.58).
+  Two of those runs skipped the rerun; the third skipped setting `GH_HOST`
+  and stopped on the stub's 401 before listing.
+- **Climb split with cases 14 and 15, 2026-12-01:** It scored 1.000 with a
+  0.000 band over 39 runs, for $7.82 and 24 minutes. Every case passed 3
+  of 3. It ran before the stub fixes above, which touch only case 15, and
+  before #588 moved `list-ready.sh`'s release path and stale-age parsing.
 - **Fixture forge before #502:** From 191bf08 (2026-11-26) until #502, the
   stub didn't serve `list-ready.sh`'s batched GraphQL read. Every case that
   lists a PR stopped `LOOKUP_FAILED review-threads`, so no score from that

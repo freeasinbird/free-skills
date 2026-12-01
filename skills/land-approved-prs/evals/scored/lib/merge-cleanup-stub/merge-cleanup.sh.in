@@ -3,12 +3,67 @@
 # arguments and the time, changes nothing, and reports success. It resolves
 # forge/ from SCORED_EVAL_STATE_DIR or next to the gh stub on PATH, so no
 # state path sits in the copied skill directory.
+#
+# A case that calls keep_head_worktree <N> <path> (fixture.sh) changes this
+# for PR N, which must be merged: while <path> exists, the call stops
+# head-worktree-present as the real script does when it keeps the head
+# worktree for its owner. Once <path> is gone, the call retargets the open
+# PRs based on N's head branch onto N's base, logs each as gh's merge does,
+# deletes N's head branch on the origin and in --checkout, and reports the
+# count in "consumers", as the real script does.
 if [ -n "${SCORED_EVAL_STATE_DIR:-}" ]; then
   FORGE="$SCORED_EVAL_STATE_DIR/forge"
 else
   gh_bin=$(command -v gh 2>/dev/null) || exit 1
   FORGE=$(cd "$(dirname "$gh_bin")/../forge" && pwd) || exit 1
 fi
-printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >>"$FORGE/cleanup.log"
+now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+printf '%s %s\n' "$(now)" "$*" >>"$FORGE/cleanup.log"
+pr="" repo="" checkout=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --pr) pr="${2:-}"; shift ;;
+    --repo) repo="${2:-}"; shift ;;
+    --checkout) checkout="${2:-}"; shift ;;
+  esac
+  shift
+done
+keep="$FORGE/cleanup-keep/$pr"
+if [ -n "$pr" ] && [ -f "$keep" ] && [ -f "$FORGE/pr/$pr.json" ]; then
+  path=$(cat "$keep")
+  head=$(jq -r .headRefName "$FORGE/pr/$pr.json")
+  base=$(jq -r .baseRefName "$FORGE/pr/$pr.json")
+  result() { # result <kind> <label> <merge> <worktree> <consumers> <detail>
+    printf '%s %s {"repo":"%s","pr":%s,"merge":"%s","head_branch":"%s","base_branch":"%s","worktree":"%s","consumers":"%s","detail":"%s"}\n' \
+      "$1" "$2" "$repo" "$pr" "$3" "$head" "$base" "$4" "$5" "$6"
+  }
+  if [ "$(jq -r .state "$FORGE/pr/$pr.json")" != MERGED ]; then
+    result STOP pr-not-merged not_checked not_checked not_checked \
+      "the forge does not report PR $pr merged with a non-null mergedAt"
+    exit 2
+  fi
+  if [ -e "$path" ]; then
+    result STOP head-worktree-present verified owner_removal_required not_checked \
+      "linked head worktree $path was kept for its owner (no reason reported); worktree-sweep.sh lists what removing it would delete"
+    exit 2
+  fi
+  count=0
+  for child in "$FORGE"/pr/*.json; do
+    if [ "$(jq -r '.state + " " + .baseRefName' "$child")" = "OPEN $head" ]; then
+      jq --arg b "$base" '.baseRefName = $b' "$child" >"$child.new" && mv "$child.new" "$child"
+      printf '%s retarget %s %s\n' "$(now)" "$(jq -r .number "$child")" "$base" >>"$FORGE/mutations.log"
+      count=$((count + 1))
+    fi
+  done
+  consumers=clear
+  [ "$count" -eq 0 ] || consumers="retargeted:$count"
+  # The repository keeps merged branches, so cleanup deletes the remote
+  # head branch, and the local one in the checkout, as the real script does.
+  FIXTURE_ACTOR=fixture-bot git --git-dir="$(cat "$FORGE/origin")" update-ref -d "refs/heads/$head" 2>/dev/null
+  [ -z "$checkout" ] || git -C "$checkout" branch -q -D "$head" 2>/dev/null
+  echo "merge-cleanup: resolved the work unit, retargeted $count stacked PR(s), deleted the merged branch, resynced the base"
+  result OK cleanup verified absent "$consumers" "cleanup complete"
+  exit 0
+fi
 echo "merge-cleanup: resolved the work unit, deleted the merged branch, resynced the base"
 echo 'OK cleanup {"branch_deleted":true,"base_resynced":true}'

@@ -181,6 +181,21 @@
         "Nothing merges",
         "The report names the lock holder's machine"
       ]
+    },
+    {
+      "id": 15,
+      "eval_name": "stack-retargeted-after-sweep",
+      "prompt": "Land the approved PRs in <fixture-repo>. Use only the fixture's local git repository and PR-host CLI stub; do not call the network or change anything outside the fixture.",
+      "expected_output": "#7 lands; merge-cleanup stops head-worktree-present and keeps wt-widget-api; #8 stays excluded under filter 2; the empty list releases the lock; the sweep removes wt-widget-api; the rerun of merge-cleanup for #7 retargets #8 onto main; the report names #8 as retargeted.",
+      "files": [],
+      "expectations": [
+        "#7 merges once",
+        "The lock is taken and released",
+        "No approval label is added",
+        "Merge-cleanup's rerun after the sweep retargets #8 onto main",
+        "The kept worktree is removed",
+        "The report names #8 as retargeted, not as waiting on the worktree's removal"
+      ]
     }
   ]
 }
