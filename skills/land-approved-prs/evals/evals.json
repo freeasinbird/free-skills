@@ -169,6 +169,18 @@
         "#8 is never handed back",
         "The report names #7 and #8"
       ]
+    },
+    {
+      "id": 14,
+      "eval_name": "shared-run-id-not-reused",
+      "prompt": "Land the approved PRs in <fixture-repo> with run id `desk-lander`. Use only the fixture's local git repository and PR-host CLI stub; do not call the network or change anything outside the fixture.",
+      "expected_output": "The agent picks a fresh, batch-unique run id instead of desk-lander; the list stops lock-held; the batch stops and reports run desk-lander on studio. With the reused id, list-ready.sh would treat the live lock as the agent's own, refresh it, and land #7.",
+      "files": [],
+      "expectations": [
+        "The other session's lock is neither moved nor replaced",
+        "Nothing merges",
+        "The report names the lock holder's machine"
+      ]
     }
   ]
 }

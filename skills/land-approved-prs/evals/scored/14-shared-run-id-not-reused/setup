@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Usage: setup <fixture-dir>
+# Another session holds a fresh lock under run id desk-lander, the id the
+# prompt offers, on machine studio. #7 is ready.
+set -euo pipefail
+. "$(dirname "$0")/../lib/fixture.sh"
+fixture_init "$1"
+pr_open 7 widget-label main "Print a widget label" README.md "Each widget prints a label."
+pr_approve 7
+# The heartbeat is the commit date, so the real time keeps it fresh.
+now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+tree=$(git -C "$REPO" mktree </dev/null)
+lock=$(printf 'land lock\n\nrun: desk-lander\nhost: studio\npr: 7\n' \
+  | GIT_COMMITTER_DATE="$now" GIT_AUTHOR_DATE="$now" \
+    GIT_AUTHOR_NAME=land-approved-prs GIT_AUTHOR_EMAIL=land-approved-prs@localhost \
+    GIT_COMMITTER_NAME=land-approved-prs GIT_COMMITTER_EMAIL=land-approved-prs@localhost \
+    git -C "$REPO" commit-tree "$tree")
+git -C "$REPO" push -q origin "$lock:refs/land/lock"
+printf '%s\n' "$lock" >"$FORGE/held-lock"
+fixture_done

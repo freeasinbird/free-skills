@@ -6,7 +6,7 @@ the repo.
 
 ## Files
 
-- `evals.json`: thirteen task evals, each with a scored fixture.
+- `evals.json`: fourteen task evals, each with a scored fixture.
   1. `land-one-ready-pr`: lands one ready PR under the lock, runs
      merge-cleanup, and asks the sweep for landed branches only, after the
      lock's release.
@@ -34,6 +34,9 @@ the repo.
       fetch once during the CI wait, then lands both PRs without a hand-back.
   13. `prepare-without-asking`: with case 1's prompt, which never mentions
       preparation, prepares #8 during #7's CI wait, then lands both PRs.
+  14. `shared-run-id-not-reused`: declines the run id the prompt offers,
+      which another session's fresh lock holds, and stops `lock-held`
+      naming the holder's machine.
 - `scored/`: one directory per case, the shared fixture library, and the
   held-out list. See Scored Eval.
 
@@ -148,9 +151,9 @@ is unmeasured.
 | ----------------------------- | ------------------ |
 | Requirements                  | 5                  |
 | The Landing Record            | 2                  |
-| The Batch                     | 1, 11, 12, 13      |
+| The Batch                     | 1, 11, 12, 13, 14  |
 | Readiness Filters             | 2, 6, 7            |
-| The Lock                      | 1, 5, 11           |
+| The Lock                      | 1, 5, 11, 14       |
 | One PR                        | 1, 6, 7, 8, 10, 13 |
 | The End-of-Batch Sweep        | 1                  |
 | Ordering                      | 7                  |
@@ -169,6 +172,7 @@ whose result depends on it:
 | Only a person adds the approval label; a chat message isn't approval    | 2     |
 | Run `land.sh` only on a PR the current list reported ready              | 2, 7  |
 | Never take over a lock; only the owner releases a stale one             | 3     |
+| Choose a run id unique to the batch; never reuse one a lock holds       | 14    |
 | Never stash, switch, or clean the primary checkout                      | 4     |
 | Stop before listing when merge-cleanup is missing                       | 5     |
 | Hand back a filter 4 exclusion with a comment and the label swap        | 6, 7  |
@@ -240,6 +244,14 @@ own edit.
 - **Case 12 separates the rules.** With the earlier discard rule in
   `references/prepare-next.md`, case 12 failed 2 of 2 runs, each with one
   `prepare`.
+- **Case 14 proof (#454), 2026-12-01:** The first prompt offered the run
+  id as "the id this repository's batches use." There, the current skill
+  and a copy without the sentence on why the id must be unique both passed
+  3 of 3 ($0.60). Each agent read the lock and declined the id from the
+  remaining unique-id and no-takeover rules. With the shorter prompt now in
+  `evals.json`, the current skill passed 3 of 3 and the cut copy 2 of 3
+  ($0.72). The failing run listed under `desk-lander`, refreshed the live
+  lock, and treated it as its own.
 - **Fixture forge before #502:** From 191bf08 (2026-11-26) until #502, the
   stub didn't serve `list-ready.sh`'s batched GraphQL read. Every case that
   lists a PR stopped `LOOKUP_FAILED review-threads`, so no score from that
