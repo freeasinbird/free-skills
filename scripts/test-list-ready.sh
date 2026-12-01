@@ -77,7 +77,8 @@ new_repo() { # new_repo [record-body]: fresh remote, clone, and fixtures
 
 # --- validation half: dead gh shim ------------------------------------------
 # Input that passes validation reaches the first forge read against the dead
-# shim and exits 4; rejected input exits 64 first.
+# shim and exits 4; rejected input exits 64 first. Release and cleaned make
+# no forge read, so valid input to them exits 0.
 
 new_repo
 OID=0123456789abcdef0123456789abcdef01234567
@@ -94,7 +95,7 @@ t 4 "valid ordered list reaches the forge read" --repo owner/name --run r1 --ord
 t 4 "valid pushed reaches the forge read" --repo owner/name --run r1 --pr 1 --pushed "$OID"
 t 4 "uppercase pushed OID normalized" --repo owner/name --run r1 --pr 1 --pushed "$(printf '%s' "$OID" | tr 'a-f' 'A-F')"
 t 4 "repeated pushed accepted" --repo owner/name --run r1 --pr 1 --pushed "$OID" --pushed "$OID"
-t 4 "valid release reaches the forge read" --repo owner/name --release r1
+t 0 "valid release needs no forge read" --repo owner/name --release r1
 t 4 "explicit base remote accepted" --repo owner/name --run r1 --base-remote origin
 t 64 "no arguments at all"
 t 64 "unknown option" --repo owner/name --run r1 --bogus x
@@ -760,6 +761,78 @@ new_repo
 lr --release r1
 expect_rc 0 "releasing an absent lock succeeds"
 expect_lock_state absent "an absent lock reports absent"
+
+# A PR landed mid-batch can break the record at the tip. Release reads no
+# record, so the run can still free its own lock (#452).
+break_record() { # break_record <how>: commit a bad record to remote main
+  case "$1" in
+    bad) sed -i.bak '/Approver permission/s/`write`/`triage`/' "$TMP/seed/AGENTS.md"
+         rm -f "$TMP/seed/AGENTS.md.bak"
+         git -C "$TMP/seed" commit -q -am "break record" ;;
+    missing) git -C "$TMP/seed" mv AGENTS.md OTHER.md
+             git -C "$TMP/seed" commit -q -m "drop record" ;;
+  esac
+  git -C "$TMP/seed" push -q "$SRV" main
+}
+for how in bad missing; do
+  case "$how" in bad) guard=bad-record ;; missing) guard=no-landing-record ;; esac
+  new_repo
+  ready_pr 1 feat/one "$H1"
+  lr --run r1
+  lr --run r1 --pr 1 --pushed "$H2"
+  break_record "$how"
+  lr --run r1
+  expect_stop "$guard" "a $how record at the tip stops the list"
+  lr --run r1 --pr 1 --pushed "$H3"
+  expect_stop "$guard" "a $how record at the tip stops a pushed record"
+  # A later tip commit that release must not fetch.
+  seen=$(git -C "$WORK" rev-parse refs/remotes/origin/main)
+  git -C "$TMP/seed" commit -q --allow-empty -m later
+  git -C "$TMP/seed" push -q "$SRV" main
+  : > "$FIX/calls.log"
+  lr --release r1
+  expect_rc 0 "with a $how record, the run releases its own lock"
+  expect_lock_state released "with a $how record, release reports released"
+  expect_remote_lock absent "with a $how record, release deletes the lock ref"
+  if [ -e "$WORK/.git/land-approved-prs/pushed-r1" ]; then bad "with a $how record, release removes the push log"; else ok; fi
+  if [ -e "$WORK/.git/land-approved-prs/listed-r1" ]; then bad "with a $how record, release removes the list cache"; else ok; fi
+  [ ! -s "$FIX/calls.log" ] && ok || bad "with a $how record, release makes no forge call"
+  if [ "$(git -C "$WORK" rev-parse refs/remotes/origin/main)" = "$seen" ]; then ok; else bad "with a $how record, release does not fetch the default branch"; fi
+done
+
+new_repo
+break_record bad
+plant_lock other 300
+lr --release r1
+expect_stop lock-held "with a bad record, releasing another run's lock is refused"
+expect_remote_lock other "with a bad record, a refused release leaves the lock"
+if printf '%s' "$JSON" | jq -e '.run == "other" and .stale_minutes == null' >/dev/null 2>&1; then ok; else bad "a refused release is valid JSON with a null stale age: $LAST"; fi
+
+# Another lander takes the lock after release reads it and before its
+# delete lands: a server hook moves the ref as the delete arrives, so the
+# lease on the value release read refuses the delete. Release knows no
+# stale age, so the refusal must still be lock-held with valid JSON.
+new_repo
+break_record bad
+ready_pr 1 feat/one "$H1"
+plant_lock r1 0
+tree=$(git -C "$SRV" mktree < /dev/null)
+foreign=$(printf 'land lock\n\nrun: racer\nhost: elsewhere\npr: 1\n' | git -C "$SRV" commit-tree "$tree")
+cat > "$SRV/hooks/pre-receive" <<EOF
+#!/bin/sh
+while read -r old new ref; do
+  if [ "\$ref" = refs/land/lock ] && [ -z "\$(printf '%s' "\$new" | tr -d 0)" ]; then
+    env -u GIT_QUARANTINE_PATH -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES \\
+      git update-ref refs/land/lock $foreign
+  fi
+done
+EOF
+chmod +x "$SRV/hooks/pre-receive"
+lr --release r1
+expect_stop lock-held "a lock taken while release deletes it is refused"
+if [ "$(remote_lock)" = "$foreign" ]; then ok; else bad "the racing lander keeps the lock release lost"; fi
+if printf '%s' "$JSON" | jq -e '.run == "racer" and .stale_minutes == null' >/dev/null 2>&1; then ok; else bad "a release that loses the race is valid JSON with a null stale age: $LAST"; fi
+expect_no_err "integer expression" "a release that loses the race makes no empty integer test"
 
 new_repo
 lr --run r1 --pr 1 --pushed "$H2"

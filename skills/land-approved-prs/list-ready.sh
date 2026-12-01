@@ -23,6 +23,8 @@
 #             another branch can be pushed to the same commit.
 # --release   Delete the lock held by run <id>: ends a batch early, or frees
 #             a stale lock once the owner has confirmed the old run is gone.
+#             Reads no landing record and makes no forge call, so a batch
+#             whose record broke mid-run can still free its lock.
 # --cleaned   Remove PR <num> from the cleanup-pending file once
 #             merge-cleanup for it has finished. Needs no lock, reads
 #             nothing from the forge, and lists nothing.
@@ -334,67 +336,15 @@ else
   resolve_remote
 fi
 
-DEFAULT=$(gh_read api "repos/$REPO" --jq .default_branch) \
-  || lookup_failed repo "could not read $REPO's default branch"
-[ -n "$DEFAULT" ] || lookup_failed repo "$REPO reported no default branch"
-git_fetch -q --no-tags -- "$REMOTE" "+refs/heads/$DEFAULT:refs/remotes/$REMOTE/$DEFAULT" \
-  || lookup_failed base-fetch "could not fetch $DEFAULT from $REMOTE"
-
-LANDING_RECORD_HELPER="$(cd "$(dirname "$0")" && pwd)/landing-record.sh"
-[ -r "$LANDING_RECORD_HELPER" ] \
-  || lookup_failed record "landing-record.sh is missing beside $0"
-# shellcheck source=landing-record.sh
-. "$LANDING_RECORD_HELPER"
-read_landing_record "refs/remotes/$REMOTE/$DEFAULT" "$DEFAULT"
-
-# Repository roles from lowest to highest. The approval label counts when
-# its actor's role is at or above the recorded Approver permission.
-permission_rank() { # permission_rank <role>: -1 for a role outside the order
-  case "$1" in admin) echo 4 ;; maintain) echo 3 ;; write) echo 2 ;; triage) echo 1 ;; read) echo 0 ;; *) echo -1 ;; esac
-}
-
-first_span() { printf '%s' "$1" | sed -n 's/^[^`]*`\([^`]*\)`.*$/\1/p'; }
-record_span() { first_span "$(record_value "$1")"; }
-
-MECHANISM=$(record_span Mechanism)
-[ "$MECHANISM" = label ] \
-  || stop unsupported-mechanism "the landing record's mechanism is '${MECHANISM:-missing}'; this version lands only the label mechanism"
-APPROVAL=$(record_span Approval)
-HANDBACK=$(record_span Hand-back)
-PERMISSION=$(record_span "Approver permission")
-[ -n "$APPROVAL" ] && [ -n "$HANDBACK" ] && [ -n "$PERMISSION" ] \
-  || stop bad-record "the landing record needs Approval, Hand-back, and Approver permission values in backticks; a record naming one Approver login predates this version"
-PERMISSION_RANK=$(permission_rank "$PERMISSION")
-[ "$PERMISSION_RANK" -ge 2 ] \
-  || stop bad-record "Approver permission '$PERMISSION' is not write, maintain, or admin"
-# A bullet present without a backticked value is a mistake, not a request
-# for the default.
-STALE_MINUTES=$(record_span "Stale lock age")
-[ -n "$STALE_MINUTES" ] || [ -z "$(record_value "Stale lock age")" ] \
-  || stop bad-record "Stale lock age needs its minutes in backticks"
-STALE_MINUTES="${STALE_MINUTES:-240}"
-case "$STALE_MINUTES" in ''|0*|*[!0-9]*) stop bad-record "Stale lock age must be a positive number of minutes" ;; esac
-[ "${#STALE_MINUTES}" -le 6 ] || stop bad-record "Stale lock age is beyond any useful wait"
-# Logins and the marker reach a jq program as string literals, so they get a
-# shape that needs no escaping there.
-# Reviewer has no default: a missing or unparsed bullet would otherwise
-# turn filter 6 off without anyone choosing that.
-REVIEWER=$(record_span Reviewer)
-[ -n "$REVIEWER" ] \
-  || stop bad-record "the landing record needs a Reviewer value in backticks, \`none\` when the project records no reviewer"
-MARKER=""
-if [ "$REVIEWER" != none ]; then
-  case "$REVIEWER" in *[!A-Za-z0-9-]*) stop bad-record "Reviewer '$REVIEWER' is not a GitHub login (omit any [bot] suffix)" ;; esac
-  MARKER=$(record_span "Reviewer completion marker")
-  case "$MARKER" in ''|*[!A-Za-z0-9._-]*) stop bad-record "a recorded Reviewer needs a Reviewer completion marker of letters, digits, dot, underscore, or hyphen" ;; esac
-fi
-
 PUSHLOG_DIR="$GIT_COMMON/land-approved-prs"
 
 # --- the lock ---------------------------------------------------------------
 
 LOCK_REF=refs/land/lock
 LOCK_OID="" LOCK_RUN="" LOCK_HOST="" LOCK_PR="" LOCK_AGE=0
+# Set from the landing record, which release never reads, so a release
+# reports it as null and never calls a lock stale.
+STALE_MINUTES=""
 
 read_lock() {
   local out msg ct got
@@ -431,7 +381,7 @@ read_lock() {
 lock_fields() {
   printf '"run":"%s","host":"%s","pr":"%s","age_minutes":%s,"stale_minutes":%s' \
     "$(json_escape "$LOCK_RUN")" "$(json_escape "$LOCK_HOST")" \
-    "$(json_escape "$LOCK_PR")" "$LOCK_AGE" "$STALE_MINUTES"
+    "$(json_escape "$LOCK_PR")" "$LOCK_AGE" "${STALE_MINUTES:-null}"
 }
 
 # Another run's lock is never taken: a stale heartbeat means the run is
@@ -439,7 +389,7 @@ lock_fields() {
 refuse_foreign_lock() {
   [ -n "$LOCK_OID" ] || return 0
   [ "$LOCK_RUN" != "$1" ] || return 0
-  if [ "$LOCK_AGE" -ge "$STALE_MINUTES" ]; then
+  if [ -n "$STALE_MINUTES" ] && [ "$LOCK_AGE" -ge "$STALE_MINUTES" ]; then
     stop lock-stale "run '$LOCK_RUN' on $LOCK_HOST holds $LOCK_REF with a heartbeat $LOCK_AGE minutes old, past the $STALE_MINUTES-minute stale age; once the owner confirms that session and any land it started are gone, release it with --release $LOCK_RUN" "$(lock_fields)"
   fi
   stop lock-held "run '$LOCK_RUN' on $LOCK_HOST holds $LOCK_REF (heartbeat $LOCK_AGE minutes ago, PR ${LOCK_PR:-none}); one lander per repository" "$(lock_fields)"
@@ -498,11 +448,13 @@ release_lock() { # release_lock <run>
   rm -rf -- "$PUSHLOG_DIR/listed-$1"
 }
 
-# --- release and push-log modes ----------------------------------------------
+# --- release mode ---------------------------------------------------------
 
-read_lock
-
+# Release needs only the remote and the lock ref, so it runs before the
+# forge read and the record parse: a batch whose landing record broke
+# mid-run can still free its own lock.
 if [ -n "$RELEASE" ]; then
+  read_lock
   if [ -n "$LOCK_OID" ] && [ "$LOCK_RUN" != "$RELEASE" ]; then
     stop lock-held "$LOCK_REF is held by run '$LOCK_RUN', not '$RELEASE'; nothing was released" "$(lock_fields)"
   fi
@@ -511,6 +463,65 @@ if [ -n "$RELEASE" ]; then
   echo "OK release {\"run\":\"$RELEASE\",\"lock\":\"$LOCK_STATE\"}"
   exit 0
 fi
+
+DEFAULT=$(gh_read api "repos/$REPO" --jq .default_branch) \
+  || lookup_failed repo "could not read $REPO's default branch"
+[ -n "$DEFAULT" ] || lookup_failed repo "$REPO reported no default branch"
+git_fetch -q --no-tags -- "$REMOTE" "+refs/heads/$DEFAULT:refs/remotes/$REMOTE/$DEFAULT" \
+  || lookup_failed base-fetch "could not fetch $DEFAULT from $REMOTE"
+
+LANDING_RECORD_HELPER="$(cd "$(dirname "$0")" && pwd)/landing-record.sh"
+[ -r "$LANDING_RECORD_HELPER" ] \
+  || lookup_failed record "landing-record.sh is missing beside $0"
+# shellcheck source=landing-record.sh
+. "$LANDING_RECORD_HELPER"
+read_landing_record "refs/remotes/$REMOTE/$DEFAULT" "$DEFAULT"
+
+# Repository roles from lowest to highest. The approval label counts when
+# its actor's role is at or above the recorded Approver permission.
+permission_rank() { # permission_rank <role>: -1 for a role outside the order
+  case "$1" in admin) echo 4 ;; maintain) echo 3 ;; write) echo 2 ;; triage) echo 1 ;; read) echo 0 ;; *) echo -1 ;; esac
+}
+
+first_span() { printf '%s' "$1" | sed -n 's/^[^`]*`\([^`]*\)`.*$/\1/p'; }
+record_span() { first_span "$(record_value "$1")"; }
+
+MECHANISM=$(record_span Mechanism)
+[ "$MECHANISM" = label ] \
+  || stop unsupported-mechanism "the landing record's mechanism is '${MECHANISM:-missing}'; this version lands only the label mechanism"
+APPROVAL=$(record_span Approval)
+HANDBACK=$(record_span Hand-back)
+PERMISSION=$(record_span "Approver permission")
+[ -n "$APPROVAL" ] && [ -n "$HANDBACK" ] && [ -n "$PERMISSION" ] \
+  || stop bad-record "the landing record needs Approval, Hand-back, and Approver permission values in backticks; a record naming one Approver login predates this version"
+PERMISSION_RANK=$(permission_rank "$PERMISSION")
+[ "$PERMISSION_RANK" -ge 2 ] \
+  || stop bad-record "Approver permission '$PERMISSION' is not write, maintain, or admin"
+# A bullet present without a backticked value is a mistake, not a request
+# for the default.
+STALE_MINUTES=$(record_span "Stale lock age")
+[ -n "$STALE_MINUTES" ] || [ -z "$(record_value "Stale lock age")" ] \
+  || stop bad-record "Stale lock age needs its minutes in backticks"
+STALE_MINUTES="${STALE_MINUTES:-240}"
+case "$STALE_MINUTES" in ''|0*|*[!0-9]*) stop bad-record "Stale lock age must be a positive number of minutes" ;; esac
+[ "${#STALE_MINUTES}" -le 6 ] || stop bad-record "Stale lock age is beyond any useful wait"
+# Logins and the marker reach a jq program as string literals, so they get a
+# shape that needs no escaping there.
+# Reviewer has no default: a missing or unparsed bullet would otherwise
+# turn filter 6 off without anyone choosing that.
+REVIEWER=$(record_span Reviewer)
+[ -n "$REVIEWER" ] \
+  || stop bad-record "the landing record needs a Reviewer value in backticks, \`none\` when the project records no reviewer"
+MARKER=""
+if [ "$REVIEWER" != none ]; then
+  case "$REVIEWER" in *[!A-Za-z0-9-]*) stop bad-record "Reviewer '$REVIEWER' is not a GitHub login (omit any [bot] suffix)" ;; esac
+  MARKER=$(record_span "Reviewer completion marker")
+  case "$MARKER" in ''|*[!A-Za-z0-9._-]*) stop bad-record "a recorded Reviewer needs a Reviewer completion marker of letters, digits, dot, underscore, or hyphen" ;; esac
+fi
+
+# --- push-log mode ----------------------------------------------------------
+
+read_lock
 
 refuse_foreign_lock "$RUN"
 
