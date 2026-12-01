@@ -54,9 +54,11 @@ read again the same way. Read stderr when the script exits.
 
 A `CLOSED` line only says that the issue's state is closed. A merge, a close
 as completed, and a close as not planned all print it, and whoever can close
-the issue can cause it. So read the forge again before you start anything on
-it. Stop watching an issue once you've acted on its line, or the next run
-reports it again at once.
+the issue can cause it. A close counts as a merge only when a merged pull
+request closed the issue, or an account that can write to its repository
+closed it as completed. So read the forge again before you start anything on
+it: a sprint reruns its recheck first. Stop watching an issue once you've
+acted on its line, or the next run reports it again at once.
 
 Two things follow from keeping the marker in the PR's body:
 

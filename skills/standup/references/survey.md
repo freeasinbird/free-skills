@@ -240,11 +240,12 @@ Take these from the refreshed text, not the tracker's own:
   unit closed unmerged. To name each one, read the state of every unit
   whose line is unticked or that `left` names as ticked or double-bordered but
   not merged.
-- **Closed unmerged:** an issue closed any way but as completed, or a PR closed
-  without merging.
+- **Closed unmerged:** an issue closed in any way the refresh doesn't count as
+  merged, or a PR closed without merging. For a unit, the refreshed text
+  already shows this as a closed unit left unticked.
 - **Exit evidence:** the state of every issue or PR that an unticked Exit item
   names as evidence. An item's evidence is settled when it names at least one,
-  and each one is an issue closed as completed or a merged PR.
+  and each one is a merged PR or an issue that counts as merged, as below.
 - **Exit outcomes:** whether each Exit item of a finished tracker holds, ticked
   or not, and whether an unticked item with settled evidence on another tracker
   does. Resolve the default branch's current tip once, and read the files and
@@ -275,3 +276,15 @@ Take these from the refreshed text, not the tracker's own:
   finished, and questions in an unfinished thread.
 - **Fence conflicts:** a fenced unit with an active claim, or one whose fence
   the owner lifted in a comment. Keep the comment's link as evidence.
+
+An issue counts as merged only when it was closed as completed by a pull
+request merged in its repository, or by an account that can write to the issue's repository. Read
+the issue's last close event, and pass a closer of type `PullRequest` with
+`merged` true and this issue's repository as its `repository`. Otherwise read a `User` actor's permission as §trackers shows,
+and pass only `admin` or `write`. A permission refused for want of push access
+doesn't pass. Any other actor, or none, isn't a merge:
+
+```sh
+gh api graphql --hostname <host> -f owner=<owner> -f name=<name> -F number=<N> \
+  -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){timelineItems(itemTypes:[CLOSED_EVENT],last:1){nodes{... on ClosedEvent{actor{__typename login} closer{__typename ... on PullRequest{merged repository{nameWithOwner}}}}}}}}}'
+```

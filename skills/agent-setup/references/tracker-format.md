@@ -118,9 +118,28 @@ At merge, cleanup does this and nothing more:
    prerequisites have now all merged.
 4. Rewrite the **Startable now** bullet.
 
-A unit closed as not planned isn't merged: its line stays unticked and its
-node single-bordered. The diagram's edges never change at merge. Never edit a
-closed tracker.
+A unit is merged when its pull request merged, or its issue was closed as
+completed by a pull request merged in the issue's repository or by an account
+that can write to that repository. Read the issue's last close event for its `closer` and
+`actor`, then a user actor's permission; only `admin` or `write` counts:
+
+```sh
+gh api graphql --hostname <host> -f owner=<owner> -f name=<name> -F number=<N> \
+  -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){timelineItems(itemTypes:[CLOSED_EVENT],last:1){nodes{... on ClosedEvent{actor{__typename login} closer{__typename ... on PullRequest{merged repository{nameWithOwner}}}}}}}}}'
+```
+
+```sh
+gh api --hostname <host> \
+  repos/<owner>/<name>/collaborators/<login>/permission --jq .permission
+```
+
+GitHub shows a permission only to an account with push access. When it
+refuses for that reason, the closer counts as no writer. Any other close isn't
+merged: a close as not planned, a close by a bot, a deleted account, or a user
+below write, and a close with no close event. Its line stays unticked and its
+node single-bordered. A failed read stops the refresh instead. An issue's own
+author can close it as completed, so the close event decides, not the author.
+The diagram's edges never change at merge. Never edit a closed tracker.
 
 ## style
 
