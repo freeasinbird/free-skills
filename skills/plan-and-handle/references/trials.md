@@ -69,8 +69,8 @@ for each stage.
   quote could start the wrong trial. This line goes in every brief of a batch
   that names any candidate, from the time it's named.
 
-It goes directly under the first line, which stays exact. The handoff-marker
-line stays last (`references/templates.md` §planner-brief and
+It goes directly under the first line, which stays exact. The two handoff-marker
+lines stay last (`references/templates.md` §planner-brief and
 §implementer-brief). Where the platform caps concurrent delegates, count each
 planner, or route 2 implementer, with a candidate as two against that cap (as
 one when the cap is 1), because its candidate takes a slot. Never take the line

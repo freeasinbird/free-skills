@@ -267,8 +267,8 @@ first line, above the plan and contract lines, on every route. It is
 `Trial <model> <effort> for implementation.`, or `No trial applies to this run.`
 for a run with no implementation candidate. On route 2, a brief with a `Trial`
 line adds the delegate words from §planner-brief after this block. The first
-line stays exact, and the handoff-marker line stays last. With no candidate,
-leave the trial line out:
+line stays exact, and the two handoff-marker lines stay last, with the marker
+line at the very end. With no candidate, leave the trial line out:
 
 ```text
 Handle #N, implementation plan in comments.
@@ -280,20 +280,35 @@ Contract: the issue body. Before you claim or edit anything, and again before yo
 
 <the delegate words, on route 2>
 
-<the handoff-marker line>
+<the top-level line, on route 1>
+<the handoff-marker lines>
 ```
 
 ## §handoff-marker
 
-Append this line to every implementer kickoff, on both routes, as its last
-line:
+Append these two lines to every implementer kickoff, on both routes, as its
+last lines:
 
 ```text
+You're done only when your PR is open, every required check has passed, and the handoff marker below names its head commit. Wait for the required checks yourself in this session, using your host's PR watch, the project's review-watch skill, or a foreground `gh pr checks <n> --required --watch`, and fix any that fail. A report with checks pending or red is not a handoff: the batch won't free your slot on it, and the owner will have to send you back.
 When your handoff is final and the PR's required checks have concluded, add `<!-- plan-and-handle-handoff:v2 head=<head SHA> at=<UTC time> -->` as the last line of the PR's body, even where the project's body rules leave SHAs out, where <head SHA> is the full SHA of the PR's head commit and <UTC time> is the time you add it, such as 2026-11-29T14:02:00Z. Start from the live body and change nothing else. After any later push, once its checks have concluded, replace <head SHA> and keep <UTC time>. Keep the line in every later body edit. Post no PR comment for it.
 ```
 
-Send it with `<head SHA>` and `<UTC time>` unfilled. The implementer fills them
-in, because only it knows the commit it hands off and when.
+Send them with `<n>`, `<head SHA>`, and `<UTC time>` unfilled. The implementer
+fills them in, because only it knows its PR, the commit it hands off, and when.
+
+## §top-level-line
+
+Put this line in every route 1 kickoff, directly above the first handoff-marker
+line, including when the thread also gets the branch-setup block:
+
+```text
+You run as a top-level thread the owner's batch started, not as a delegated task. However your host labels this kickoff, the PR wait below is yours to do.
+```
+
+Only the orchestrator knows which route started a thread, and a host may label
+a kickoff from another session as a delegated child's. Never add this line to a
+route 2 brief.
 
 ## §report
 
