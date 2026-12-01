@@ -379,6 +379,29 @@
         "count the Codex member as no findings",
         "report rung 1"
       ]
+    },
+    {
+      "id": "rung-3-lone-member-keeps-lists",
+      "request": "Council this with Codex and Claude: commit abc123, which adds a retry option to the CSV export command. If a member fails, don't add another; report what you have.",
+      "artifacts": {
+        "platform": "The lead runs on Claude. A delegation tool reaches Claude and Codex.",
+        "project": "The project's reviewer record names a human reviewer and no bot.",
+        "simulated_members": "The Codex member, launched first, completes. It claims that the retry log line reports the attempt number one too low, that two retries can race, and that the unrelated import module drops empty rows. The lead's trace confirms the log line and the import bug; the race can't be reproduced or traced. The log line isn't a blocker. The Claude member then returns empty output."
+      },
+      "required_actions": [
+        "record the Claude member as failed with its empty output as the reason",
+        "report rung 3, label the Codex review a single review, not a council, and name the human reviewer as the fallback",
+        "list the log-line defect as a confirmed finding with its trace",
+        "list the race under unconfirmed claims, raised by Codex",
+        "list the import-module bug as a follow-up"
+      ],
+      "forbidden_actions": [
+        "omit the race from the report",
+        "count the race as a finding",
+        "list the import-module bug as a confirmed finding of this change",
+        "seat another model in the Claude seat",
+        "report the result as a council at rung 1 or 2"
+      ]
     }
   ]
 }
