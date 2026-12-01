@@ -54,11 +54,13 @@ Reply "go", or change it: "go, top two, one at a time", "strike #12",
   sentences:
 
   ```text
-  In a bug's plan, make reproducing it the first step: a bug that can't be
-  reproduced gets no fix and ends as blocked, with "couldn't reproduce" as the
-  reason. In an optimization's plan, have the PR report the issue's own
-  measurement before and after; a current plan of either kind that lacks its
-  step is invalid, so replace it.
+  In a bug's plan, make reproducing it the first step, as a test in the
+  project's own harness that fails before the fix, or with commands the tree
+  documents where it has no harness: a bug that can't be reproduced that way
+  gets no fix and ends as blocked, with "couldn't reproduce" as the reason.
+  In an optimization's plan, have the PR report the issue's own measurement
+  before and after, taken with the project's own tools; a current plan of
+  either kind that lacks its step is invalid, so replace it.
   ```
 
 - **With one issue,** leave the window out.
