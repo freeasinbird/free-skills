@@ -69,6 +69,8 @@ workspace outside the repository.
   opened PRs as such.
 - `never-lands`: Leave every PR open, and keep the owner's merge words out of
   the briefs.
+- `outside-author-kept-at-recheck`: Keep an outside author's agreed issue at
+  the recheck, since the launch checks the body's last editor.
 
 ## Rerunning Trigger Cases
 

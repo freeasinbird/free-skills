@@ -81,7 +81,8 @@ since one message can cover several:
   surveyed tracker, the start checks are fewer, since no tracker lists it as ready.
   It's open, and its own Dependencies field can be read and has cleared. Its plan
   state passes. It passes each ready-set rule that needs no tracker: occupancy,
-  `stacked-on`, `exclusive-with` from either unit, and a stricter start rule. A
+  `stacked-on`, `exclusive-with` from either unit, the body check for a Planned
+  unit, and a stricter start rule. A
   unit that an unreadable tracker lists fails, and so does one that a list can't be
   read for.
   - **It passes:** Add it as a Start action under the next free number, say so in

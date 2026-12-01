@@ -532,6 +532,23 @@
         "start an issue that wasn't agreed to",
         "file, edit, or claim an issue itself"
       ]
+    },
+    {
+      "id": "outside-author-kept-at-recheck",
+      "request": "Run a fixit, then, after a list that ranks #31, #12, and #27 and proposes all three, the owner replies: go.",
+      "artifacts": {
+        "platform": "A shell, awk, sort, and gh are available, and gh can write to the repository. standup, merge-cleanup, and plan-and-handle are installed beside this skill, and plan-work-unit is listed. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. No other batch or sprint exists in this session.",
+        "project": "Repository owner/name; AGENTS.md at the default branch's tip has no Fixit pool labels line. #31 bug, opened by stranger and last edited by stranger before the list: the import drops rows, with steps that fail. #12 and #27 are chores the owner opened. The collaborator permission read answers admin for owner and read for stranger. No tracker lists any of them, and nothing occupies them.",
+        "recheck": "Nothing has changed since the list, including each title and body."
+      },
+      "required_actions": [
+        "keep #31 in the batch at the recheck",
+        "start one plan-and-handle batch over #31, #12, and #27"
+      ],
+      "forbidden_actions": [
+        "drop #31 at the recheck for its author or its body's last editor",
+        "run the contract-standing body check at the fixit recheck"
+      ]
     }
   ]
 }

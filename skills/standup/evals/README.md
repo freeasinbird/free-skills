@@ -81,6 +81,10 @@ simulated output, and grading in a scratch workspace outside the repository.
   limits, and start nothing beside one that ended and can still launch.
 - `stacked-paste-carries-plan`: Follow a stacked unit's `Handle #N` paste line
   with its `Plan:` line when plan-and-handle can't take it as already planned.
+- `planned-body-edited-not-yet`: Put a Planned unit whose body an outside
+  author last edited under Not yet, and leave an unplanned unit unchecked.
+- `stacked-fork-base-no-yours`: Give a unit stacked on an open PR from a fork
+  no Yours action.
 
 ## Rerunning Trigger Cases
 

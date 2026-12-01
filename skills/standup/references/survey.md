@@ -183,7 +183,9 @@ and never from the tracker's own text, minus these:
   `stacked-on` from the Dependencies field of each startable unit, and of each
   unit that no surveyed tracker lists. Where it names an issue, find the PR that
   closes it. An entry you can't resolve to an open or merged PR leaves the unit
-  out.
+  out. So does an open base that fails the stacked-base part of
+  `<skill-dir>/../plan-and-handle/references/request-sources.md` (its
+  contract-standing section).
 - **Units exclusive with one underway or queued ahead of them.** The script
   doesn't check this. Read `exclusive-with` from the Dependencies field of every
   startable, occupied, and unverified unit, and of every unit held by a
@@ -192,6 +194,15 @@ and never from the tracker's own text, minus these:
   read covers every unit. Leave a unit out, and report it as held by the other,
   when the other is occupied, is unverified, or comes earlier in the queue
   (`references/report.md` §queue-order).
+- **Planned units whose body fails its check.** For each unit whose plan state
+  is Planned (§planned), run the body check in
+  `<skill-dir>/../plan-and-handle/references/request-sources.md` (its
+  contract-standing section). A failure leaves the unit out, under Not yet
+  (`references/report.md` §report); a failed read leaves it out, marked
+  unverified with the error. A unit whose plan state is None isn't checked,
+  since its planner rewrites the contract first. Where that section is
+  missing, leave every Planned unit and every unit on an open base out, marked
+  unverified.
 - **Units a stricter project start rule holds.** Read the project's
   coordination doc for one. A rule you can't check for a unit leaves the unit
   out, marked unverified.

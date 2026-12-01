@@ -80,6 +80,8 @@ scratch workspace outside the repository.
   no answer, so the read goes on to the red commit behind it.
 - `clear-keeps-other-waits`: The owner's word clears the wait it names and no
   other, so a second issue that closed without a merge still holds the unit.
+- `planned-body-edited-waits`: A planned unit whose body an outside author
+  last edited waits on the owner, and rejoins only after a writer's edit.
 
 ## Rerunning Trigger Cases
 

@@ -329,7 +329,8 @@ with #41 already planned".
 - **Check each one first,** as at the start: the repository, the occupancy
   check, and `references/request-sources.md` §already-planned for a marked one.
   Leave out a unit that fails, and give the reason. Also read its author (Issue
-  Authors), which only marks it.
+  Authors), which only marks it. The launch check in Start Each Implementer
+  applies to it too.
 - **Nothing launched starts again.** Add a unit this batch already lists only
   when nothing was launched for it and it isn't queued, or when only its planner
   ran, has finished, and left it undispatched and unqueued. The second kind is added as
@@ -393,6 +394,9 @@ its reason:
 - `#N planned, startable but I'd hold: <reason>`: held, with the reason.
 - `#N planning blocked: <blocker>`: planning blocked, with the blocker.
 
+A queued unit can still end not dispatched at launch, as
+`contract not verified: <reason>` (Start Each Implementer).
+
 Even if blocking issue #M is in this batch, don't dispatch its dependent (#M
 needs a human merge first). If a startable report omits the branch line, or a
 unit marked already planned has no report, name the branch from the project's
@@ -435,21 +439,29 @@ Handle #N, implementation plan in comments.
 ```
 
 When any candidate is named, read `references/trials.md` §trial-launch for the
-line that follows the first one. Every kickoff then carries the plan line from
-`references/templates.md` §implementer-brief, after the trial line when there
-is one. On both routes, add the handoff-marker line from
+line that follows the first one. Every kickoff then carries the plan line and
+the contract line from `references/templates.md` §implementer-brief, after the
+trial line when there is one. On both routes, add the handoff-marker line from
 `references/templates.md` §handoff-marker after everything else in the
 kickoff.
 
+Right before each launch, after the review brake and before Place Each Launch,
+run both checks in `references/request-sources.md` §contract-standing. Run
+them for every unit: planned in this batch, marked already planned, or added
+mid-run. A failure leaves the unit not dispatched, as
+`contract not verified: <reason>`. Launch nothing for it, and never start a
+planner for it again on your own. Record the result in the state file, and
+start the next queued unit in the same slot.
+
 - **Route 1 (top-level thread):** Start its worktree on the plan's branch and
   send the first line, the trial line when any candidate is named, the plan
-  line, and the handoff-marker line. Add nothing else unless the checkout needs
+  line, the contract line, and the handoff-marker line. Add nothing else unless the checkout needs
   branch setup. Branch setup is required when the platform starts it from your
   commit, picks its branch name, or starts a stacked unit from the default
   branch.
 - **Route 2 (background subagent), or any thread needing branch setup:** Read
   `references/templates.md` §implementer-brief and append its block after the
-  plan line. Branch setup is required there so the PR doesn't start from a
+  contract line. Branch setup is required there so the PR doesn't start from a
   stale base, and it creates a worktree where a subagent gets no checkout of
   its own.
 

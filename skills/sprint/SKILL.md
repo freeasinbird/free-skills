@@ -264,6 +264,14 @@ Then, for each unit:
 - **The owner's word clears one of those:** Record that wait as cleared, and
   no other. The unit waits again on the rest of its recorded issues, and gets
   the recheck on this pass.
+- **Its body fails its check:** A unit marked already planned whose body fails
+  the check in
+  `<skill-dir>/../plan-and-handle/references/request-sources.md` (its
+  contract-standing section) waits on the owner, with the reason. A failed read
+  there is handled as "A read failed" below instead. The owner's word doesn't
+  clear it. It rejoins on a later recheck once someone who can
+  write here has edited the body. A body edit wakes nothing, so say that the
+  owner asks for that recheck.
 - **A read failed:** It stays waiting. Tell the owner the error once, and
   check it again on every later pass. With no wait running to bring one, say
   that only their word will.
