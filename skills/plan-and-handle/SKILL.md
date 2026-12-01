@@ -14,7 +14,8 @@ description: >-
   Starts planners and implementation threads or subagents, so it requires
   background delegation. Not for a plan-only "Plan #N" or an implement-only
   "Handle #N", a plan-only or implement-only batch, choosing which issues to
-  take (triage), or merging and landing PRs.
+  take (triage), ranking untracked bugs and chores to pick what to fix, which
+  fixit runs, or merging and landing PRs.
 ---
 
 # Plan and Handle

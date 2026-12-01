@@ -1,0 +1,82 @@
+[
+  {
+    "query": "fixit",
+    "should_trigger": true
+  },
+  {
+    "query": "Run a fixit.",
+    "should_trigger": true
+  },
+  {
+    "query": "fixit, top five",
+    "should_trigger": true
+  },
+  {
+    "query": "fixit, three at a time",
+    "should_trigger": true
+  },
+  {
+    "query": "Start a fixit on this project.",
+    "should_trigger": true
+  },
+  {
+    "query": "Hold a fixit for the untracked bugs and chores.",
+    "should_trigger": true
+  },
+  {
+    "query": "fixit with #12 and #30 on the list",
+    "should_trigger": true
+  },
+  {
+    "query": "Let's do a fixit week. Show me the list first.",
+    "should_trigger": true
+  },
+  {
+    "query": "Rank the open bugs and chores that no tracker lists, and work through the ones I pick.",
+    "should_trigger": true
+  },
+  {
+    "query": "What untracked bugs and upkeep are worth doing for the effort? Show me the ranked list, then run the ones I agree to.",
+    "should_trigger": true
+  },
+  {
+    "query": "fix it",
+    "should_trigger": false
+  },
+  {
+    "query": "Can you fix this?",
+    "should_trigger": false
+  },
+  {
+    "query": "Fix the failing test.",
+    "should_trigger": false
+  },
+  {
+    "query": "fix #512",
+    "should_trigger": false
+  },
+  {
+    "query": "Go ahead and fix it, please.",
+    "should_trigger": false
+  },
+  {
+    "query": "Fix it, then open a PR.",
+    "should_trigger": false
+  },
+  {
+    "query": "The build is red, just fixit please.",
+    "should_trigger": false
+  },
+  {
+    "query": "Fix the bugs you just found in this function.",
+    "should_trigger": false
+  },
+  {
+    "query": "Fix the typo in the README.",
+    "should_trigger": false
+  },
+  {
+    "query": "That didn't work. Fix it and run the tests again.",
+    "should_trigger": false
+  }
+]

@@ -10,8 +10,9 @@ description: >-
   startable", or "start what's ready", or asks for the status or the startable
   work across a project's trackers. Not for planning or handling a named
   issue, or one named tracker's units, which plan-and-handle runs; landing
-  approved PRs; post-merge cleanup; planning or reviewing a wave; triage; or
-  starting units as other work merges, which sprint runs.
+  approved PRs; post-merge cleanup; planning or reviewing a wave; triage;
+  starting units as other work merges, which sprint runs; or ranking untracked
+  bugs and chores to pick what to fix, which fixit runs.
 ---
 
 # Standup

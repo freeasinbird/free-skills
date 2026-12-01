@@ -98,5 +98,9 @@
   {
     "query": "What's startable on tracker #835 right now?",
     "should_trigger": false
+  },
+  {
+    "query": "Run a fixit on the bug backlog.",
+    "should_trigger": false
   }
 ]

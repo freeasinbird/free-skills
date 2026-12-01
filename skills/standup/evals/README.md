@@ -5,10 +5,10 @@ simulated output, and grading in a scratch workspace outside the repository.
 
 ## Files
 
-- `trigger-eval.json`: Thirteen queries, five that should load the skill and
-  eight that shouldn't. The negatives are near-misses: one issue or one
+- `trigger-eval.json`: Fourteen queries, five that should load the skill and
+  nine that shouldn't. The negatives are near-misses: one issue or one
   tracker for plan-and-handle, landing, post-merge cleanup, wave planning and
-  review, triage, and a sprint.
+  review, triage, a sprint, and a fixit.
 - `orchestration-eval.json`: Thirty-one cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 

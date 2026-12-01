@@ -6,12 +6,13 @@ repository.
 
 ## Files
 
-- `trigger-eval.json` separates plan-and-handle requests from a single plan
-  or handle step, plan-only and implement-only batches, triage, a read-only
-  tracker question, and landing. Its positives include a request that points
-  at a tracker, one-issue requests for both stages, and requests that name a
-  candidate. Its negatives include the planner and implementer briefs this
-  skill sends, which quote the owner's request, with and without a trial line.
+- `trigger-eval.json` separates plan-and-handle requests from a single plan or
+  handle step, plan-only and implement-only batches, triage, a read-only
+  tracker question, landing, and a fixit. Its positives include a request that
+  points at a tracker, one-issue requests for both stages, and requests that
+  name a candidate. Its negatives include the planner and implementer briefs
+  this skill sends, which quote the owner's request, with and without a trial
+  line.
 - `orchestration-eval.json` describes orchestration inputs and the actions
   each case requires or forbids.
 

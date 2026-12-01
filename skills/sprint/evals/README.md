@@ -6,10 +6,10 @@ scratch workspace outside the repository.
 
 ## Files
 
-- `trigger-eval.json`: Fourteen queries, five that should load the skill and
-  nine that shouldn't. The negatives are near-misses: a plain standup, one
+- `trigger-eval.json`: Fifteen queries, five that should load the skill and
+  ten that shouldn't. The negatives are near-misses: a plain standup, one
   batch of the ready units, plan-and-handle requests, landing, post-merge
-  cleanup, and three about a team's calendar sprint.
+  cleanup, three about a team's calendar sprint, and a fixit.
 - `orchestration-eval.json`: Thirty cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
