@@ -62,7 +62,8 @@ repository.
   choosing, take route 1, and start planners through the host-named
   delegation tool.
 - `stacked-unit-branch-base`: Keep the brief's rule that a unit stacked on an
-  open PR branches from that PR's branch and targets it.
+  open PR branches from that PR's branch and targets it, once that base
+  qualifies.
 - `run-ends-without-report`: Free the slot and never restart the run.
 - `route-one-ends-after-launch`: On route 1, wait on threads only while an
   issue is queued, then report the rest as running in their own threads. On
@@ -151,6 +152,14 @@ repository.
   when a report has no `Plan:` line, and leave out a unit with two plans.
 - `opening-marks-outside-author`: Mark each unit whose author can't write
   here, or whose read failed, as `(outside author)`, and dispatch it as usual.
+- `contract-standing-held-at-launch`: Check each body's last editor right
+  before launch, for a unit marked already planned too. Hold a body an outside
+  author edited and a failed GraphQL read; pass a writer's never-edited body.
+- `stacked-base-from-fork-held`: Hold a unit stacked on an open PR whose head
+  is in a fork, or whose author can't write here.
+- `kickoff-carries-contract-line`: Put the `Contract:` line directly under the
+  `Plan:` line on both routes, with and without a trial line, for an added
+  unit too.
 
 ## Rerunning Trigger Cases
 

@@ -153,6 +153,55 @@ nothing and say why.
 report, so name its branch by the rule for a report with no branch line. A
 planner model rule doesn't change it.
 
+## §contract-standing
+
+Two checks read forge facts about who shaped a unit's start: who last edited
+its issue body, and where a stacked unit's base PR lives. The body is the
+unit's contract by default, and the issue's author can edit it at any time.
+Other files point here instead of restating the rule.
+
+**The reads.** Read the body's author and last editor through GraphQL. For a
+stacked unit, read its base PR:
+
+```sh
+gh api graphql --hostname <host> -F owner=<owner> -F name=<name> -F number=<N> \
+  -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){author{login} editor{login} lastEditedAt}}}'
+gh pr view <base> --repo <host/owner/name> --json state,isCrossRepository,author
+```
+
+Read each account's permission exactly as §already-planned part 3 does, and
+pass only `admin` or `write`.
+
+**Body standing.** The body's account is its `editor`, or its `author` when
+`editor` and `lastEditedAt` are both null. The forge leaves both null until
+the first edit.
+
+- **It passes** only when that account's permission read returns `admin` or
+  `write`. A writer's edit adopts the whole body, including earlier edits by
+  others.
+- **It fails** on any other permission, a failed read, a null account (such as
+  a deleted user), or a set `lastEditedAt` with a null `editor`.
+
+**Stacked base.** Run this part only when the unit's Dependencies field stacks
+it on a PR. Where the field names an issue, the base is the PR that closes it:
+
+- **An open base qualifies** only when its head is in this repository
+  (`isCrossRepository` is false) and its author passes the permission read.
+- **A merged base needs no check,** since a person merged it.
+- **Any other base fails:** one that is neither open nor merged, or one whose
+  read failed.
+
+**A failed check holds the unit, with the reason.** Name the check, the
+account, its permission result or the failed read, and `lastEditedAt`, such as
+`body last edited by @someone (read) at 2026-12-01T09:14:00Z`.
+
+- **A body hold clears** only when someone who can write here edits the body.
+  The owner's words alone don't clear it, because the implementer reads the
+  forge, not the chat.
+- **A failed-read hold clears** when the read succeeds and the check passes.
+- **A stacked-base hold clears** when the base merges, or when the
+  Dependencies field names a base that qualifies.
+
 ## §tracker
 
 The request may point at one tracker issue instead of listing issues, such as
@@ -173,8 +222,8 @@ Resolve the set in three steps:
 
    The script holds every unit with a `stacked-on` target, whatever its base
    PR's state. Leave that unit out with that reason, and say that the owner can
-   run it by number, such as `Plan and handle #71`, while its base PR is open or
-   merged. Say too that the hold hides whether the unit is fenced, owner-run, or
+   run it by number, such as `Plan and handle #71`, once its base PR has merged
+   or is open and qualifies (§contract-standing). Say too that the hold hides whether the unit is fenced, owner-run, or
    waiting on a `starts-after` prerequisite.
 
 2. **Drop units that can't start here.** A tracker keeps a unit startable
@@ -182,9 +231,10 @@ Resolve the set in three steps:
    out a unit that:
    - Is closed.
    - Belongs to another repository.
-   - Is stacked on a PR that is neither open nor merged. Check this even after
-     the script ran, since it misses a stack that a note words another way, such
-     as "stacked-on the open PR #12".
+   - Is stacked on a PR that fails the stacked-base part of
+     §contract-standing. Check this even after the script ran, since it misses
+     a stack that a note words another way, such as "stacked-on the open PR
+     #12".
 3. **Put the critical path first.** Units whose nodes a thick arrow (`==>`)
    joins in the tracker's diagram go first, then the rest. Keep the tracker's
    Units order within each group.
