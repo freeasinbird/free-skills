@@ -79,6 +79,8 @@ simulated output, and grading in a scratch workspace outside the repository.
   the owner or the host says otherwise.
 - `joins-running-batch`: Add agreed units to the running batch under its
   limits, and start nothing beside one that ended and can still launch.
+- `stacked-paste-carries-plan`: Follow a stacked unit's `Handle #N` paste line
+  with its `Plan:` line when plan-and-handle can't take it as already planned.
 
 ## Rerunning Trigger Cases
 
@@ -104,5 +106,5 @@ Grade each presentation of a case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 30 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 32 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
