@@ -539,9 +539,11 @@ change.
   round. Before handoff, mark every finding fixed, declined, deferred, or
   explicitly outstanding.
 - **Keep the PR body current.** When review adds commits or changes scope,
-  update Scope, What, Departures, and Verification, and any commit map. Keep
-  each finding's outcome in its inline reply, not a permanent feedback
-  section. Once images are hosted, start a later body edit from the live body.
+  update Scope, What, Departures, Screenshots, and Verification, and any
+  commit map. A commit that changes something visible needs its own pictures,
+  even when the section already says why others are missing. Keep each
+  finding's outcome in its inline reply, not a permanent feedback section.
+  Once images are hosted, start a later body edit from the live body.
 - **Keep the intended repository rules.** Use merge commits only, disable
   squash and rebase merges, use title-only merge messages, and auto-delete
   merged branches. Do not re-enable a disabled method. Enforce these rules
