@@ -160,6 +160,9 @@ repository.
 - `kickoff-carries-contract-line`: Put the `Contract:` line directly under the
   `Plan:` line on both routes, with and without a trial line, for an added
   unit too.
+- `branch-line-shell-characters`: Leave a unit whose planner's `Branch:` line
+  holds shell characters not dispatched as `branch not valid`, and pass that
+  name to no command.
 
 ## Rerunning Trigger Cases
 
@@ -188,5 +191,5 @@ two-presentation case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 57 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 61 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
