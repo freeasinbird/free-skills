@@ -86,6 +86,50 @@ language.
    signature and output format stay the same.
 ```
 
+## §outside-hold
+
+Hold a unit when someone who can't write here opened its issue and its plan
+changes what runs code or holds credentials. An implementer pushes its branch
+to this repository, so CI runs the change before a person reviews it.
+
+- **When to hold.** Hold when both are true:
+
+  - The issue's author, the account that opened it, can't write here. Use the
+    permission read in `references/outside-text.md` §outside-text: any result
+    other than `admin` or `write`, or a failed read, means can't write.
+  - Any change step edits, creates, deletes, or moves a sensitive path.
+
+- **Never for a writer.** An issue opened by someone who can write here gets no
+  such hold, whatever paths its plan touches. Comments never start this hold.
+- **Five sensitive kinds.** Name each kind the steps touch by its bold name,
+  in this order:
+
+  1. **CI workflows:** CI pipeline definitions, such as files under
+     `.github/workflows/`, and any script a workflow runs by its path,
+     directly or through a manifest's named script.
+  2. **Hooks:** git or agent hooks and their config.
+  3. **Build or install scripts:** including a package's lifecycle scripts.
+  4. **Dependencies:** dependency manifests, lockfiles, and vendored code.
+  5. **Credential handling:** code or config that reads, stores, or sends
+     credentials.
+
+- **The reason's fixed form.** Write
+  `opened by <login>, who can't write here, and the plan changes <kinds>`. Write
+  each kind's name in lowercase except "CI", and join them as a list, such as
+  "CI workflows and dependencies". The Status and the `**Hold:**` line use it
+  word for word. When you'd also hold for another reason, put this form first
+  and join the other after a semicolon.
+- **A blocked unit keeps the hold for later.** Its Status stays
+  `blocked on #M until <event>`, and its plan has no `**Hold:**` line, as the
+  rules above require. Under Startability, right after the blocked sentence,
+  add `Once unblocked, hold for the owner: <reason>.` The report's kickoff
+  clause names both conditions, such as "after #M merges and you say to start
+  #N". Once the blocker clears, that plan is invalid even though its reason
+  still holds, because a held startable plan needs the `**Hold:**` line, so a
+  later planning run replaces it.
+- **Lifting works as for any hold.** The owner's words that name the unit lift
+  it. This section adds no other way.
+
 ## §plain-writing-fallback
 
 When write-plainly is unavailable, follow these rules instead:
