@@ -17,9 +17,16 @@
 # its label, and a node that maps to no unit is left alone.
 #
 # The refresh, from each unit issue's state and Dependencies field:
-#   - A unit is merged when its issue is closed as completed or its pull
-#     request is merged. An issue closed as not planned, an unmerged closed
-#     pull request, or an open issue or pull request is not merged.
+#   - A unit is merged when its pull request is merged, or its issue is
+#     closed as completed by a pull request merged in the issue's repository
+#     or by an account that can write to that repository. Any other close is
+#     not merged: a close as not planned, a close by a bot, a deleted
+#     account, or a user below write, or a close with no close event. An unmerged closed pull request, or an open issue or pull
+#     request, is not merged. The issue's last close event and its user
+#     actor's permission are read only for an issue closed as completed,
+#     each once per run, and a failure of either read is a lookup failure
+#     like any other. A permission the forge withholds for want of push
+#     access counts as no writer.
 #   - Tick every merged unit's line and double-border its node. Never remove a
 #     tick or a double border; one that issue state does not support is left
 #     and reported.
@@ -848,6 +855,55 @@ END {
 }
 AWK
 
+# closed_state <owner/repo> <N>: set STATE to MERGED or CLOSED for an issue
+# closed as completed. It reads the close, not the issue's author: the
+# author may close their own issue as completed with nothing landed. Only a
+# pull request merged in the issue's own repository as closer, or a user
+# actor with admin or write on that repository, makes it MERGED. A login that is not a plain
+# GitHub login never reaches the permission path and counts as no writer.
+# GitHub shows a permission only to an account with push access, so its
+# refusal for that reason is an answer, not a failed read: the closer can't
+# be shown to write here, and the close counts as unmerged. Cached per
+# issue, since a unit can also be another unit's prerequisite.
+closed_state() {
+  local or="$1" num="$2" ev actor login closer merged perm cache
+  cache="$TMPD/closed.$(printf '%s' "$or" | tr '/' '~').$num"
+  if [ -f "$cache" ]; then STATE=$(cat "$cache"); return; fi
+  closed_state_read "$or" "$num"
+  printf '%s' "$STATE" >"$cache"
+}
+closed_state_read() {
+  local or="$1" num="$2" ev actor login closer merged perm
+  ev="$TMPD/close"
+  gh_read "close event $or#$num" api graphql --hostname "$FORGE_HOST" \
+    -f owner="${or%/*}" -f name="${or#*/}" -F number="$num" \
+    -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){timelineItems(itemTypes:[CLOSED_EVENT],last:1){nodes{... on ClosedEvent{actor{__typename login} closer{__typename ... on PullRequest{merged repository{nameWithOwner}}}}}}}}}' \
+    --jq '.data.repository.issue.timelineItems.nodes[0] // {} | (.actor.__typename // ""), (.actor.login // ""), (.closer.__typename // ""), ((.closer.merged // false) | tostring), (.closer.repository.nameWithOwner // "")' \
+    >"$ev" || lookup_failed "close event $or#$num"
+  actor=$(sed -n 1p "$ev"); login=$(sed -n 2p "$ev")
+  closer=$(sed -n 3p "$ev"); merged=$(sed -n 4p "$ev")
+  # A pull request merged in another repository can close an issue here, and
+  # its author needs no standing here, so only one merged here counts alone.
+  if [ "$closer" = PullRequest ] && [ "$merged" = true ] \
+    && [ "$(sed -n 5p "$ev" | tr 'A-Z' 'a-z')" = "$or" ]; then
+    STATE=MERGED; return
+  fi
+  STATE=CLOSED
+  [ "$actor" = User ] || return 0
+  # Enterprise Managed Users logins carry an underscore.
+  case "$login" in ''|[-_]*|*[!A-Za-z0-9_-]*) return 0 ;; esac
+  perm="$TMPD/perm.$(printf '%s' "$or" | tr '/' '~').$login"
+  if [ ! -f "$perm" ]; then
+    if ! gh_read "permission $login on $or" api --hostname "$FORGE_HOST" \
+      "repos/$or/collaborators/$login/permission" --jq .permission >"$perm"; then
+      grep -q 'Must have push access to view collaborator permission.*(HTTP 403)' "$GH_ERR" \
+        || lookup_failed "permission $login on $or"
+      echo unknown >"$perm"
+    fi
+  fi
+  case "$(cat "$perm")" in admin|write) STATE=MERGED ;; esac
+}
+
 # issue_state <key>: set STATE to MERGED, OPEN, or CLOSED and, when a body
 # path is given, save the issue body there. Cached per key, so a
 # prerequisite shared by several units is read once.
@@ -868,7 +924,7 @@ issue_state() {
       || lookup_failed "issue $key"
   fi
   case "$(sed -n 1p "$raw") $(sed -n 2p "$raw")" in
-    "CLOSED COMPLETED") STATE=MERGED ;;
+    "CLOSED COMPLETED") closed_state "$or" "$num" ;;
     "OPEN "*) STATE=OPEN ;;
     "CLOSED "*) STATE=CLOSED ;;
     "MERGED ") STATE=MERGED ;;

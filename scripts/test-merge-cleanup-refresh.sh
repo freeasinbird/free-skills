@@ -22,7 +22,7 @@ SUT="${TRACKER_REFRESH_SCRIPT:-$ROOT/skills/merge-cleanup/tracker-refresh.sh}"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 SHIMD="$TMP/shim" FIX="$TMP/fix"
-mkdir -p "$SHIMD" "$FIX/issue" "$FIX/comment"
+mkdir -p "$SHIMD" "$FIX/issue" "$FIX/comment" "$FIX/close" "$FIX/perm"
 export FIX
 pass=0 fail=0
 REPO=github.invalid/acme/app
@@ -161,11 +161,12 @@ for f in "$FIX"/fail-*; do
   [ -f "$FIX/gh-stderr" ] && cat "$FIX/gh-stderr" >&2
   exit 1
 done
-sub="$1" repo="" num="" path="" jqf="" prev=""
+sub="$1" repo="" num="" path="" jqf="" prev="" gq_owner="" gq_name="" gq_num=""
 for arg in "$@"; do
   case "$prev" in --repo) repo="$arg" ;; --jq) jqf="$arg" ;; esac
   case "$arg" in [0-9]*) [ "$sub" = issue ] && [ -z "$num" ] && num="$arg" ;;
-    repos/*) path="$arg" ;; esac
+    repos/*) path="$arg" ;; owner=*) gq_owner="${arg#*=}" ;;
+    name=*) gq_name="${arg#*=}" ;; number=*) gq_num="${arg#*=}" ;; esac
   prev="$arg"
 done
 case "$sub" in
@@ -173,7 +174,18 @@ case "$sub" in
     [ "$2" = view ] || exit 1
     r="${repo#*/}"
     fixture="$FIX/issue/$(printf '%s' "$r" | tr '/A-Z' '~a-z')~$num.json" ;;
-  api) fixture="$FIX/comment/${path##*/}.json" ;;
+  # The close-event read: one GraphQL response per issue.
+  api) if [ "$2" = graphql ]; then
+         fixture="$FIX/close/$gq_owner~$gq_name~$gq_num.json"
+       else case "$path" in
+         # A permission read: a login with no fixture reads as none, below
+         # write.
+         repos/*/collaborators/*/permission)
+           p="${path#repos/}"; p="${p%/permission}"
+           fixture="$FIX/perm/$(printf '%s' "${p%%/collaborators/*}" | tr '/' '~')~${p##*/}.json"
+           [ -f "$fixture" ] || { echo '{"permission":"none"}' | jq -r "$jqf"; exit; } ;;
+         *) fixture="$FIX/comment/${path##*/}.json" ;;
+       esac; fi ;;
   *) exit 1 ;;
 esac
 [ -f "$fixture" ] || exit 1
@@ -181,10 +193,31 @@ exec jq -r "$jqf" "$fixture"
 GH
 chmod +x "$SHIMD/gh"
 
-issue() { # issue <owner/repo> <N> <state> <reason> <body-file>
+# issue <owner/repo> <N> <state> <reason> <body-file>: an issue closed as
+# completed is closed by a merged pull request unless closed_by says
+# otherwise, so a $MERGED fixture reads as merged.
+issue() {
   jq -n --arg s "$3" --arg r "$4" --rawfile b "$5" \
     '{state:$s, stateReason:(if $r == "" then null else $r end), body:$b}' \
     >"$FIX/issue/$(printf '%s' "$1" | tr '/' '~')~$2.json"
+  [ "$3 $4" != "CLOSED COMPLETED" ] || closed_by "$1" "$2" User owner PullRequest true
+}
+# closed_by <owner/repo> <N> <actor type> <login> <closer type> <merged>
+# [closer repo]: the issue's last close event. An empty actor type is a
+# deleted account (null actor), an empty closer type no closer, and `none`
+# as the actor type no close event at all. A closing pull request belongs
+# to the issue's repository unless a closer repo is given.
+closed_by() {
+  jq -n --arg at "$3" --arg l "$4" --arg ct "$5" --arg m "$6" --arg cr "${7:-$1}" '
+    {data:{repository:{issue:{timelineItems:{nodes:(if $at == "none" then [] else [{
+      actor:(if $at == "" then null else {__typename:$at, login:$l} end),
+      closer:(if $ct == "" then null else
+        {__typename:$ct, merged:($m == "true"), repository:{nameWithOwner:$cr}} end)
+    }] end)}}}}}' >"$FIX/close/$(printf '%s' "$1" | tr '/' '~')~$2.json"
+}
+perm() { # perm <owner/repo> <login> <permission>
+  jq -n --arg p "$3" '{permission:$p}' \
+    >"$FIX/perm/$(printf '%s' "$1" | tr '/' '~')~$2.json"
 }
 body() { printf '%s' "$2" >"$TMP/$1.md"; }
 tracker() { issue acme/app 1 "${2:-OPEN}" "" "$1"; }
@@ -388,6 +421,166 @@ units $DROPPED $OPEN $OPEN $OPEN $OPEN
 run --repo "$REPO" --issue 1
 lane_tracker '' '' "$(SL fs5)" 'acme/tools#5' >"$TMP/want.md"
 want_rc 0; want_out "$TMP/want.md"
+
+# --- who closed an issue as completed ----------------------------------------
+# Only a merged pull request as closer, or a user who can write to the
+# issue's own repository, makes a close as completed a merge. #11 starts
+# after #10, so each case shows whether #10's close lets #11 start.
+CLOSE10='-F number=10 ' PERM_READ='/collaborators/'
+lane_tracker 10 10 "$(SL i11,fs5)" '#11 (spine), acme/tools#5' >"$TMP/close-merged.md"
+lane_tracker '' '' "$(SL fs5)" 'acme/tools#5' >"$TMP/close-unmerged.md"
+close_case() { # close_case <desc> <merged|unmerged> <permission reads>
+  CASE="close as completed: $1"
+  run --repo "$REPO" --issue 1
+  want_rc 0; want_out "$TMP/close-$2.md"; want_calls 1 "$CLOSE10"
+  want_calls "$3" "$PERM_READ"
+}
+tracker "$TMP/lane-open.md"; units $MERGED $OPEN $OPEN $OPEN $OPEN
+close_case "a merged pull request closed it" merged 0
+for p in write admin; do
+  closed_by acme/app 10 User alice "" ""; perm acme/app alice "$p"
+  close_case "closed by a user with $p" merged 1
+  want_call "api --hostname github.invalid repos/acme/app/collaborators/alice/permission"
+done
+for p in read none; do
+  closed_by acme/app 10 User bob "" ""; perm acme/app bob "$p"
+  close_case "closed by its author with $p" unmerged 1
+done
+rm -f "$FIX/perm/acme~app~bob.json"
+closed_by acme/app 10 User bob PullRequest false
+close_case "an unmerged pull request and a non-writer" unmerged 1
+closed_by acme/app 10 User alice PullRequest false; perm acme/app alice write
+close_case "an unmerged pull request and a writer" merged 1
+# A pull request merged elsewhere can close an issue here, so its merge
+# counts only through its actor's standing here.
+closed_by acme/app 10 User bob PullRequest true evil/x
+close_case "a pull request merged in another repository" unmerged 1
+closed_by acme/app 10 User alice PullRequest true evil/x; perm acme/app alice write
+close_case "another repository's pull request merged by a writer here" merged 1
+closed_by acme/app 10 User bob PullRequest true Acme/App
+close_case "a pull request whose repository differs only in case" merged 0
+closed_by acme/app 10 Bot github-actions "" ""
+close_case "closed by a bot" unmerged 0
+closed_by acme/app 10 "" "" "" ""
+close_case "closed by a deleted account" unmerged 0
+closed_by acme/app 10 none "" "" ""
+close_case "no close event" unmerged 0
+# A login is part of a request path, so one that isn't a plain GitHub
+# login is never sent and counts as no writer.
+closed_by acme/app 10 User '../../x' "" ""
+close_case "an actor login that isn't a plain login" unmerged 0
+
+CASE="close as not planned reads no close event"
+units $DROPPED $OPEN $OPEN $OPEN $OPEN
+run --repo "$REPO" --issue 1
+want_rc 0; want_out "$TMP/close-unmerged.md"; want_calls 0 "api graphql"
+want_calls 0 "$PERM_READ"
+
+CASE="one closer's permission is read once per run"
+units $MERGED $OPEN $MERGED $OPEN $OPEN
+closed_by acme/app 10 User alice "" ""; closed_by acme/app 12 User alice "" ""
+perm acme/app alice write
+run --repo "$REPO" --issue 1
+lane_tracker '10 12' '10 12' "$(SL i11,fs5)" '#11 (spine), acme/tools#5' >"$TMP/want.md"
+want_rc 0; want_out "$TMP/want.md"; want_calls 2 "api graphql"; want_calls 1 "$PERM_READ"
+
+CASE="a closer is checked against the issue's own repository"
+units $OPEN $OPEN $OPEN $OPEN $MERGED
+closed_by acme/tools 5 User alice "" ""
+run --repo "$REPO" --issue 1
+lane_tracker '' '' "$(SL i10)" '#10 (spine, contract)' >"$TMP/want.md"
+want_rc 0; want_out "$TMP/want.md"
+want_call "repos/acme/tools/collaborators/alice/permission"
+
+# GitHub shows a permission only to an account with push access. That
+# refusal means the closer can't be shown to write here; any other 403
+# stays a lookup failure.
+CASE="a permission withheld for want of push access counts as no writer"
+fail_gh "repos/acme/tools/collaborators/" 'gh: Must have push access to view collaborator permission. (HTTP 403)'
+run --repo "$REPO" --issue 1
+want_rc 0; want_out "$TMP/want.md"; want_calls 1 "$PERM_READ"; want_retries 0
+
+CASE="a permission read refused another way is a lookup failure"
+fail_gh "repos/acme/tools/collaborators/" 'gh: Resource not accessible by integration (HTTP 403)'
+run --repo "$REPO" --issue 1
+want_rc 4; want_last "tracker-refresh.sh: LOOKUP_FAILED permission alice on acme/tools"
+no_fail_gh
+
+# acme/tools#5 is #13's prerequisite and is listed after it, so it is read
+# as a prerequisite first and as a unit second.
+CASE="a unit that is also a prerequisite reads its close once"
+perm acme/tools alice write
+run --repo "$REPO" --issue 1
+lane_tracker 5 5 "$(SL i10,i13)" '#10 (spine, contract), #13 (docs)' >"$TMP/want.md"
+want_rc 0; want_out "$TMP/want.md"; want_calls 1 "-F number=5 "; want_calls 1 "$PERM_READ"
+rm -f "$FIX/perm/acme~tools~alice.json"
+
+CASE="an Enterprise Managed Users login can be a writer"
+units $MERGED $OPEN $OPEN $OPEN $OPEN
+closed_by acme/app 10 User jdoe_acme "" ""; perm acme/app jdoe_acme admin
+run --repo "$REPO" --issue 1
+want_rc 0; want_out "$TMP/close-merged.md"
+want_call "repos/acme/app/collaborators/jdoe_acme/permission"
+
+CASE="a prerequisite outside the tracker gets the same test"
+body dep-41 $'### Dependencies\n\n- starts-after #41\n'
+units $MERGED $OPEN $OPEN $OPEN $OPEN
+issue acme/app 13 OPEN "" "$TMP/dep-41.md"
+issue acme/app 41 CLOSED COMPLETED "$TMP/dep-none.md"
+closed_by acme/app 41 User bob "" ""
+run --repo "$REPO" --issue 1
+want_rc 0; want_out "$TMP/close-merged.md"
+perm acme/app bob write
+run --repo "$REPO" --issue 1
+lane_tracker 10 10 "$(SL i11,i13,fs5)" '#11 (spine), #13 (docs), acme/tools#5' >"$TMP/want.md"
+want_rc 0; want_out "$TMP/want.md"
+rm -f "$FIX/perm/acme~app~bob.json"
+
+# The waits list names a close that doesn't count, as it names a close as
+# not planned in "open units waiting on unmerged prerequisites".
+CASE="units wait on closes that don't count"
+units $MERGED $OPEN $MERGED $OPEN $MERGED
+closed_by acme/app 10 User bob "" ""; closed_by acme/tools 5 Bot dependabot "" ""
+run --repo "$REPO" --issue 1
+lane_tracker 12 12 '' 'every open unit waits on #10, acme/tools#5' >"$TMP/want.md"
+want_rc 0; want_out "$TMP/want.md"
+
+CASE="a ticked unit whose close no longer counts stays ticked"
+tracker "$TMP/close-merged.md"; units $MERGED $OPEN $OPEN $OPEN $OPEN
+closed_by acme/app 10 User bob "" ""
+run --repo "$REPO" --issue 1
+lane_tracker 10 10 "$(SL fs5)" 'acme/tools#5' >"$TMP/want.md"
+want_rc 0; want_out "$TMP/want.md"; want_err "left #10 ticked but not merged"
+tracker "$TMP/lane-open.md"
+
+CASE="a failed close-event read is a lookup failure"
+units $MERGED $OPEN $OPEN $OPEN $OPEN
+fail_gh "$CLOSE10" 'gh: Not Found (HTTP 404)'
+run --repo "$REPO" --issue 1
+want_rc 4; want_calls 1 "$CLOSE10"; want_retries 0
+want_last "tracker-refresh.sh: LOOKUP_FAILED close event acme/app#10"
+[ -s "$OUT" ] && bad "printed text on a lookup failure" || ok
+
+CASE="a transient close-event failure is retried"
+fail_gh "$CLOSE10" 'gh: Service Unavailable (HTTP 503)' 1
+run --repo "$REPO" --issue 1
+want_rc 0; want_out "$TMP/close-merged.md"; want_calls 2 "$CLOSE10"; want_sleeps 1
+want_err "forge read failed (attempt 1 of 3): close event acme/app#10; retrying in 1s"
+
+closed_by acme/app 10 User alice "" ""; perm acme/app alice write
+CASE="a failed permission read is a lookup failure"
+fail_gh "$PERM_READ" 'gh: Not Found (HTTP 404)'
+run --repo "$REPO" --issue 1
+want_rc 4; want_calls 1 "$PERM_READ"; want_retries 0
+want_last "tracker-refresh.sh: LOOKUP_FAILED permission alice on acme/app"
+[ -s "$OUT" ] && bad "printed text on a lookup failure" || ok
+
+CASE="a transient permission failure is retried"
+fail_gh "$PERM_READ" 'gh: API rate limit exceeded for user ID 1. (HTTP 403)' 1
+run --repo "$REPO" --issue 1
+want_rc 0; want_out "$TMP/close-merged.md"; want_calls 2 "$PERM_READ"; want_sleeps 1
+want_err "forge read failed (attempt 1 of 3): permission alice on acme/app; retrying in 1s"
+no_fail_gh; rm -f "$FIX/perm/acme~app~alice.json"
 
 CASE="cross-repository unit is looked up in its own repository"
 units $MERGED $OPEN $OPEN $OPEN $MERGED

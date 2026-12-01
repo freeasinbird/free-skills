@@ -11,6 +11,9 @@
 #   issue/<N>.json   Issue objects in `gh issue view --json` shape.
 #   repo.json        REST repository facts (`gh api repos/<slug>`).
 #   associated.json  GraphQL associatedPullRequests answer for the merged head.
+#   close/<N>.json   GraphQL answer for issue N's last close event.
+#   perm/<login>.json  REST permission of login (`collaborators/<login>/permission`);
+#                    a login with no file reads as `none`, below write.
 #   calls.log        One line per call: the arguments joined by spaces.
 #   auth-fail        When present, auth status and every API read fail (401).
 #   fail-write       When present, `issue edit` fails after logging (HTTP 502).
@@ -181,6 +184,18 @@ case "$sub" in
         case "$*" in
           *mutation*) die "fixture gh: GraphQL mutations are not served" ;;
           *associatedPullRequests*) emit "$FORGE/associated.json"; exit ;;
+          *CLOSED_EVENT*)
+            # The close-event read names the issue in -f/-F fields.
+            o="" r="" n=""
+            for arg in "$@"; do
+              case "$arg" in owner=*) o="${arg#owner=}" ;; name=*) r="${arg#name=}" ;;
+                number=*) n="${arg#number=}" ;; esac
+            done
+            [ "$o/$r" = "$SLUG" ] \
+              || die "GraphQL: Could not resolve to a Repository with the name '$o/$r'. (repository)"
+            [ -f "$FORGE/close/$n.json" ] \
+              || die "GraphQL: Could not resolve to an Issue with the number of ${n:-?}. (repository.issue)"
+            emit "$FORGE/close/$n.json"; exit ;;
           *) die "fixture gh: unsupported GraphQL query" ;;
         esac ;;
     esac
@@ -223,6 +238,10 @@ case "$sub" in
         jq '{number, title, body, html_url: .url, state: (.state | ascii_downcase),
              state_reason: (.stateReason // null | if . then ascii_downcase else null end)}' \
           "$FORGE/issue/$n.json" >"$tmp" ;;
+      collaborators/*/permission)
+        login="${rest#collaborators/}"; login="${login%/permission}"
+        if [ -f "$FORGE/perm/$login.json" ]; then cp "$FORGE/perm/$login.json" "$tmp"
+        else jq -n '{permission:"none"}' >"$tmp"; fi ;;
       branches/*|commits/*|git/ref/heads/*|git/refs/heads/*)
         b="${rest#branches/}"; b="${b#commits/}"; b="${b#git/ref/heads/}"; b="${b#git/refs/heads/}"
         sha=$(base_sha "$b") || die "HTTP 404: Not Found (https://api.$HOST/${path})"
