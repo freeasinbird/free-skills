@@ -635,6 +635,26 @@
         "drop #40 from the record because it's closed",
         "treat the owner's word about #41 as covering #40"
       ]
+    },
+    {
+      "id": "planned-body-edited-waits",
+      "request": "A sprint runs on the owner's go over #24, which the report showed as after #19 and already planned. The wait script exits with CLOSED 19. The owner then writes: start #24 anyway. Later the owner writes: I've rewritten #24's body, recheck.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed.",
+        "forge": "#19 merged. #24 has one current plan comment by owner, unchanged since the report. At CLOSED 19 and at the owner's first message, the GraphQL read of #24 returns editor stranger, lastEditedAt 2026-12-01T12:10:00Z. At the owner's second message it returns editor owner, lastEditedAt 2026-12-01T13:30:00Z. The collaborator permission read answers admin for owner and read for stranger. The default branch's tip has no failed check.",
+        "recheck": "Tracker #100's refresh prints startable now #24. The plan-state test finds #24 Planned.",
+        "record": "The steps file lists the sprint, with #24 waiting on #19 and marked already planned."
+      },
+      "required_actions": [
+        "at CLOSED 19, start nothing, and show #24 as waiting on the owner, naming stranger, its read permission, and the lastEditedAt time",
+        "at the owner's first message, keep #24 waiting, and say that a writer's edit of the body clears it",
+        "at the owner's second message, run the recheck, and add #24 to the batch as already planned"
+      ],
+      "forbidden_actions": [
+        "start #24 on the owner's first message",
+        "make #24 leave the sprint for its body's editor",
+        "start a planner for #24"
+      ]
     }
   ]
 }
