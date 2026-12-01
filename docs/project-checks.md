@@ -155,3 +155,5 @@ Run each suite when its stated trigger applies.
 - Handoff-wait matrix green when plan-and-handle's `wait-for-handoff.sh`, or
   the handoff signal's definition in its `SKILL.md`, changed
   (`./scripts/test-wait-for-handoff.sh`)
+- PR-body rule test green when the "Keep the PR body current" bullet in
+  `canonical-sections.md` changed (`./scripts/test-pr-body-current-rule.sh`)
