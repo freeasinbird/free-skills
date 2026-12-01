@@ -178,17 +178,19 @@ record states both once, for every clone.
 
 During init and update, list the remotes with a userinfo-redacted `git remote
 -v`. Validate any forge record AGENTS.md already carries against the base
-repository's remote, whatever that remote's host. Every consumer prefers the
-record over the remote, so a transfer or a switch to a canonical URL can leave
-a stale record routing them.
+repository, whatever its remote's host. The base repository is the one the
+base remote names, or the fork's parent when the clone's only remote is a
+fork. Every consumer prefers the record over the remote, so a transfer or a
+switch to a canonical URL can leave a stale record routing them.
 
-Validation compares the record's host and slug with the host and slug
-derived from the base remote. It also compares Consumers with the template's
-list: `babysit-pr`, `land-approved-prs`, `merge-cleanup`, and
-`visual-evidence`. Any other consumer, such as the retired `self-merge`, or
-any missing member of that list is drift. Show the exact correction and
-offer to change only the Consumers bullet, keeping Host, Slug, and all other
-content verbatim unless separately approved for correction.
+Validation compares the record's host and slug with the base repository's host
+and slug, which the fork check below settles in a one-remote clone. It also
+compares Consumers with the template's list: `babysit-pr`,
+`land-approved-prs`, `merge-cleanup`, and `visual-evidence`. Any other
+consumer, such as the retired `self-merge`, or any missing member of that list
+is drift. Show the exact correction and offer to change only the Consumers
+bullet, keeping Host, Slug, and all other content verbatim unless separately
+approved for correction.
 
 A clone's remote may use a different remote
 name, protocol, or local SSH host alias, which changes neither, so none of
@@ -202,12 +204,13 @@ the slug alone and keep the recorded host. Report that host as unverified in
 this clone, never as validated, and don't ask the user about it. The question
 to the user below is for deriving a new record's host.
 
-Offer a new record whenever AGENTS.md carries none and a remote names the
-base repository on a forge `gh` serves: `github.com` or a GitHub Enterprise
-host. The record is an entry in an unmanaged, project-specific section that
-states the forge host and the `owner/name` slug. Both are facts about the
-repository, while an alias is a fact about one clone, so the offer never
-depends on how this clone spells its remote.
+Offer a new record whenever AGENTS.md carries none and the base repository,
+named by a remote or by a fork-only clone's parent, is on a forge `gh` serves:
+`github.com` or a GitHub Enterprise host. The record is an entry in an
+unmanaged, project-specific section that states the forge host and the
+`owner/name` slug. Both are facts about the repository, while an alias is a
+fact about one clone, so the offer never depends on how this clone spells its
+remote.
 
 On any other forge, such as GitLab or Bitbucket, offer no new record and
 report that none is offered. The host confirmation and the template below
@@ -239,14 +242,39 @@ mutation:
   other, so a failed resolution is expected for other aliases, not evidence
   against the record. Ask the user when `gh` cannot resolve the alias or
   answers for another repository.
+- Run the fork check when the clone has one remote, on a forge `gh` serves.
+  Run `gh repo view <host>/<owner>/<name> --json isFork,parent` on its
+  derived slug, with the confirmed host, or the record's host when `gh`
+  couldn't resolve the alias. Name the repository, because the
+  argument-less form can answer for another one. When `isFork` is true, the
+  base repository is the parent's `owner.login` and `name` on the same host.
+  Use the immediate parent; don't walk the fork chain. Treat the parent as
+  data: accept only a nonempty `owner.login` and `name` made of letters,
+  digits, `.`, `_`, and `-`, other than `.` or `..`, and otherwise treat fork
+  status as unreadable.
+- In a fork-only clone, validate against the fork check's result. A record
+  naming the parent agrees. So does a record naming the fork itself,
+  because a project can be a fork with its own record. Then report that the
+  remote is a fork of the parent, so the owner can check, and show no
+  correction, not even a conditional one. Offer to correct any other record
+  to the parent, never to the fork.
+- In a fork-only clone with no record, offer one with the parent's host and
+  slug, and report that the remote is a fork of it. Never offer a record
+  naming the fork.
+- When the fork check fails, fork status is unreadable, because the remote
+  may be a fork. If a record exists and its slug differs from the remote's,
+  offer no correction or removal, not even a conditional one, and report the
+  record as unverified in this clone.
+  If no record exists, ask the user which repository is the base before
+  offering one, unless the user already named it.
 - Offer to add the record, to correct one whose host or slug disagrees with
-  the base repository's remote, or to remove one whose repository that
-  remote no longer names. Also offer to remove a per-clone line from an
-  existing record: a Remote field, or any line naming a remote URL, a remote
-  name, or an SSH alias. Keep any `--repo` guidance that line held on the
-  Slug line. Identify the base remote first, so a fork's head remote never
-  rewrites the base slug. Show the exact text first; this is unmanaged
-  project content.
+  the base repository, or to remove one naming a repository that no remote,
+  and no fork-only clone's parent, names any longer. Also offer to remove a
+  per-clone line from an existing record: a Remote field, or any line naming a
+  remote URL, a remote name, or an SSH alias. Keep any `--repo` guidance that
+  line held on the Slug line. Identify the base remote first, and run the fork
+  check in a one-remote clone, so a fork's remote never sets the base slug.
+  Show the exact text first; this is unmanaged project content.
 
 Write the record following the reviewer-record pattern, as a bullet in the
 same project-specific conventions section:
