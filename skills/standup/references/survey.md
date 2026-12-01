@@ -127,8 +127,8 @@ Find what's underway from each source below. Use every source the host has.
   can't read its units' states, mark its listed units unverified.
 
   After a batch ends, it stops occupying only its units recorded as held at the
-  review brake, or as not dispatched for a reason that shows nothing started (a
-  launch that timed out doesn't). A unit held on a planner's advice stays
+  review brake or at a sprint's stop, or as not dispatched for a reason that
+  shows nothing started (a launch that timed out doesn't). A unit held on a planner's advice stays
   occupied until the owner says to start it anyway, or a newer planner's report
   that posted a plan replaces that one. A unit recorded as blocked or ended without
   a report may have unpushed work, so it stays occupied until the owner says it's

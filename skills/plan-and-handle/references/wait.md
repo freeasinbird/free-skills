@@ -7,14 +7,20 @@ so that its exit wakes you. It watches the forge and, where it can, the
 threads. Its header is the full contract.
 
 ```text
-wait-for-handoff.sh --repo <owner/name> --branch <name> [--branch <name>]...
-  [--thread <branch>=<thread-id>]... [--thread-state <command>]
-  [--seen <branch>=<token>]... [--interval <seconds>] [--max-rounds <n>]
+wait-for-handoff.sh --repo <owner/name> [--branch <name>]...
+  [--issue <number>]... [--thread <branch>=<thread-id>]...
+  [--thread-state <command>] [--seen <branch>=<token>]...
+  [--interval <seconds>] [--max-rounds <n>]
 ```
 
 - **`--repo`:** This repository. On a host other than `gh`'s default, set
   `GH_HOST` for the script.
 - **`--branch`:** The branch of one running implementer. Repeat it for each.
+  The script needs at least one `--branch` or `--issue`.
+- **`--issue`:** An issue to watch until it closes. A pull request's number
+  works too. Repeat it for each. The branches are checked first. Only `sprint`
+  has it passed: for a batch it keeps open (`SKILL.md`, A Batch Kept Open),
+  or by itself before that batch's first unit starts.
 - **`--thread`:** The thread implementing a branch, for each thread the
   thread-state command can read. Leave the others out.
 - **`--thread-state`:** A shell command that prints one thread's state. It
@@ -35,6 +41,7 @@ It prints one line on stdout and exits:
 | -------------------------- | ---- | ---------------------------------------------------------------------------- |
 | `HANDED_OFF <branch> <pr>` | 0    | The handoff signal holds. The slot is free.                                  |
 | `STOPPED <branch> <token>` | 0    | The thread stopped without the signal. Read its final message before acting. |
+| `CLOSED <issue>`           | 0    | The watched issue closed. It frees no slot and doesn't say why it closed.    |
 | `WAITING <rounds>`         | 3    | The round limit ended the wait. By itself it frees no slot.                  |
 
 Exit 64 is a usage error, 69 means `gh` is missing, and 70 means it couldn't
@@ -42,7 +49,14 @@ create a temporary file. Each is a fault to fix, never a freed slot.
 
 A failed read never ends the wait. It prints `READ_FAILED <branch> <what>` or
 `UNKNOWN_STATE <branch> <line>` on stderr, and the branch is read again in the
-next round. Read stderr when the script exits.
+next round. A failed issue read prints `READ_FAILED #<issue> issue`, and is
+read again the same way. Read stderr when the script exits.
+
+A `CLOSED` line only says that the issue's state is closed. A merge, a close
+as completed, and a close as not planned all print it, and whoever can close
+the issue can cause it. So read the forge again before you start anything on
+it. Stop watching an issue once you've acted on its line, or the next run
+reports it again at once.
 
 Two things follow from keeping the marker in the PR's body:
 

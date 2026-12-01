@@ -16,5 +16,6 @@
     "query": "Plan and handle the startable units on tracker #835, three at a time.",
     "should_trigger": false
   },
-  { "query": "Triage the open bugs.", "should_trigger": false }
+  { "query": "Triage the open bugs.", "should_trigger": false },
+  { "query": "Sprint on tracker #100 until 18:00.", "should_trigger": false }
 ]

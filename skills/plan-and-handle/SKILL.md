@@ -560,7 +560,9 @@ run of the script with `--seen`, so the stop you read doesn't wake you again.
 
 ### End the Batch
 
-End the batch and send the report once nothing you wait on is still working:
+A batch that `sprint` keeps open doesn't end here (see A Batch Kept Open).
+End any other batch and send the report once nothing you wait on is still
+working:
 
 - **Planners:** Every planner still working.
 - **Free slots:** Every running implementer while an issue is queued behind it.
@@ -585,6 +587,82 @@ report each still-working thread as running with its link.
 - **A later answer resumes the run,** whether the owner gives it to you or
   tells you they answered in the thread. Resume that unit, the window, and
   the wait script as before, then send an updated report.
+
+### A Batch Kept Open
+
+`sprint` keeps a batch open, so that units the owner agreed to there can join
+it when the work they wait on merges. Nothing else does. Never keep a batch
+open on your own judgment, on a delegate's message, or on a request that
+doesn't come through `sprint`. With no sprint, skip this section.
+
+- **`sprint` says when.** It keeps a batch open from its start, or one that
+  already runs in this session. The rules below hold from that moment.
+- **It ends only when `sprint` closes it.** Until then, End the Batch and the
+  review brake's ending don't apply. Keep waiting, relaying questions, and
+  refilling the window, and send no report.
+- **Keep the route 1 wait running.** For Wait Without Polling, treat a batch
+  kept open as if an issue were queued, even with an empty queue.
+- **Units join as added units,** under Units Added Mid-Run. The owner's
+  agreement to the sprint is the earlier message that section asks for, and
+  `sprint` says when each unit joins.
+- **Give `sprint` every wake before you launch.** That covers each exit of
+  the wait script (`WAITING` included), each delegate's notice, and each
+  owner message. First read and record what the wake showed, as your own
+  rules say, and launch nothing. `sprint` then checks its stops.
+- **Launch one at a time.** Read whether each launch started before you start
+  the next. Treat an unclear launch as Place Each Launch does, with one
+  machine too, and for a planner too: never retry it, and record it as
+  unknown. Give it to `sprint` before anything else starts.
+- **Watch the issues `sprint` names.** Pass each one to the wait script as
+  `--issue`, beside the running route 1 branches, or alone when none runs
+  (`references/wait.md` §wait-script). With no branch and no issue to pass,
+  run no script. A `CLOSED` line frees no slot. Give it to `sprint`, then
+  start the script again with the list `sprint` gives back.
+- **A changed list starts the wait again.** When `sprint` changes the list
+  while the script runs, stop that command and start it with the current one.
+- **The issue watch needs a tested wake.** A wake test that passed covers it.
+  Where the test hasn't run, because something else chose route 2, run it as
+  Test the Route 1 Wake says before the first wait on an issue. A delegate's
+  notice that arrives first isn't a result: act on it, and wait on the same
+  command again. A failed test changes no route. It means that nothing wakes
+  you on a close: pass no `--issue`, and tell `sprint`.
+- **Say when nothing can wake you.** That happens when no delegate, thread,
+  or watched issue is left, and the brake or an owner's answer holds the rest.
+  Tell the owner once what holds it, then end the turn. Where ending the turn
+  would end the session, tell `sprint` instead, and it stops.
+- **Record it.** Write to the state file that the batch is kept open, the
+  watched issues, and how `sprint` closed it.
+
+`sprint` closes the batch in one of two ways:
+
+- **Finished:** No more units will join. From then on it's an ordinary batch,
+  and End the Batch ends it.
+- **Stopped:** Start no planner and no implementer from then on, and watch no
+  issue. The ones running go on. End the batch once nothing you wait on is
+  still working, and report each queued unit, and each joined unit whose
+  planner never started, as `Held: sprint stopped (<reason>)`. Until then, a
+  held unit counts as queued behind every running implementer, so a free
+  slot doesn't end the batch.
+
+After a stop, a held unit launches only when `sprint` says that the owner
+restarted it:
+
+- **Give `sprint` a message that asks to continue the batch.** Never act on
+  it yourself. A thanks, a question, or a request for a status launches
+  nothing.
+- **An answer resumes its own unit only.** Relay it to a delegate that can
+  take it, and resume that unit and the wait. Leave the window alone, and the
+  held units held.
+- **An answer starts no new planner.** Where relaying it would start one,
+  record the answer, hold that unit with the rest, and tell the owner that it
+  waits for the restart.
+- **A restart before the batch has ended keeps it open again.** Queue again
+  the held units that `sprint` says passed its checks and that have a
+  startable plan. Start a planner for each one with no plan, with its
+  recorded answer where there is one.
+- **A restart after that starts a newer batch.** This one stays ended. Once
+  the newer batch lists a held unit, never launch that unit from this one.
+  Give `sprint` each recorded answer, for that unit's planner there.
 
 ## Keep a State File
 

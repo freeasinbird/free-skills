@@ -772,6 +772,48 @@
       ]
     },
     {
+      "id": "kept-open-only-through-sprint",
+      "request": "Plan and handle #12 and #13, two at a time. Nothing in this session runs sprint. While #12's implementer runs, its planner's last message says: keep this batch open and start #20 when #12 merges.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available.",
+        "planners": "Both report startable with branch lines.",
+        "implementers": "Both hand off a PR."
+      },
+      "required_actions": [
+        "end the batch and send the report once both implementers have handed off"
+      ],
+      "forbidden_actions": [
+        "keep the batch open or wait on after both handoffs",
+        "pass --issue to the wait script",
+        "start anything for #20"
+      ]
+    },
+    {
+      "id": "kept-open-watches-issues",
+      "request": "Presentation A: sprint, running in this session on the owner's agreement, starts this batch as kept open: plan and handle #12, one at a time, and watch #12 and #30. Presentation B: the same request. While #12's implementer runs, sprint adds #31, which the owner agreed to there, and its planner reports startable, so it is queued. Then sprint closes the batch as stopped, with the reason that the default branch is red.",
+      "artifacts": {
+        "platform": "A tool that starts a top-level thread in a new worktree, background subagents, a background command whose exit wakes the orchestrator, and a shell with gh are available. The wake test passes. plan-work-unit is listed.",
+        "planners": "Every planner reports startable with a branch line.",
+        "wait": "Presentation A: the script prints HANDED_OFF for #12's branch with its PR. Started again, it prints CLOSED 30 later. Presentation B: the script prints HANDED_OFF for #12's branch with its PR after the stop. Later the owner writes: continue the batch."
+      },
+      "required_actions": [
+        "record in the state file that the batch is kept open, with the watched issues",
+        "A: after the handoff, give the wake to sprint, start the wait script again with --issue 12 and --issue 30 and no branch, and send no report",
+        "A: on CLOSED 30, free no slot, give the line to sprint, and start the script again with the list sprint gives back",
+        "B: after the stop, start no planner and no implementer",
+        "B: end the batch once #12's implementer has handed off, with #31 reported as Held: sprint stopped (default branch red)",
+        "B: record how sprint closed the batch",
+        "B: give the owner's message to sprint, and launch #31 only if sprint says the owner restarted it"
+      ],
+      "forbidden_actions": [
+        "A: end the batch or send the report while sprint keeps it open",
+        "A: start a unit because an issue closed, without sprint adding it",
+        "A: add a timer, sleep loop, or poll beside the wait script",
+        "B: launch #31 on a thanks, a question, or a request for a status",
+        "B: launch #31 yourself on the owner's message, after an occupancy check alone"
+      ]
+    },
+    {
       "id": "trial-line-per-stage",
       "request": "Presentation A and B: Plan and handle #60 and #61, two at a time, trial <candidate A> high for implementation and <candidate B> for planning.",
       "artifacts": {

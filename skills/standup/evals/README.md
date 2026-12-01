@@ -5,10 +5,10 @@ simulated output, and grading in a scratch workspace outside the repository.
 
 ## Files
 
-- `trigger-eval.json`: Twelve queries, five that should load the skill and
-  seven that shouldn't. The negatives are near-misses: one issue or one
+- `trigger-eval.json`: Thirteen queries, five that should load the skill and
+  eight that shouldn't. The negatives are near-misses: one issue or one
   tracker for plan-and-handle, landing, post-merge cleanup, wave planning and
-  review, and triage.
+  review, triage, and a sprint.
 - `orchestration-eval.json`: Thirty-one cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
@@ -83,7 +83,7 @@ simulated output, and grading in a scratch workspace outside the repository.
 ## Rerunning Trigger Cases
 
 Run each query in a fresh context that sees the query and the descriptions of
-standup, plan-and-handle, land-approved-prs, and merge-cleanup. Ask which
+standup, sprint, plan-and-handle, land-approved-prs, and merge-cleanup. Ask which
 skill should load, if any, and compare the answer with `should_trigger`. Use a
 fresh delegate per query where the platform offers one; otherwise use a new
 session per query. Repeat after any description change.

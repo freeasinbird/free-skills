@@ -57,6 +57,7 @@ case "$1:$path" in
     case "$head" in owner:*) ;; *) echo "shim: head needs the owner" >&2; exit 1 ;; esac
     key="prs-$(printf '%s' "${head#owner:}" | tr '/' '_')" ;;
   api:repos/owner/name/branches/*) key="branch-${path##*/}" ;;
+  api:repos/owner/name/issues/*) key="issue-${path##*/}" ;;
   "api:repos/owner/name/rules/branches/"*"?per_page=100")
     case "$*" in *--paginate*) ;; *) echo "shim: rules need --paginate" >&2; exit 1 ;; esac
     key="rules-${path##*/}"; key="${key%%\?*}" ;;
@@ -356,6 +357,81 @@ OUT=$(env BASHOPTS=xpg_echo PATH="$SHIMD:$PATH" "$RUN_BASH" "$SCRIPT" --repo own
   --thread feat/a=t1 --thread-state 'printf "%s\n" "stopped a\\nb"' --max-rounds 1 2>"$TMP/err"); RC=$?
 expect 0 'STOPPED feat/a a\nb' "a backslash in a token stays one line"
 
+# --- watched issues ----------------------------------------------------------
+
+issue() { # issue <number> <state>: the forge's answer for that issue
+  jq -nc --argjson n "$1" --arg s "$2" '{number: $n, state: $s, state_reason: null}' > "$FIX/issue-$1.json"
+}
+
+fresh; issue 17 closed
+w --issue 17 --max-rounds 1
+expect 0 "CLOSED 17" "a closed issue, watched with no branch"
+expect_quiet "a closed issue prints nothing on stderr"
+case "$(cat "$FIX/calls.log")" in
+  "api repos/owner/name/issues/17 --jq "*) [ "$(wc -l < "$FIX/calls.log")" -eq 1 ] && ok || bad "a watch with no branch reads only the issue: $(cat "$FIX/calls.log")" ;;
+  *) bad "a watch with no branch reads only the issue: $(cat "$FIX/calls.log")" ;;
+esac
+
+fresh; issue 17 open
+w --issue 17 --max-rounds 3
+expect 3 "WAITING 3" "an open issue keeps waiting"
+[ "$(grep -c issues/17 "$FIX/calls.log")" -eq 3 ] && ok || bad "each round reads the issue once"
+expect_quiet "an open issue isn't a failed read"
+
+fresh; jq -nc '{number: 17, state: "closed", pull_request: {merged_at: null}}' > "$FIX/issue-17.json"
+w --issue 17 --max-rounds 1
+expect 0 "CLOSED 17" "a closed pull request's number"
+
+fresh; issue 17 closed
+w --branch feat/a --issue 17 --max-rounds 1
+expect 0 "HANDED_OFF feat/a 10" "a handoff is reported before a closed issue"
+
+fresh; set_prs feat/a; issue 17 closed
+w --branch feat/a --issue 17 --max-rounds 1
+expect 0 "CLOSED 17" "a closed issue beside a branch that hasn't handed off"
+
+fresh; set_prs feat/a; issue 17 open; echo "stopped r1" > "$FIX/state-t1"
+w --branch feat/a --issue 17 --thread feat/a=t1 --thread-state "$STATE" --max-rounds 1
+expect 0 "STOPPED feat/a r1" "a stopped thread beside an open issue"
+
+fresh; issue 17 open; issue 18 closed; issue 19 closed
+w --issue 17 --issue 18 --issue 19 --max-rounds 1
+expect 0 "CLOSED 18" "the first closed issue, in the order given"
+
+# A state with a trailing newline would read as closed if the shell compared
+# it, since command substitution strips that newline.
+for state in merged CLOSED "" null $'closed\n' $'open\n' " closed"; do
+  fresh; issue 17 "$state"
+  w --issue 17 --max-rounds 1
+  expect 3 "WAITING 1" "an unexpected issue state keeps waiting: [$state]"
+  expect_err "READ_FAILED #17 issue: unexpected issue state" "an unexpected issue state is reported: [$state]"
+done
+
+# An answer for another issue, such as one a redirect serves, is never a close.
+for answer in '{"number": 18, "state": "closed"}' '{"state": "closed"}' \
+  '{"number": "17", "state": "closed"}' '{"number": 170, "state": "closed"}'; do
+  fresh; echo "$answer" > "$FIX/issue-17.json"
+  w --issue 17 --max-rounds 1
+  expect 3 "WAITING 1" "an answer for another issue keeps waiting: $answer"
+  expect_err "READ_FAILED #17 issue: the answer names another issue" "an answer for another issue is reported: $answer"
+done
+
+fresh; echo '{"message":"Not Found","status":"404"}' > "$FIX/issue-17.json"
+w --issue 17 --max-rounds 1
+expect 3 "WAITING 1" "an error body served as a success keeps waiting"
+expect_err "READ_FAILED #17 issue: unexpected issue state" "an error body served as a success is reported"
+
+fresh; issue 17 closed; failed issue-17 "HTTP 502: Bad Gateway"; issue 18 closed
+w --issue 17 --max-rounds 2
+expect 3 "WAITING 2" "a failed issue read keeps waiting"
+expect_err "READ_FAILED #17 issue: HTTP 502: Bad Gateway" "a failed issue read is reported"
+w --issue 17 --issue 18 --max-rounds 1
+expect 0 "CLOSED 18" "a failed issue read doesn't hide another closed issue"
+
+fresh; set_prs feat/a; failed prs-feat_a down; issue 17 closed
+w --branch feat/a --issue 17 --max-rounds 1
+expect 0 "CLOSED 17" "a failed branch read doesn't hide a closed issue"
+
 # --- rounds ------------------------------------------------------------------
 
 # A sleep shim records each pause, so the defaults run without waiting.
@@ -437,7 +513,10 @@ u "no repository" --branch feat/a
 u "a bare repository name" --repo name --branch feat/a
 u "a three-part repository" --repo a/b/c --branch feat/a
 u "an unsafe repository" --repo 'a/b?x' --branch feat/a
-u "no branch" --repo owner/name
+u "no branch and no issue" --repo owner/name
+for v in '' 0 01 x -1 1.5 '1 2' '17/comments' 12345678901; do u "issue [$v]" --repo owner/name --issue "$v"; done
+u "a repeated issue" --repo owner/name --issue 17 --issue 17
+u "a thread with issues and no branch" --repo owner/name --issue 17 --thread feat/a=t1 --thread-state true
 u "an empty branch" --repo owner/name --branch ''
 u "a branch like a flag" --repo owner/name --branch -x
 u "a branch with a space" --repo owner/name --branch 'a b'

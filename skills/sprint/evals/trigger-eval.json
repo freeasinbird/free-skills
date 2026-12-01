@@ -1,0 +1,58 @@
+[
+  {
+    "query": "sprint",
+    "should_trigger": true
+  },
+  {
+    "query": "Start a sprint.",
+    "should_trigger": true
+  },
+  {
+    "query": "Sprint on tracker #100 until 18:00.",
+    "should_trigger": true
+  },
+  {
+    "query": "Sprint with #22 and #24 after #17.",
+    "should_trigger": true
+  },
+  {
+    "query": "Keep the work moving as things merge today.",
+    "should_trigger": true
+  },
+  {
+    "query": "standup",
+    "should_trigger": false
+  },
+  {
+    "query": "Start what's ready.",
+    "should_trigger": false
+  },
+  {
+    "query": "Plan and handle #512",
+    "should_trigger": false
+  },
+  {
+    "query": "Plan and handle the startable units on tracker #835, three at a time.",
+    "should_trigger": false
+  },
+  {
+    "query": "Land the approved PRs.",
+    "should_trigger": false
+  },
+  {
+    "query": "PR #88 is merged, please clean up.",
+    "should_trigger": false
+  },
+  {
+    "query": "Plan the stories for the team's next two-week sprint.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write the retro notes for last sprint.",
+    "should_trigger": false
+  },
+  {
+    "query": "What did we ship this sprint?",
+    "should_trigger": false
+  }
+]
