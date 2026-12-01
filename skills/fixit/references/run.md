@@ -192,6 +192,8 @@ Each agreed issue stays only when all of these hold:
   issues as the ranked ones.
 - Its title and body are the ones the list was made from. Its recorded kind
   stands unless its labels changed, and the owner's word on a kind always stands.
+  This doesn't test the body's last editor, since each agreed issue's planner
+  rewrites the contract and `plan-and-handle` checks it at launch.
 - Every read for it succeeded, apart from its author's permission, where a failed
   read counts as can't write.
 
