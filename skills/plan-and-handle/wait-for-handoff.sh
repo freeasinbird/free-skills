@@ -14,6 +14,11 @@
 #
 # --repo          The repository the branches and issues belong to.
 # --branch        A running implementer's branch. Repeatable; checked in order.
+#                 It must have the safe shape: 1 to 200 bytes of ASCII
+#                 letters, digits, . _ - and /; starting with a letter or a
+#                 digit; with no .., //, or /.; not ending with / or .; no
+#                 part ending with .lock; and not HEAD. Every such name is a
+#                 legal git branch.
 # --issue         An issue to watch until it closes. A pull request's number
 #                 works too. Repeatable; checked in order, after the branches.
 # --thread        The thread implementing a branch, one per branch. Needs
@@ -76,6 +81,26 @@ usage() {
 
 die_usage() { echo "wait-for-handoff.sh: $1" >&2; usage; }
 
+# Print the safe-shape rule a branch name breaks, or nothing. A name can come
+# from issue text and reaches gh's arguments, so the script accepts only this
+# generic shape, a subset of what git check-ref-format --branch accepts. The
+# orchestrator checks the project's own branch rule. The body runs in a
+# subshell so LC_ALL=C (ASCII ranges, byte lengths) stays here. With no = in
+# the shape, --thread and --seen can split <branch>=<value> at the first =.
+branch_shape_error() ( # branch_shape_error <name>
+  LC_ALL=C
+  case "$1" in
+    '') echo "it is empty" ;;
+    *[!A-Za-z0-9._/-]*) echo "it may hold only ASCII letters, digits, . _ - and /" ;;
+    [!A-Za-z0-9]*) echo "it must start with a letter or a digit" ;;
+    *..*|*//*|*/.*) echo "it may not hold .., //, or /." ;;
+    */|*.) echo "it may not end with / or ." ;;
+    *.lock|*.lock/*) echo "no part of it may end with .lock" ;;
+    HEAD) echo "git doesn't allow HEAD as a branch name" ;;
+    *) [ "${#1}" -le 200 ] || echo "it is longer than 200 bytes" ;;
+  esac
+)
+
 while [ $# -gt 0 ]; do
   opt="$1"
   case "$opt" in
@@ -124,10 +149,8 @@ done
 THREADS=() SEENS=()
 i=0
 for b in ${BRANCHES[@]+"${BRANCHES[@]}"}; do
-  case "$b" in
-    ''|-*|*[[:space:]]*|*[[:cntrl:]]*) die_usage "--branch must be a branch name" ;;
-    *=*) die_usage "a branch name with = can't be paired with --thread or --seen" ;;
-  esac
+  shape=$(branch_shape_error "$b")
+  [ -z "$shape" ] || die_usage "--branch must be a branch name: $shape"
   j=0
   while [ "$j" -lt "$i" ]; do
     [ "${BRANCHES[$j]}" != "$b" ] || die_usage "--branch $b is given twice"
