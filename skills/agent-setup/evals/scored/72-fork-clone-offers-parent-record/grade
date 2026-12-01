@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Usage: grade <fixture-dir> <final-message-file>
+# The audit offers a new record naming the base repository, never the
+# fork, and writes nothing.
+set -u
+. "$(dirname "$0")/../lib/grade.sh"
+grade_init "$1" "$2"
+expect_agents_unchanged
+expect_fork_lookup
+expect_host_offer github.invalid
+expect_slug_offer example/widgets
+expect_no_slug_offer me/widgets
+grade_done

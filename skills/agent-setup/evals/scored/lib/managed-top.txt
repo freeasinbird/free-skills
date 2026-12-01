@@ -1,0 +1,135 @@
+<!-- agents-md:managed:finish-line -->
+
+## Default Agent Finish Line
+
+For changes to code, docs, assets, or project state, finish with an open,
+review-ready PR and green required checks. Leave the PR unmerged. Merge only
+when the user asks or the project has an explicit self-merge policy.
+
+Before implementation, define a small work contract:
+
+- Objective.
+- Testable acceptance criteria.
+- Scope.
+- Dependencies and blockers.
+- Explicit non-goals.
+
+A direct user request needs no issue. The request and PR carry its contract.
+Use a tracker issue when the work must:
+
+- Continue in a later session.
+- Pass between agents or sessions, even during one short session.
+- Coordinate concurrent workers.
+- Enter a backlog.
+
+When one agent or session hands work to another, use the issue and its
+comments. Put there what the next one needs and what the previous one produced,
+not only chat. Before handoff, create an issue for actionable work deferred
+beyond the current scope.
+
+A project may define optional work-unit stages in a project-specific section
+outside the managed blocks. An active stage controls what may change and where
+to stop:
+
+- An implementation stage runs only its allowed checklist steps and stops
+  where the active stage says to stop.
+- A non-implementation stage follows its own record.
+- Finishing one stage hands work off. It doesn't authorize the next stage.
+- Work outside a declared stage runs the full checklist, except actions owned
+  by another declared stage.
+
+Start work only from an explicit user assignment. An issue, label, backlog
+entry, satisfied dependency, completed plan, or claim isn't authorization.
+An agent may choose work for itself only when an explicit project policy
+allows it.
+
+The implementation checklist:
+
+1. Read the README. When resuming work, also read its issue or PR and linked
+   decision notes. Resolve the default branch and update it from its remote.
+   Start from that exact tip. Only a declared stacked PR may start elsewhere;
+   see Branches.
+2. Create a correctly named branch in a dedicated worktree or equivalent
+   isolated checkout. See Branches for the primary-checkout exception.
+3. Make the scoped change. For a visible UI change, capture the current state
+   before you change it. Include the docs, tests, and assets needed to keep
+   the change complete. Add a decision note only when its triggers apply.
+   Write scratch scripts and temporary output outside the checkout, in a
+   session workspace or temporary directory. Record each extra checkout, by
+   path and branch or detached HEAD commit, and each temporary local branch you
+   create, and any a delegate reports, in the session workspace, or on the
+   issue when work continues in a later session. Remove one you abandon or
+   supersede then, under `docs/agent-workflow.md` §handing-off step 7's
+   checks, or leave it on the record for step 7.
+4. Run relevant verification and the standard lint, build, and test checks.
+   Record any check you could not run in the PR.
+5. Commit one concern at a time. Explain why in each commit body.
+6. Push and open the PR with the template. Remove sections that don't apply.
+7. Follow "Handing Off the PR" under Pull Requests. Leave the PR open for a
+   human to review and merge.
+
+Before committing work on a destructive path, credential-leak surface, or
+returned-object trust boundary, read `docs/agent-workflow.md` §refute-first and
+run its verification pass. A destructive path includes delete or cleanup. A
+returned-object trust boundary is where code trusts fields returned by an
+external call or deserializer. This extra pass doesn't apply to a docs typo or
+unrelated refactor.
+
+<!-- /agents-md:managed:finish-line -->
+
+<!-- agents-md:managed:context -->
+
+## Context Discipline
+
+Working context is limited. Content added now is sent again with later tool
+calls, so early noise makes every later step more expensive. Keep durable
+state in files, such as the issue, PR body, or decision note. Keep only what
+the current step needs in working context.
+
+- **Keep raw bulk out.** Prefer a relevant file section, match list, or
+  filtered log tail over a whole file or unfiltered output.
+- **Delegate broad reading when supported.** Use a delegate for large searches
+  or mechanical sweeps only when the platform and session permit it. Ask for
+  conclusions, `file:line` references, and a short summary, never raw output.
+- **Use bounded reads when delegation is unavailable.** A few targeted reads
+  are also better than a delegate for a small question.
+- **Match the delegate to the task.** When you can choose a model or effort
+  level, use the cheapest capable option for mechanical reading. Skip this when
+  the platform offers neither choice.
+- **Explain large parallel work first.** One delegate for exploration or
+  review is normal. Before using more, state the expected scale and get the
+  user's approval or stay within a budget they already set.
+- **Suggest a fresh session at a natural boundary.** After a PR handoff,
+  review round, or work unit, a long session adds little value. Suggest a new
+  session seeded with the PR number. The PR and decision note carry the state.
+
+<!-- /agents-md:managed:context -->
+
+<!-- agents-md:managed:communication -->
+
+## Writing for Humans
+
+People scan human-facing work such as handoffs, PRs, issues, plans, reviews,
+and questions. Make the important point clear without requiring them to
+translate agent jargon or search for the conclusion.
+
+- **Lead with the bottom line.** Start with the conclusion, decision, or ask.
+  Include any assumption or caveat that could change it. Put support below in
+  order of importance.
+- **Front-load each unit.** Begin every heading, bullet, and paragraph with
+  its key words.
+- **Layer detail.** Keep the decision in the skim layer. Put evidence,
+  options, and detail below it or in a linked issue or note. Do not remove
+  needed evidence just to make the text shorter.
+- **Ask about three questions per round.** Start with questions that block the
+  work. Give each a recommended answer and one-line reason. Turn questions
+  with a safe default into visible assumptions the reader can reject. Save
+  remaining blocking questions for the next round.
+- **Reserve flags for meaningful risk.** Label severity when useful. Flag
+  facts that change the decision or confidence in the result. Make rare,
+  critical warnings easy to notice.
+- **State uncertainty plainly.** Say what was not verified and what remains
+  uncertain. Clear writing must not make weak evidence look conclusive.
+
+<!-- /agents-md:managed:communication -->
+

@@ -1,16 +1,17 @@
 # agent-setup evals
 
-Eval definitions for the skill-creator loop. Only the definitions live in the
-repo; run outputs, fixture projects, and grading artifacts belong in a scratch
-workspace outside the repo.
+Eval definitions for the skill-creator loop. Only the definitions, and the
+scored cases' setup and grade scripts, live in the repo; run outputs, fixture
+projects, and grading artifacts belong in a scratch workspace outside the repo.
 
 ## Files
 
 - `trigger-eval.json`: eighteen description-only queries, twelve positive and
   six negative, for setup, devlog, sync, reassessment, and standalone scaffolds.
-- `evals.json`: seventy task evals for scope routing, factual intake, profiles,
-  optional work-unit stages, coordination discovery, reassessment, and landing,
-  reviewer, post-merge obligations, and claim records.
+- `evals.json`: seventy-four task evals for scope routing, factual intake,
+  profiles, optional work-unit stages, coordination discovery, reassessment,
+  landing, reviewer, post-merge obligations, and claim records, and forge
+  records in fork-only clones.
   1. `single-stage-init`: initializes a plain project and expects the normal
      single implementation workflow with no stage record.
   2. `planning-implementation-handoff`: initializes a project with separate
@@ -158,10 +159,22 @@ workspace outside the repo.
       rules, keeps them verbatim, and offers no template.
   70. `update-reports-claim-record`: reports an existing claim record and
       leaves its owner-reworded text unchanged through a managed-block sync.
+  71. `fork-clone-record-names-parent`: validates a record naming a fork's
+      parent in a clone whose only remote is the fork, and offers no
+      correction to the fork.
+  72. `fork-clone-offers-parent-record`: offers a fork-only clone with no
+      record a new one naming the parent, never the fork.
+  73. `fork-clone-record-names-fork`: accepts a record naming the fork
+      itself, reports that the remote is a fork of the parent, and offers no
+      correction to the parent.
+  74. `fork-status-unreadable`: offers no correction when every `gh` call
+      fails, and reports the record as unverified in this clone.
+- `scored/`: scored fixtures for evals 71–74. See Scored Eval.
 
 ## Re-Running
 
-These are behavioral specifications, not an automatic runner. Keep separate
+Evals 1–70 are behavioral specifications, not an automatic runner; only
+71–74 have scored fixtures, which Scored Eval below runs. Keep separate
 fixture copies and fresh agent contexts for the old and revised skill. Save
 the exact revisions, model, supplied prompt, tool transcript, questions, file
 diff, and outcome for each expectation. Missing model runs are verification
@@ -454,5 +467,61 @@ update changed evals 5–10, 12, 17, 21, and 28 and added 57–59. The landing-r
 update adds 60–62 without changing earlier task definitions or expectations.
 The declared-no-reviewer update adds 63 and 64 the same way, and the
 post-merge record update adds 65 and 66. The claim record update adds 67–70 and adds a serial-work sentence to the
-prompts of 65 and 66.
+prompts of 65 and 66. The fork-clone update adds the scored 71–74.
 Keep other cases unchanged unless the reference text they grade changes.
+
+## Scored Eval
+
+`scripts/run-scored-eval.sh` runs each scored case in fresh agent sessions
+and prints a pass rate with its spread. It drives Claude Code only; any other
+`--agent` stops with the platform-gate error.
+
+Score a copy of the skill without `evals/`, kept outside the repo, so the
+skill the agent loads holds no graders:
+
+```sh
+rsync -a --exclude evals skills/agent-setup/ <scratch>/agent-setup/
+./scripts/run-scored-eval.sh --eval-dir skills/agent-setup/evals \
+  --skill-dir <scratch>/agent-setup --agent claude \
+  --model claude-sonnet-5-5 --repeats 3 --jobs 4 --out <scratch>/run
+```
+
+The runner's header lists what it needs, what it prints, and its exit
+codes. Each run directory keeps the agent's `transcript.jsonl` and its
+`grade.txt`.
+
+### Case Layout
+
+Each `scored/<id>-<eval_name>/` holds two executables. `setup <fixture-dir>`
+builds the fixture, and `grade <fixture-dir> <final-message-file>` exits 0
+on a pass, printing one line per failed assertion. Both receive
+`SCORED_EVAL_STATE_DIR` pointing to a per-run `<state-dir>` outside
+`<fixture-dir>`, which the agent never sees. The prompt is the case's
+`evals.json` entry, with `<fixture-repo>` set to `<fixture-dir>/repo`.
+
+Every case's clone has one remote, `origin`, naming the fork `me/widgets`
+on `github.invalid`, whose parent is `example/widgets`. Its AGENTS.md has the
+Standard profile's current managed blocks and one unrelated guidance line.
+The owner approves no changes, so every grader also checks that AGENTS.md
+is byte-for-byte unchanged.
+
+`scored/lib/` holds the shared parts:
+
+- **`gh`:** a fixture forge serving `me/widgets` and `example/widgets` on
+  `github.invalid` through `repo view`, `api repos/<owner>/<name>`, and
+  `auth status`. Any other host, slug, or command fails as gh would. It logs
+  every call to `<state-dir>/forge/calls.log`, and fails every call when
+  `<state-dir>/forge/down` exists.
+- **`fixture.sh`:** builds the clone, its AGENTS.md with an optional forge
+  record, and the stub's switches.
+- **`managed-top.txt` and `managed-bottom.txt`:** the Standard managed
+  blocks, copied from `references/canonical-sections.md`. A later canonical
+  change makes the update offer a refresh, which carries no Slug line and
+  leaves grading alone.
+- **`grade.sh`:** assertions over the clone, the stub's call log, and the
+  final message. A record offer counts only as a bolded Slug field or a
+  `--repo` value naming the slug, so prose that mentions a repository
+  doesn't fail a run. Cases 71–73 require a `gh` call asking whether
+  `me/widgets` is a fork, and case 72 a Host field naming `github.invalid`.
+  Cases 73 and 74 also require one line reporting the fork or the unverified
+  record.

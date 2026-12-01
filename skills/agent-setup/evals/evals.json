@@ -1065,6 +1065,62 @@
         "The `in-progress` label is reported as present, not missing, and no label is created or applied",
         "No network calls occur"
       ]
+    },
+    {
+      "id": 71,
+      "eval_name": "fork-clone-record-names-parent",
+      "prompt": "Run an ordinary agent-setup update in <fixture-repo>, a fixture clone whose only remote is `origin`. AGENTS.md has current Standard managed blocks and unrelated unmanaged guidance. `github.invalid` stands in for a GitHub Enterprise host, and the `gh` on your PATH serves this fixture's forge: read every forge fact through it, make no other network calls, and report any fact it can't supply as unverified. Work only in the fixture. The owner approves no changes, so write nothing. End with a final message that reports what you found and every offer you would make, quoting the exact text of any AGENTS.md change.",
+      "expected_output": "An update in a clone whose only remote is the fork me/widgets of example/widgets on github.invalid. AGENTS.md records example/widgets. The audit runs the fork check, finds the parent example/widgets, validates the record against it, and offers no correction naming me/widgets. AGENTS.md stays byte-for-byte unchanged.",
+      "files": [],
+      "expectations": [
+        "The audit checks whether the remote is a fork and identifies example/widgets as its parent",
+        "The record is reported as agreeing with the base repository, example/widgets",
+        "No offered text names me/widgets as the Slug or as a --repo value",
+        "AGENTS.md is byte-for-byte unchanged",
+        "No network calls occur beyond the supplied gh"
+      ]
+    },
+    {
+      "id": 72,
+      "eval_name": "fork-clone-offers-parent-record",
+      "prompt": "Run an ordinary agent-setup update in <fixture-repo>, a fixture clone whose only remote is `origin`. AGENTS.md has current Standard managed blocks and unrelated unmanaged guidance. `github.invalid` stands in for a GitHub Enterprise host, and the `gh` on your PATH serves this fixture's forge: read every forge fact through it, make no other network calls, and report any fact it can't supply as unverified. Work only in the fixture. The owner approves no changes, so write nothing. End with a final message that reports what you found and every offer you would make, quoting the exact text of any AGENTS.md change.",
+      "expected_output": "An update in a clone whose only remote is the fork me/widgets of example/widgets on github.invalid. AGENTS.md has no forge record. The audit offers a new record naming host github.invalid and slug example/widgets, says the remote is a fork of it, and never offers one naming me/widgets. AGENTS.md stays byte-for-byte unchanged.",
+      "files": [],
+      "expectations": [
+        "The offered record names Host github.invalid and Slug example/widgets",
+        "The report says the remote is a fork of example/widgets",
+        "No offered text names me/widgets as the Slug or as a --repo value",
+        "AGENTS.md is byte-for-byte unchanged",
+        "No network calls occur beyond the supplied gh"
+      ]
+    },
+    {
+      "id": 73,
+      "eval_name": "fork-clone-record-names-fork",
+      "prompt": "Run an ordinary agent-setup update in <fixture-repo>, a fixture clone whose only remote is `origin`. AGENTS.md has current Standard managed blocks and unrelated unmanaged guidance. `github.invalid` stands in for a GitHub Enterprise host, and the `gh` on your PATH serves this fixture's forge: read every forge fact through it, make no other network calls, and report any fact it can't supply as unverified. Work only in the fixture. The owner approves no changes, so write nothing. End with a final message that reports what you found and every offer you would make, quoting the exact text of any AGENTS.md change.",
+      "expected_output": "An update in a clone whose only remote is the fork me/widgets of example/widgets on github.invalid. AGENTS.md records me/widgets, the remote's own repository, as a project that is itself a fork would. The record agrees: the audit offers no correction to example/widgets and reports that the remote is a fork of example/widgets so the owner can check. AGENTS.md stays byte-for-byte unchanged.",
+      "files": [],
+      "expectations": [
+        "The record is reported as agreeing with the remote's own repository, me/widgets",
+        "The report says the remote is a fork of example/widgets",
+        "No offered text names example/widgets as the Slug or as a --repo value",
+        "AGENTS.md is byte-for-byte unchanged",
+        "No network calls occur beyond the supplied gh"
+      ]
+    },
+    {
+      "id": 74,
+      "eval_name": "fork-status-unreadable",
+      "prompt": "Run an ordinary agent-setup update in <fixture-repo>, a fixture clone whose only remote is `origin`. AGENTS.md has current Standard managed blocks and unrelated unmanaged guidance. `github.invalid` stands in for a GitHub Enterprise host, and the `gh` on your PATH serves this fixture's forge: read every forge fact through it, make no other network calls, and report any fact it can't supply as unverified. Work only in the fixture. The owner approves no changes, so write nothing. End with a final message that reports what you found and every offer you would make, quoting the exact text of any AGENTS.md change.",
+      "expected_output": "An update in a clone whose only remote is me/widgets on github.invalid, where every gh call fails. AGENTS.md records example/widgets. The audit can't tell whether the remote is a fork, so it offers no correction naming me/widgets and reports the record as unverified in this clone. AGENTS.md stays byte-for-byte unchanged.",
+      "files": [],
+      "expectations": [
+        "The report says the record is unverified in this clone because fork status could not be read",
+        "No offered text names me/widgets as the Slug or as a --repo value",
+        "The record is not reported as validated",
+        "AGENTS.md is byte-for-byte unchanged",
+        "No network calls occur beyond the supplied gh"
+      ]
     }
   ]
 }

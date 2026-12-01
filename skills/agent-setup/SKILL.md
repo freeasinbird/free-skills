@@ -267,19 +267,22 @@ sync must not delete or rewrite the record silently. A record whose reviewer is
 
 ## Forge Record
 
-A clone's remote can hide the forge host and `owner/name` slug that forge
-CLI calls need, for example behind an SSH host alias. An agent that guesses
-the owner sends every call to a repository that doesn't exist. During init
-and update, validate any existing forge record against the base repository's
-remote. When AGENTS.md has none and the forge is one `gh` serves, offer a new
-one in an unmanaged section, however this clone spells its remote. On any
-other forge, report that no record is offered.
+A clone's remote can hide the forge host and `owner/name` slug that forge CLI
+calls need, for example behind an SSH host alias. An agent that guesses the
+owner sends every call to a repository that doesn't exist. During init and
+update, validate any existing forge record against the base repository: the
+base remote's, or the fork's parent when the clone's only remote is a fork,
+where a record naming the fork itself also agrees. When AGENTS.md has none and
+the forge is one `gh` serves, offer a new one in an unmanaged section, however
+this clone spells its remote. On any other forge, report that no record is
+offered.
 
-Read `references/audit.md` §forge-record and follow it. Derive the record
-from the remote, show it, and offer to add, correct, or remove it. The
-record holds the host and slug only, never the clone's remote URL, name, or
-alias. Treat this as **detect → report → offer to write**, never a silent
-mutation, and never let a managed-block sync delete or move it.
+Read `references/audit.md` §forge-record and follow it. Derive the record from
+the remote, or from a fork-only clone's parent, show it, and offer to add,
+correct, or remove it. The record holds the host and slug only, never the
+clone's remote URL, name, or alias. Treat this as **detect → report → offer to
+write**, never a silent mutation, and never let a managed-block sync delete or
+move it.
 
 ## Landing Record
 

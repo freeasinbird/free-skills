@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Usage: setup <fixture-dir>
+# The record names the base repository, and every gh call fails.
+set -euo pipefail
+. "$(dirname "$0")/../lib/fixture.sh"
+fixture_init "$1"
+forge_record example/widgets
+gh_down
+fixture_done
