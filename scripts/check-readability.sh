@@ -70,7 +70,7 @@ fi
 # Resolve caller-relative arguments before moving: the paths belong to the
 # directory the report was invoked from.
 files=()
-for arg in "${arguments[@]}"; do
+for arg in ${arguments[@]+"${arguments[@]}"}; do
   case "$arg" in
     /*) files+=("$arg") ;;
     *) files+=("$PWD/$arg") ;;
@@ -111,7 +111,7 @@ if [ "$gate" -eq 0 ] && [ "${#files[@]}" -eq 0 ]; then
 fi
 
 python3 - "$gate" "$merge_base" "$repo_root" "${#files[@]}" \
-  "${files[@]}" <<'PY'
+  ${files[@]+"${files[@]}"} <<'PY'
 import os
 import re
 import statistics
