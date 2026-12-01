@@ -2,6 +2,14 @@
 # Regression tests for scripts/check-readability.sh: exclusions, markdown
 # unit boundaries, sentence boundaries, thresholds, caller-relative paths,
 # and report-only exit behavior.
+#
+# To run it under macOS /bin/bash 3.2, put a `bash` symlink to /bin/bash
+# first on PATH; the suite and every checker it runs, including the gate
+# copies, resolve `bash` from PATH through their shebangs, so all run under
+# 3.2:
+#   d=$(mktemp -d) && ln -s /bin/bash "$d/bash" &&
+#     PATH="$d:$PATH" ./scripts/test-check-readability.sh
+# CI runs Linux bash 5 only.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -455,6 +463,17 @@ printf '%s\n' "$(words 41)." >"$gate_repo/.claude/excluded.md"
 git -C "$gate_repo" add -N devlog/excluded.md .claude/excluded.md
 run_gate_case 'gate excludes devlog and claude trees' 0 --gate --base main
 restore_gate_repo
+
+# The documented gate call names no files; bash 3.2 treats an empty array
+# expansion under set -u as unbound, so this case guards that call.
+run_gate_case 'gate with no file arguments on an untouched tree' 0 \
+  --gate --base main
+total=$((total + 1))
+if ! grep -Fqx '| File | Words before | Words after | Delta |' \
+  "$last_output" || [ "$(grep -c '^| ' "$last_output")" -ne 2 ]; then
+  echo 'FAIL: untouched gate should print an empty word-delta table'
+  fails=$((fails + 1))
+fi
 
 # --- an empty default file set is a successful empty report ---
 empty_repo=$work/empty-repo
