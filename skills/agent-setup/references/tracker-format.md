@@ -88,6 +88,11 @@ title and the open or closed icon from a bare reference, so a closed issue
 beside an unticked box shows that merge cleanup hasn't run. Put no title and
 no dependency text on the line.
 
+An owner-run unit is resolved when its issue is closed, whether as completed or
+as not planned, because an owner decision or a manual step can settle it
+without a pull request. Merge cleanup still ticks its line only when it counts
+as merged under Refresh.
+
 ## exit
 
 `## Exit` holds the tracker-level gate only: three to six checklist bullets the
@@ -203,8 +208,8 @@ flowchart LR
 
 ## Exit
 
-<Tracker name> closes when every unit above is merged and the owner ticks
-these:
+<Tracker name> closes when every owner-run unit above is resolved, every other
+unit is merged, and the owner ticks these:
 
 - [ ] <Observable outcome.> Evidence: #<C>.
 - [ ] <Observable outcome.> Evidence: #<B>.
