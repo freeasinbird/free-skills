@@ -79,6 +79,7 @@ jobs:
           - test-merge-cleanup-sweep.sh
           - test-merge-cleanup-write.sh
           - test-merge-cleanup.sh
+          - test-pr-body-current-rule.sh
           - test-prompt-verification.sh
           - test-reapprove.sh
           - test-run-scored-eval.sh
