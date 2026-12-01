@@ -11,7 +11,8 @@ description: >-
   so it requires background delegation. Not for one status report or one
   batch of the ready units, which standup runs; planning or handling named
   issues now, which plan-and-handle runs; landing or merging PRs; post-merge
-  cleanup; or planning, reviewing, or reporting on a team's calendar sprint.
+  cleanup; planning, reviewing, or reporting on a team's calendar sprint; or
+  ranking untracked bugs and chores to pick what to fix, which fixit runs.
 ---
 
 # Sprint

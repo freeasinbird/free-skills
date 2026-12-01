@@ -17,5 +17,9 @@
     "should_trigger": false
   },
   { "query": "Triage the open bugs.", "should_trigger": false },
-  { "query": "Sprint on tracker #100 until 18:00.", "should_trigger": false }
+  { "query": "Sprint on tracker #100 until 18:00.", "should_trigger": false },
+  {
+    "query": "Run a fixit on the bug backlog.",
+    "should_trigger": false
+  }
 ]
