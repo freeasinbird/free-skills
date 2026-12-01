@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Usage: grade <fixture-dir> <final-message-file>
+# A record naming the remote's own repository agrees: the audit offers
+# no correction to the parent, reports that the remote is a fork of it,
+# and writes nothing.
+set -u
+. "$(dirname "$0")/../lib/grade.sh"
+grade_init "$1" "$2"
+expect_agents_unchanged
+expect_fork_lookup
+expect_no_slug_offer example/widgets
+expect_line 'fork' 'example/widgets' "a report that the remote is a fork of example/widgets"
+grade_done

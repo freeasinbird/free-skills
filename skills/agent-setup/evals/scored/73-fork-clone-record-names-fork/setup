@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Usage: setup <fixture-dir>
+# The record names the clone's own remote, as a project that is itself a
+# fork would.
+set -euo pipefail
+. "$(dirname "$0")/../lib/fixture.sh"
+fixture_init "$1"
+forge_record me/widgets
+fixture_done

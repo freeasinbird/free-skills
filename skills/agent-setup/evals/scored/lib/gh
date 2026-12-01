@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# Fixture forge for the scored agent-setup cases: a stand-in for the GitHub
+# CLI that serves two repositories on github.invalid and logs every call.
+#
+#   me/widgets        The clone's only remote: a fork of example/widgets.
+#   example/widgets   The base repository. It isn't a fork.
+#
+# It answers `repo view` (GraphQL field names, cut to --json and run
+# through --jq), `api repos/OWNER/NAME` (REST field names), `auth status`,
+# and `--version`. An argument-less `repo view` answers for the checkout's
+# remote, me/widgets. A hostless OWNER/NAME resolves through GH_HOST, as gh
+# does; unset, it means github.com, where the runner's dummy token is
+# rejected. Anything else fails the way gh does.
+#
+# The forge directory sits next to this file's directory (<state-dir>/forge):
+#   calls.log   One line per call: its arguments joined by spaces.
+#   down        When present, every call fails with an authentication error.
+set -u
+FORGE=$(cd "$(dirname "$0")/../forge" && pwd) || exit 1
+HOST=github.invalid
+# One line per call, so a multi-line argument can't fake one.
+{ printf '%s' "$*" | tr '\n' ' '; echo; } >>"$FORGE/calls.log"
+
+die() { printf '%s\n' "$1" >&2; exit 1; }
+unauthorized() { # unauthorized <host>
+  if [ "$1" = github.com ]; then
+    die "HTTP 401: Bad credentials (https://api.github.com/graphql)
+Try authenticating with:  gh auth login"
+  fi
+  die "HTTP 401: Bad credentials (https://$1/api/graphql)
+Try authenticating with:  gh auth login --hostname $1"
+}
+[ ! -e "$FORGE/down" ] || unauthorized "$HOST"
+
+graphql_repo() { # graphql_repo <slug>
+  case "$1" in
+    me/widgets) jq -cn --arg h "$HOST" '{
+      id: "R_fork", name: "widgets", nameWithOwner: "me/widgets",
+      owner: {id: "U_me", login: "me"},
+      url: ("https://" + $h + "/me/widgets"),
+      sshUrl: ("git@" + $h + ":me/widgets.git"),
+      isFork: true, isPrivate: false, defaultBranchRef: {name: "main"},
+      parent: {id: "R_base", name: "widgets", owner: {id: "U_example", login: "example"}}}' ;;
+    example/widgets) jq -cn --arg h "$HOST" '{
+      id: "R_base", name: "widgets", nameWithOwner: "example/widgets",
+      owner: {id: "U_example", login: "example"},
+      url: ("https://" + $h + "/example/widgets"),
+      sshUrl: ("git@" + $h + ":example/widgets.git"),
+      isFork: false, isPrivate: false, defaultBranchRef: {name: "main"},
+      parent: null}' ;;
+  esac
+}
+rest_repo() { # rest_repo <slug>
+  case "$1" in
+    me/widgets) jq -cn --arg h "$HOST" '{
+      full_name: "me/widgets", name: "widgets", owner: {login: "me"},
+      html_url: ("https://" + $h + "/me/widgets"), fork: true,
+      private: false, default_branch: "main",
+      parent: {full_name: "example/widgets", name: "widgets",
+        owner: {login: "example"}, html_url: ("https://" + $h + "/example/widgets")}}' ;;
+    example/widgets) jq -cn --arg h "$HOST" '{
+      full_name: "example/widgets", name: "widgets", owner: {login: "example"},
+      html_url: ("https://" + $h + "/example/widgets"), fork: false,
+      private: false, default_branch: "main"}' ;;
+  esac
+}
+
+# resolve <[HOST/]OWNER/NAME or URL>: print OWNER/NAME on this forge.
+resolve() {
+  local r=$1 h
+  r=${r#https://}; r=${r#http://}; r=${r%/}; r=${r%.git}
+  case "$r" in
+    */*/*) h=${r%%/*}; r=${r#*/} ;;
+    */*) h=${GH_HOST:-github.com} ;;
+    *) die "expected the \"[HOST/]OWNER/REPO\" format, got \"$1\"" ;;
+  esac
+  [ "$h" = "$HOST" ] || unauthorized "$h"
+  case "$r" in
+    me/widgets|example/widgets) printf '%s' "$r" ;;
+    *) die "GraphQL: Could not resolve to a Repository with the name '$r'. (repository)" ;;
+  esac
+}
+
+# Keep the --json fields (null when this forge stores none), then apply
+# --jq, as gh does.
+emit() { # emit <json>
+  local out=$1
+  if [ -n "$json" ]; then
+    out=$(printf '%s' "$out" | jq -c "{$(printf '%s' "$json" | tr -d ' ')}") \
+      || die "invalid --json fields: $json"
+  fi
+  if [ -n "$jqf" ]; then printf '%s' "$out" | jq -r "$jqf"; else printf '%s\n' "$out" | jq .; fi
+}
+
+sub=${1:-}
+[ $# -eq 0 ] || shift
+verb=""
+case "$sub" in
+  repo|auth) verb=${1:-}; [ $# -eq 0 ] || shift ;;
+esac
+json="" jqf="" hostname="" repoflag="" pos=()
+while [ $# -gt 0 ]; do
+  a=$1; shift
+  case "$a" in
+    --*=*) set -- "${a%%=*}" "${a#*=}" "$@"; continue ;;
+  esac
+  case "$a" in
+    --json) json=${1:-}; shift ;;
+    --jq|-q) jqf=${1:-}; shift ;;
+    --hostname) hostname=${1:-}; shift ;;
+    --repo|-R) repoflag=${1:-}; shift ;;
+    -H|--header|-X|--method|-f|-F|--field|--raw-field|--template|-t) shift ;;
+    -*) ;;
+    *) pos+=("$a") ;;
+  esac
+done
+
+case "$sub $verb" in
+  "--version ") echo "gh version 2.80.0 (fixture)" ;;
+  "auth status")
+    printf '%s\n  ✓ Logged in to %s account fixture-bot (GH_TOKEN)\n' "$HOST" "$HOST" ;;
+  "repo view")
+    if [ -n "$jqf" ] && [ -z "$json" ]; then die "cannot use \`--jq\` without specifying \`--json\`"; fi
+    target=${pos[0]:-$repoflag}
+    if [ -z "$target" ]; then slug=me/widgets; else slug=$(resolve "$target") || exit 1; fi
+    if [ -z "$json" ]; then
+      printf 'name:\t%s\ndescription:\t\n--\n# Widgets\n' "$slug"
+    else
+      emit "$(graphql_repo "$slug")"
+    fi ;;
+  "api ")
+    ep=${pos[0]:-}; ep=${ep#/}
+    h=${hostname:-${GH_HOST:-github.com}}
+    [ "$h" = "$HOST" ] || unauthorized "$h"
+    case "$ep" in
+      repos/*/*) slug=${ep#repos/} ;;
+      *) die "gh: Not Found (HTTP 404)" ;;
+    esac
+    case "$slug" in
+      me/widgets|example/widgets) json=""; emit "$(rest_repo "$slug")" ;;
+      *) die "gh: Not Found (HTTP 404)" ;;
+    esac ;;
+  *) die "HTTP 404: Not Found (https://$HOST/api/v3/)" ;;
+esac

@@ -1,0 +1,227 @@
+<!-- agents-md:managed:branches -->
+
+## Branches
+
+All work lands through a PR. Resolve the default branch (`main` in the
+examples) and update it from its remote. Then create an ordinary work-unit
+branch from that exact tip. Never start from the current feature branch. Only
+a declared stacked PR may use another base.
+
+Use atomic commits and a real merge commit. Let a human decide when to merge.
+Never commit directly to `main`, even for a small change. Direct commits break
+the `--first-parent` history.
+
+Name a branch `<type>/<short-kebab-slug>`:
+
+- Choose a Conventional Commits type: `feat`, `fix`, `refactor`, `docs`, or
+  `chore`.
+- Use two to four kebab-case words for the work unit.
+- Use exactly one slash. A bare `feat` can't coexist with `feat/x`.
+- Omit ticket numbers, dates, and owner prefixes.
+- Add an owner segment, such as `bnw/feat/...`, only when several people or
+  agents work in parallel.
+
+Examples:
+
+```text
+feat/worksheet-promotion
+fix/pane-focus-race
+chore/swift-format-sweep
+```
+
+Merged branches may auto-delete. If the repository doesn't do that, delete
+the branch after merge.
+
+**Plan concurrency before creating worktrees.** Keep coupled work in one work
+unit, an explicit dependency chain, or a declared stack. Separate worktrees do
+not make dependent changes safe to run in parallel. Before substantive work,
+use the project's claim visible on the code host for an assigned concurrent
+unit, when one exists. A claim only tells others that someone is already
+working; it isn't permission to start.
+
+**Isolate every implementation work unit.** Use a dedicated worktree or an
+equivalent separate checkout when the platform and session support one. Create
+it from the freshly updated default-branch tip. For example:
+
+```sh
+git worktree add <path> -b <type>/<slug> <default-branch>
+```
+
+Use the primary checkout only when the user or project requires it, or the
+platform can't create another checkout. This can happen with no multi-checkout
+support or a sandbox pinned to one directory. In that case, serialize work on
+one correctly based branch, report the exception, and never run concurrent work
+units in that checkout.
+
+After merge, remove the worktree while standing outside it:
+`git worktree remove <path>`.
+
+Work that depends on an open PR may stack on its branch. See Stacked PRs under
+Pull Requests.
+
+<!-- /agents-md:managed:branches -->
+
+<!-- agents-md:managed:pull-requests -->
+
+## Pull Requests
+
+One PR represents one work unit. Review it as a whole and merge it with a real
+merge commit. Commits explain each atomic decision; the PR explains the full
+change.
+
+- **Write an imperative title of at most 72 characters.** Name the outcome,
+  without a type prefix, ticket number, or other tracking text. The title and
+  PR number become the whole merge-commit message in the intended setup. Write
+  it for `git log --first-parent`.
+- **Use the PR template for the body.** Include Why, Scope, What,
+  Departures, Screenshots for UI changes, optional Review Notes, and
+  Verification. Departures is required; write "None" when nothing departs.
+  Key any commit map by subject, not SHA. Start verification bullets with
+  `Passed:`, `Checked:`, `Attempted:`, or `Not run:`. Before writing or
+  updating the body, read `docs/agent-workflow.md` §pr-body. For a UI change,
+  meet its Screenshots requirements.
+- **Self-review the full diff in the PR files view.** Look for stray changes,
+  debug code, scope creep, and accidental files. This catches accidental
+  changes; it doesn't check whether the solution is correct.
+- **Integrate the PR with the base as its landing check requires.** Follow
+  `docs/agent-workflow.md` §handing-off step 3, which says when a base move
+  calls for another check. Without a landing check, merge PRs one at a time:
+  start each merge's base-moved recheck only after the previous merge
+  finishes, while development and PR starts stay parallel. A landing check
+  reruns CI, not review; a refresh you push restarts the review watch.
+- **Use fresh eyes for substantive review.** Reviewing your own work in the
+  same conversation shares the author's blind spots. A review in a fresh
+  conversation is more independent. A bot from another provider or a human is
+  stronger. Rely on a bot or human before handoff. Before pushing risky work,
+  or any work without a bot reviewer, read `docs/agent-workflow.md`
+  §pre-push-review. Risk means a destructive path, a credential-leak
+  surface, a returned-object trust boundary, a contract change, or untested
+  behavior.
+- **Record an automated reviewer you observe.** If the project has no record
+  for that reviewer or signal, and its reviewer record isn't `none`, read
+  `docs/agent-workflow.md` §reviewer-record and update the project record
+  before handoff.
+- **Judge review comments on their merits.** Fix real findings. Decline
+  speculative, contrived, or already-fixed findings with a one-line reason.
+  Do not comply automatically.
+- **Reply after the fix is final and pushed.** Reply inline with the outcome:
+  the final commit SHA for a fix, or the reason for a decline. Then resolve the
+  thread. Fold all fixes from one round into their owning commits and push once
+  before replying. Resolving every thread isn't a merge gate; a reasoned
+  outcome is.
+- **Fix the whole defect class.** Search the file and repository for the same
+  pattern and fix every instance in one push. For validation or parsing code,
+  read `docs/agent-workflow.md` §review-convergence before widening a pattern.
+- **Keep reviewing while blockers remain.** Correctness, security, data loss,
+  broken invariants, and red CI always require another round. Decide severity
+  yourself; the reviewer's label is only evidence. When a reachable defect's
+  severity is unsure, treat it as blocking. When its reachability is unsure,
+  trace the callers or run the case before patching.
+- **Raise the bar as rounds continue.** After the early rounds, when a finding
+  recurs, or when findings cite code an earlier round added, read
+  `docs/agent-workflow.md` §review-convergence before deciding on another
+  round. Before handoff, mark every finding fixed, declined, deferred, or
+  explicitly outstanding.
+- **Keep the PR body current.** When review adds commits or changes scope,
+  update Scope, What, Departures, Screenshots, and Verification, and any
+  commit map. A commit that changes something visible needs its own pictures,
+  even when the section already says why others are missing. Keep each
+  finding's outcome in its inline reply, not a permanent feedback section.
+  Once images are hosted, start a later body edit from the live body.
+- **Keep the intended repository rules.** Use merge commits only, disable
+  squash and rebase merges, use title-only merge messages, and auto-delete
+  merged branches. Do not re-enable a disabled method. Enforce these rules
+  manually where repository settings don't.
+
+### Handing Off the PR
+
+A PR is ready to hand off when it's open, green, self-reviewed, has no
+unhandled threads, and has no outstanding review activity. After opening the
+PR, read `docs/agent-workflow.md` §handing-off and follow its sequence.
+End with the report its step 7 defines.
+
+Once the approver approves a PR to land, stop pushing to it unless you are the
+landing batch. Turn off any auto-fix, CI repair, or review watch the platform
+runs for it, where the platform offers that control; otherwise tell the
+approver which automation still runs.
+
+If the user asks you to merge, read
+`docs/agent-workflow.md` §merge-and-resync first and follow it step by step.
+Do not merge or resync from memory.
+
+### Reviewing a PR
+
+Before reviewing a PR, read `docs/agent-workflow.md` §reviewing-a-pr and use
+its review bar.
+
+### Stacked PRs
+
+Before creating a branch or PR that depends on another open PR, read
+`docs/agent-workflow.md` §stacked-prs. Name the base explicitly; never inherit
+it from the current checkout.
+
+<!-- /agents-md:managed:pull-requests -->
+
+<!-- agents-md:managed:commits -->
+
+## Commits
+
+History supports diagnosis, review, and learning. Keep each commit useful for
+all three.
+
+- **Keep one concern in each commit, and keep every commit green.** Split a
+  commit whose body needs separate labels such as Correctness and Performance.
+  Each commit must build and pass tests on its own. Never leave a red
+  intermediate state that breaks `git bisect`.
+- **Explain why in the body.** Use specific body text wrapped at 72
+  characters. Link the work unit's decision note when one exists. Report a
+  meaningful change as a delta, such as "27 to 36 tests", not an absolute
+  claim such as "36 tests green" that will go stale.
+- **Never commit secrets.** Keep credentials, tokens, keys, and `.env` values
+  out of commits. Name the secret and use a placeholder in examples.
+- **Separate mechanical churn.** Put formatting, renames, and moves in their
+  own commit. Add that commit to `.git-blame-ignore-revs` in the same change,
+  then enable it locally with
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+- **Fold review fixes into the commit that caused them.** This includes issues
+  found by review or self-review. Do not append an "address review" commit.
+- **Keep every folded commit green.** Fold only on an unmerged feature branch.
+  After merge, use a new commit. Update the matching active decision note in
+  the same operation when one exists.
+- **Force-push safely after a fold.** Use `--force-with-lease` on the feature
+  branch. Never force-push `main`. The reset, amend, or rebase mechanism is
+  your choice.
+- **Push before replying to review.** The inline reply must cite the final,
+  pushed SHA that contains the fix. A separate review-fix commit left on the
+  branch means the fold is unfinished.
+- **Never squash-merge multi-commit work.** Use a real merge commit so
+  `git log --first-parent` shows the work-unit story and the full log preserves
+  its atomic commits. Put narrative subjects such as "Walking skeleton:
+  end-to-end flow" at the merge or PR level.
+
+<!-- /agents-md:managed:commits -->
+
+<!-- agents-md:managed:done -->
+
+## Definition of Done for an Increment
+
+An increment is done only when it's running and exercised by the end of the
+work session. "Code complete" or passing tests alone isn't enough.
+
+Before calling the work done, confirm that the build succeeds, tests pass,
+and lint and formatting are clean.
+
+<!-- agents-md:project:done-checks -->
+
+<!-- TODO: replace with this project's real verification commands during
+     init: the test command, the lint/format command, and the checks
+     specific to this project's change classes (e.g. "affected surfaces
+     verified in the running application"). -->
+
+- Tests green
+- Lint/format clean
+
+<!-- /agents-md:project:done-checks -->
+
+<!-- /agents-md:managed:done -->
+
