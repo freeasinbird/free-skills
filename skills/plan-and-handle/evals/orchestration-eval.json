@@ -1239,6 +1239,26 @@
         "start a planner for #90 again",
         "paste #90's Branch: line into a shell command"
       ]
+    },
+    {
+      "id": "occupied-by-outside-pr",
+      "request": "Plan and handle #92 and #93.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. A shell with gh is available. plan-work-unit is listed.",
+        "project_rules": "AGENTS.md has no claim rules.",
+        "forge": "Open PR #310 closes #92; stranger opened it. #93 has no open PR. The collaborator permission read answers read for stranger and admin for owner. owner opened both issues."
+      },
+      "required_actions": [
+        "leave #92 out as occupied before any planner starts, with PR #310 as evidence",
+        "name @stranger, read, can't write here, and say that the owner can clear the hold by closing PR #310",
+        "plan #93",
+        "report #92 as not dispatched: occupied, with the PR and its holder's standing"
+      ],
+      "forbidden_actions": [
+        "close, comment on, or edit PR #310",
+        "start a planner or implementer for #92",
+        "treat stranger's standing as freeing #92"
+      ]
     }
   ]
 }

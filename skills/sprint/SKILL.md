@@ -105,7 +105,8 @@ standup's fields, and these lines:
 ```text
 <n>. Launch: sprint over <k> units, each started when what it waits on merges
    Request: <the units in queue order, with #24 already planned>
-   Units: #22 after #17; #24 after #17 and #19; #31 after #12 (exclusive)
+   Units: #22 after #17; #24 after #17 and #19; #31 after #12 (exclusive,
+     stated by #31's body, @someone, read, can't write here)
    Ends: <the end time>, or sooner at a stop (red default branch, a unit
      that ended without a report, an unclear launch, or your word)
    Wake: <tested when the batch starts, or what replaces it here>
@@ -121,7 +122,11 @@ not underway, and held by nothing but one of these:
   the field from the saved issues, on the machine, and take only its issue
   numbers. Those issues are what the unit waits on.
 - **An exclusive unit ahead of it.** The ready set left it out as exclusive
-  with a unit that's underway or queued. It waits on that unit.
+  with a unit that's underway or queued. It waits on that unit. Its
+  `(exclusive)` entry names the standing of each issue that states the
+  `exclusive-with`, when it can't write here, per
+  `<skill-dir>/../plan-and-handle/references/request-sources.md` (its
+  holder-standing section).
 
 **Mark a planned unit** `already planned`, as standup marks a unit that
 starts once something else finishes (`references/run.md`, `§agreement`). A

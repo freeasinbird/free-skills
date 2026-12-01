@@ -18,7 +18,7 @@ Not checked: threads (this host lists none).
 Left out:
 - Tracker: #100
 - Tracked: #40, #41 (tracker #100)
-- Occupied: #19 (open PR #301), #22 (claim until 2026-12-01T09:00Z)
+- Occupied: #19 (open PR #301 by @someone, read, can't write here; clears when you close the PR), #22 (claim until 2026-12-01T09:00Z)
 - Needs your call: #51 (asks which cache to use)
 - Feature: #60 (adds an export command)
 - Unclear: #33 (no expected behavior given). Name it to rank it.
@@ -272,7 +272,9 @@ New, not started: #70, #71.
 An issue that never went to the batch is `not reached`, with its reason: struck,
 not in the agreed part, or dropped by the recheck (with why).
 
-- **An occupied issue's row names its holder,** such as the PR or the claim.
+- **An occupied issue's row names its holder,** such as the PR or the claim,
+  and its standing, when it can't write here (`references/pool.md`
+  §left-out).
 - **Read the reason, not your memory.** Only a reason that says the bug couldn't
   be reproduced is that result. An issue that couldn't be reproduced stops no
   other one.

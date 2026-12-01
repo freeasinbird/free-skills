@@ -82,6 +82,8 @@ scratch workspace outside the repository.
   other, so a second issue that closed without a merge still holds the unit.
 - `planned-body-edited-waits`: A planned unit whose body an outside author
   last edited waits on the owner, and rejoins only after a writer's edit.
+- `exclusive-outside-stater-shown`: Name the standing of an outside account
+  that stated `exclusive-with` on the Launch action's Units line.
 
 ## Rerunning Trigger Cases
 
@@ -109,5 +111,5 @@ fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 31 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 33 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

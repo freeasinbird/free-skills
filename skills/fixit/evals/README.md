@@ -71,6 +71,8 @@ workspace outside the repository.
   the briefs.
 - `outside-author-kept-at-recheck`: Keep an outside author's agreed issue at
   the recheck, since the launch checks the body's last editor.
+- `outside-claim-holder-shown`: Name an outside claim's holder and standing
+  on the Occupied line, and keep the issue out.
 
 ## Rerunning Trigger Cases
 
@@ -99,5 +101,5 @@ context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 29 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 31 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

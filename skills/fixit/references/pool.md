@@ -37,6 +37,8 @@ that the list was made from.
    lists, and every issue, tracked or not, that §exclusive pairs with one. Every
    unit of a batch running in this session is occupied, whatever its plan's state.
    A source that can't be read for an issue leaves that issue out as unverified.
+   Its holder-standing step runs too. Take a claim's author from the comment
+   query below.
 
 4. **Read the pool labels** (§selector), and the repository's labels with
    `gh label list --repo <host/owner/name> --limit 1000 --json name`.
@@ -167,7 +169,7 @@ its reason:
 | ---------------- | ------------------------------------------------------------------- |
 | Tracker          | It's a tracker, or carries a `tracker` label                        |
 | Tracked by #T    | Tracker #T lists it as a unit                                       |
-| Occupied         | §gather step 3 found a holder; name it                              |
+| Occupied         | §gather step 3 found a holder; name it and its standing             |
 | Unverified       | A read for it failed; give the error                                |
 | No pool label    | The project has a label list, and it carries none of them           |
 | Needs your call  | It needs the owner's decision (below)                               |
@@ -177,6 +179,9 @@ its reason:
 | Not measured     | It's an optimization with no full measurement; say what's missing   |
 | Looks done       | What it asks for is at the default branch's tip; name what shows it |
 | Kept from agents | A project rule keeps agents from it; name the rule                  |
+
+An Occupied row's standing follows the holder-standing section of
+`<skill-dir>/../plan-and-handle/references/request-sources.md`.
 
 - **An issue needs the owner's decision** when any of these holds:
   - Its title or text asks someone to decide or choose, the answer changes what
@@ -213,6 +218,8 @@ or not. Read it as the ready set does in survey.md's `§occupancy`:
   Dependencies field, or with no `exclusive-with` in it, states nothing.
 
 An issue that's exclusive with another stays ranked, and its row names the other.
+The row also names the standing of each issue that states the `exclusive-with`,
+per the holder-standing section that §left-out names.
 Neither of these goes into the proposed request or a batch:
 
 - An issue exclusive with one that's occupied, or whose occupancy can't be read.

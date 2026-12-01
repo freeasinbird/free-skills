@@ -202,6 +202,52 @@ account, its permission result or the failed read, and `lastEditedAt`, such as
 - **A stacked-base hold clears** when the base merges, or when the
   Dependencies field names a base that qualifies.
 
+## §holder-standing
+
+A pull request, a claim, or an `exclusive-with` entry holds a unit whoever
+wrote it. When that account can't write here, the owner should see it, since
+no agent clears such a hold. Standing informs the owner and never clears a
+hold. Other files point here instead of restating the rule.
+
+**Which account holds.** Read one account for each hold:
+
+- **An open PR that occupies the unit** is held by the PR's author.
+- **A claim comment** is held by the comment's author.
+- **An `exclusive-with` entry** is held by the body account (§contract-standing,
+  Body standing) of each issue whose Dependencies field states it. Read that
+  body with §contract-standing's GraphQL read.
+- **This owner's own sessions,** such as threads, batches, planners, and
+  worktrees, get no read.
+
+**The read.** Read each login's permission with the command in
+§already-planned part 3, once per run, and reuse it for every hold that login
+has. `admin` or `write` makes the holder a writer. Any other result counts as
+can't write here, and so does a failed read, a null account, or a failed body
+read for an `exclusive-with` stater.
+
+**What shows.** A writer's hold shows as it does today. A row whose holder
+can't write here adds this, and names the owner's act that clears the hold:
+
+```text
+@login, <permission or the failed read>, can't write here
+```
+
+- **An open PR:** The owner closes it.
+- **A claim:** The owner deletes the claim comment.
+- **An `exclusive-with` entry:** The owner edits the stating issue's
+  Dependencies field.
+
+For example:
+
+```text
+#19 (open PR #301 by @someone, read, can't write here; clears when the owner closes the PR)
+```
+
+**The hold stays.** No agent closes the PR, deletes or edits the claim, edits
+the Dependencies field, or starts the unit past the hold. Besides the owner's
+act, a hold clears only when its holder withdraws it on the forge, or when a
+claim expires under the project's claim rules.
+
 ## §tracker
 
 The request may point at one tracker issue instead of listing issues, such as

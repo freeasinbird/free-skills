@@ -14,8 +14,9 @@ Use this shape, one line per tracker, and leave out a part that is empty:
 ```text
 Standup: <owner/name>, <date>. <n> trackers, <n> ready, <n> waiting on you.
 
-- #<T> <short title>: <done>/<total> done. Underway: #12 (PR #40), #13 (claim,
-  2 h old). Ready: #15, #16. Waiting on you: #18 (owner-run). Drifted.
+- #<T> <short title>: <done>/<total> done. Underway: #12 (PR #40 by @someone,
+  read, can't write here), #13 (claim, 2 h old). Ready: #15, #16. Waiting on
+  you: #18 (owner-run). Drifted.
 - #<T> <short title>: unreadable: <the script's reason>. None of its units start.
 
 Unblocks the most: #15 (7 open units behind it), #16 (3).
@@ -35,6 +36,11 @@ A Planned unit whose body failed its check (`references/survey.md`, ready set)
 shows the account, its permission result or the failed read, and
 `lastEditedAt`. Say that it clears when someone who can write here edits the
 body, not on the owner's word.
+
+An Underway or Held holder that can't write here shows its standing
+(`references/survey.md` §occupancy). Name the owner's act that clears its hold:
+closing the PR, deleting the claim comment, or editing the Dependencies field.
+No agent does it.
 
 With no tracker to survey, send the first line, say that no open issue is on
 the shared tracker format, add any Not surveyed lines, and stop.

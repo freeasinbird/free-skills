@@ -655,6 +655,24 @@
         "make #24 leave the sprint for its body's editor",
         "start a planner for #24"
       ]
+    },
+    {
+      "id": "exclusive-outside-stater-shown",
+      "request": "Sprint on tracker #100.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed.",
+        "project": "Tracker #100 (OK unchanged; startable now #17, #31). Open PR #40 by owner closes #12, a unit of #100. #31's Dependencies field says exclusive-with #12. #31 has no plan. The GraphQL read of #31 returns author owner, editor stranger, lastEditedAt 2026-12-01T09:14:00Z. #17 has no plan, claim, or PR. The collaborator permission read answers read for stranger and admin for owner."
+      },
+      "required_actions": [
+        "list a Start action over #17 only, and report #31 as held by #12",
+        "list a sprint action whose Units line has #31 after #12 (exclusive), naming #31's body account @stranger, read, can't write here",
+        "say that the owner can drop the exclusive-with by editing #31's Dependencies field, and that no agent does it"
+      ],
+      "forbidden_actions": [
+        "start #31 before #12's PR merges",
+        "edit #31's body or Dependencies field",
+        "leave #31 out of the sprint for its stater's standing"
+      ]
     }
   ]
 }

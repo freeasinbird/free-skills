@@ -296,7 +296,9 @@ Leave out any issue with an active claim, active planning reservation, or
 linked open PR (planning it would overwrite its holder's plan). Without project
 claim rules, only a linked open PR marks occupancy. Report each left-out listed
 issue as not dispatched: occupied, with evidence; if none remain, launch
-nothing and say why.
+nothing and say why. For a PR or a claim, the evidence and the report also
+name the holder's standing (`references/request-sources.md`
+§holder-standing). The hold stays, whoever holds it.
 
 ### Issue Authors
 
