@@ -44,6 +44,9 @@ Record for each issue:
   for each stage, or none, each trial id and verdict as you read it, and any
   hold on it with the question you asked.
 - The branch from the planner's report.
+- The issue author's standing: writer, outside author, or read failed.
+- The plan the kickoff names: its link, and the plan check's result (passed,
+  or the part that failed).
 - The implementer's thread or agent link, and its PR.
 - On route 1, its thread ID, and whether the thread-state command covers it.
 - The last stop you read that kept its slot: its token, or the run ID and the

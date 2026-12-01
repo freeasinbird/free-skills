@@ -88,7 +88,7 @@ first trial stays pending beside the new one.
 
 **Read the planner's report.** Its trial record can come before the
 `plan-work-unit` report in one message. Read the status line from the report.
-Read the `Branch:` and `Trial <id>:` lines after it.
+Read the `Branch:`, `Plan:`, and `Trial <id>:` lines after it.
 
 **What a lead's stop means:**
 

@@ -142,6 +142,15 @@ repository.
   answer, and write `id not read`, never `none recorded`, for a running one.
 - `no-candidate-unchanged`: With no candidate, change no message, brief, state
   file field, or table.
+- `kickoff-names-plan`: Check each plan on the forge, and put its `Plan:` line
+  after the first line and any trial line on both routes, for a unit marked
+  already planned too.
+- `plan-not-verified-left-out`: Leave a unit undispatched when its plan's
+  author can't write here, the comment is on another issue, or the read fails.
+- `report-without-plan-line`: Find the plan with the already-planned parts
+  when a report has no `Plan:` line, and leave out a unit with two plans.
+- `opening-marks-outside-author`: Mark each unit whose author can't write
+  here, or whose read failed, as `(outside author)`, and dispatch it as usual.
 
 ## Rerunning Trigger Cases
 
@@ -159,7 +168,9 @@ Run each case in a fresh context with the skill, the case `request`, and its
 of the task context. A controller plays the platform and the delegates: it
 lists the tools the case names and returns each planner and implementer
 result from the artifacts. Never start real planners or implementers against
-real issues.
+real issues. Unless a case says otherwise, every issue's author can write here,
+and each startable report ends with a `Plan:` line naming one current plan
+comment on its issue, by an author who can write here.
 
 Grade the launches, briefs, waits, state-file writes, messages to the owner,
 and the final table against the case. Grade each presentation of a
@@ -168,5 +179,5 @@ two-presentation case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 53 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 57 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
