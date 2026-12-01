@@ -10,12 +10,11 @@ description: >-
   tracker issue's startable units, in any wording, such as "plan and handle
   #512", "plan and handle #3268, #3171, and #3166, five at a time", "plan and
   handle those, three at a time", or "plan and handle the startable units on
-  tracker #835".
-  Starts planners and implementation threads or subagents, so it requires
-  background delegation. Not for a plan-only "Plan #N" or an implement-only
-  "Handle #N", a plan-only or implement-only batch, choosing which issues to
-  take (triage), ranking untracked bugs and chores to pick what to fix, which
-  fixit runs, or merging and landing PRs.
+  tracker #835". Requires background delegation. Not for a plan-only "Plan #N"
+  or an implement-only "Handle #N", even one quoting a request to plan and
+  handle, as this skill's own briefs do; a plan-only or implement-only batch;
+  choosing which issues to take (triage); ranking untracked bugs and chores to
+  pick what to fix, which fixit runs; or merging and landing PRs.
 ---
 
 # Plan and Handle
