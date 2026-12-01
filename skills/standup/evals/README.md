@@ -85,6 +85,10 @@ simulated output, and grading in a scratch workspace outside the repository.
   author last edited under Not yet, and leave an unplanned unit unchecked.
 - `stacked-fork-base-no-yours`: Give a unit stacked on an open PR from a fork
   no Yours action.
+- `outside-pr-holder-shown`: Show an outside author's PR on an Underway unit
+  with the author's standing, and name the owner's act that clears it.
+- `exclusive-stated-by-outside-editor`: Name the standing of the body that
+  states `exclusive-with` on a Held row, and keep the hold.
 
 ## Rerunning Trigger Cases
 
@@ -110,5 +114,5 @@ Grade each presentation of a case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 32 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 36 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

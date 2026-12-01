@@ -102,13 +102,19 @@ Find what's underway from each source below. Use every source the host has.
 
   ```sh
   gh pr list --repo <host/owner/name> --state open --limit 1000 \
-    --json number,isDraft,headRefName,baseRefName,body,closingIssuesReferences \
+    --json number,isDraft,headRefName,baseRefName,body,closingIssuesReferences,author \
     > <workspace>/prs.json
   ```
 
   A PR occupies each issue it closes in this repository. The forge links no
   closing issue for a PR whose base isn't the default branch, so read such a
   PR's body for its close keywords.
+
+- **Holder standing.** For each unit a PR or a claim occupies, read the
+  holder's standing per
+  `<skill-dir>/../plan-and-handle/references/request-sources.md` (its
+  holder-standing section). Where that section is missing, mark the holder's
+  standing unverified on the row.
 
 - **Threads.** Where the host can list its threads, list them on every machine
   it can reach for this project; a reachable machine whose list can't be read
@@ -194,6 +200,13 @@ and never from the tracker's own text, minus these:
   read covers every unit. Leave a unit out, and report it as held by the other,
   when the other is occupied, is unverified, or comes earlier in the queue
   (`references/report.md` §queue-order).
+
+  The Held row also names the standing of each issue that states the
+  `exclusive-with`, per
+  `<skill-dir>/../plan-and-handle/references/request-sources.md` (its
+  holder-standing section). Where that section is missing, mark the standing
+  unverified.
+
 - **Planned units whose body fails its check.** For each unit whose plan state
   is Planned (§planned), run the body check in
   `<skill-dir>/../plan-and-handle/references/request-sources.md` (its

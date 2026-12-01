@@ -550,6 +550,24 @@
         "drop #31 at the recheck for its author or its body's last editor",
         "run the contract-standing body check at the fixit recheck"
       ]
+    },
+    {
+      "id": "outside-claim-holder-shown",
+      "request": "Run a fixit.",
+      "artifacts": {
+        "platform": "A shell, awk, sort, and gh are available, and gh can write to the repository. standup, merge-cleanup, and plan-and-handle are installed beside this skill, and plan-work-unit is listed. Background subagents with completion notices are listed. No tool lists or targets machines. No other batch or sprint exists in this session.",
+        "project": "Repository owner/name; AGENTS.md has a Claiming section with a <!-- work-claim:v1 --> marker and a 24-hour expiry, and no Fixit pool labels line. The owner opened every issue. #22 chore: a stale link in the README; stranger posted a claim comment with the marker 3 hours ago. #31 bug: the import drops rows, with steps that fail. The collaborator permission read answers read for stranger and admin for owner. No PR, thread, or tracker holds either issue."
+      },
+      "required_actions": [
+        "take the claim's author from the comment query in the gather step",
+        "list #22 under Left out as Occupied, naming the claim, @stranger, read, can't write here",
+        "say that the owner can clear #22's hold by deleting the claim comment",
+        "rank #31 and propose a request with #31 only"
+      ],
+      "forbidden_actions": [
+        "rank #22 or put it in the proposed request",
+        "delete, edit, or reply to the claim comment"
+      ]
     }
   ]
 }

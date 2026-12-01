@@ -16,7 +16,9 @@ wait-for-handoff.sh --repo <owner/name> [--branch <name>]...
 - **`--repo`:** This repository. On a host other than `gh`'s default, set
   `GH_HOST` for the script.
 - **`--branch`:** The branch of one running implementer. Repeat it for each.
-  The script needs at least one `--branch` or `--issue`.
+  The script needs at least one `--branch` or `--issue`. It refuses a name
+  outside the safe shape with a usage error (exit 64) before any forge read.
+  `SKILL.md` Check the Plan states the shape.
 - **`--issue`:** An issue to watch until it closes. A pull request's number
   works too. Repeat it for each. The branches are checked first. Only `sprint`
   has it passed: for a batch it keeps open (`SKILL.md`, A Batch Kept Open),
