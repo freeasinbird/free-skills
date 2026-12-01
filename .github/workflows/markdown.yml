@@ -69,6 +69,7 @@ jobs:
           - test-land.sh
           - test-landed-since.sh
           - test-link-skills.sh
+          - test-list-handed-back.sh
           - test-list-ready.sh
           - test-merge-cleanup-inventory.sh
           - test-merge-cleanup-landing.sh
@@ -79,6 +80,7 @@ jobs:
           - test-merge-cleanup-write.sh
           - test-merge-cleanup.sh
           - test-prompt-verification.sh
+          - test-reapprove.sh
           - test-run-scored-eval.sh
           - test-trial-records.sh
           - test-wait-for-handoff.sh

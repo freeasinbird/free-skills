@@ -1,0 +1,45 @@
+[
+  { "query": "Fix the hand-backs.", "should_trigger": true },
+  {
+    "query": "Get the handed-back PRs mergeable again.",
+    "should_trigger": true
+  },
+  { "query": "Rework the needs-rework PRs.", "should_trigger": true },
+  {
+    "query": "Figure out what needs to get fixed to get 3906 and 3908 mergeable again after handback.",
+    "should_trigger": true
+  },
+  {
+    "query": "#41 came back from the landing batch. Fix it and re-approve it.",
+    "should_trigger": true
+  },
+  { "query": "Land the approved PRs.", "should_trigger": false },
+  { "query": "Land #41 then #44.", "should_trigger": false },
+  {
+    "query": "PR #41 is merged, please clean up.",
+    "should_trigger": false
+  },
+  {
+    "query": "Sweep the worktrees for merged branches.",
+    "should_trigger": false
+  },
+  { "query": "Babysit this PR.", "should_trigger": false },
+  {
+    "query": "CI is red on #52, which I just opened. Fix it.",
+    "should_trigger": false
+  },
+  {
+    "query": "Address the review comments on #52.",
+    "should_trigger": false
+  },
+  {
+    "query": "#60 is approved, but the batch skips it because it's a draft. Why?",
+    "should_trigger": false
+  },
+  {
+    "query": "Rework #61, I want a different approach before I approve it.",
+    "should_trigger": false
+  },
+  { "query": "Plan and handle #512", "should_trigger": false },
+  { "query": "standup", "should_trigger": false }
+]
