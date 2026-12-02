@@ -40,7 +40,8 @@ that the list was made from.
    Its holder-standing step runs too. Take a claim's author from the comment
    query below.
 
-4. **Read the pool labels** (§selector), and the repository's labels with
+4. **In a fix pass, read the pool labels** (§selector), and the repository's
+   labels with
    `gh label list --repo <host/owner/name> --limit 1000 --json name`.
 
 Batch the comment reads. This one query returns each open issue's comments, and
@@ -98,7 +99,7 @@ machine, and bring only the needed fields into context.
 
 A read that fails is handled by what it was for:
 
-- **The issue list, the open PRs, or the pool labels:** Show no list. Report the
+- **The issue list, the open PRs, or a fix pass's pool labels:** Show no list. Report the
   error and stop.
 - **A tracker author's permission:** The tracker is unreadable, so its units
   count as tracked.
@@ -106,9 +107,26 @@ A read that fails is handled by what it was for:
 - **Anything else read for one issue:** Leave that issue out as unverified, with the
   error.
 
+## §pass
+
+A fixit runs one pass, and the request's words choose it:
+
+- **A feature pass** when the request asks for features or enhancements, such
+  as "feature pass", "fixit for enhancements", or "rank the untracked features".
+  It ranks feature work.
+- **A fix pass** for every other request, such as "fixit", "bug pass", or "find
+  some untracked work to knock out". It ranks bugs, chores, upkeep, and measured
+  optimizations. A request that asks for fixes and features alike runs a fix
+  pass, and its list says that "feature pass" ranks the features.
+
+Record the pass in the list file (`references/run.md` §list-file). It holds for
+that list, its recheck, and its batch. A reply that asks for the other pass is a
+new fixit: make and show a new list, and run nothing from the old one.
+
 ## §selector
 
-A project can name its own pool with one line in its `AGENTS.md`, such as:
+A project can name its fix pass's pool with one line in its `AGENTS.md`, such
+as:
 
 ```text
 Fixit pool labels: bug, chore, "good first issue"
@@ -126,9 +144,11 @@ A 404 means the file isn't there, which is no list. Any other failure is a
 failed read. The line must be real text, outside any code fence, quote, or HTML
 comment.
 
-- **With a label list,** the pool starts from the open issues that carry at
-  least one of those labels, matched exactly. Name the others on one line, as
-  having no pool label. The other reasons in §left-out still apply.
+- **With a label list,** a fix pass's pool starts from the open issues that
+  carry at least one of those labels, matched exactly. Sort the others by
+  kind too: a feature goes under Feature, and the rest go on one line, as
+  having no pool label. The other reasons in §left-out still apply. A
+  feature pass doesn't filter on the list, since its labels name fix kinds.
 - **A listed label that the repository doesn't have,** or a line with no label
   on it, gets one line in the list. A line with no label is no list.
 - **Sort each remaining issue into one kind below,** with a label list or
@@ -154,10 +174,12 @@ at different kinds, and one of them is feature work, the issue is unclear.
 **The owner's word on a kind replaces yours,** in the request or in a reply:
 
 - **An unclear issue** joins the pool when the owner names it as a fixit issue.
-  Where they name it without a kind, take the likeliest one other than a feature.
-  When it could be an optimization, the measurement rule holds for it.
-- **An issue you called a feature** joins only when the owner says that it's one
-  of the other kinds.
+  Where they name it without a kind, take the pass's kind: in a fix pass, the
+  likeliest one other than a feature; in a feature pass, a feature. When it
+  could be an optimization, the measurement rule holds for it.
+- **An issue whose kind the pass leaves out** joins only when the owner says it's
+  a kind the pass ranks: one of the fix kinds in a fix pass, or a feature in a
+  feature pass.
 - **Either one** still meets every other reason in §left-out.
 
 ## §left-out
@@ -165,20 +187,22 @@ at different kinds, and one of them is feature work, the issue is unclear.
 Leave an issue out for the first of these that holds, and name every issue with
 its reason:
 
-| Reason           | It holds when                                                       |
-| ---------------- | ------------------------------------------------------------------- |
-| Tracker          | It's a tracker, or carries a `tracker` label                        |
-| Tracked by #T    | Tracker #T lists it as a unit                                       |
-| Occupied         | §gather step 3 found a holder; name it and its standing             |
-| Unverified       | A read for it failed; give the error                                |
-| No pool label    | The project has a label list, and it carries none of them           |
-| Needs your call  | It needs the owner's decision (below)                               |
-| Feature          | It's feature work                                                   |
-| Unclear          | Its kind can't be told; say what's missing                          |
-| Open-ended       | It's an optimization toward a target; point at hill-climb           |
-| Not measured     | It's an optimization with no full measurement; say what's missing   |
-| Looks done       | What it asks for is at the default branch's tip; name what shows it |
-| Kept from agents | A project rule keeps agents from it; name the rule                  |
+| Reason           | It holds when                                                         |
+| ---------------- | --------------------------------------------------------------------- |
+| Tracker          | It's a tracker, or carries a `tracker` label                          |
+| Tracked by #T    | Tracker #T lists it as a unit                                         |
+| Occupied         | §gather step 3 found a holder; name it and its standing               |
+| Unverified       | A read for it failed; give the error                                  |
+| Feature          | A fix pass, and it's feature work                                     |
+| Fix work         | A feature pass, and it's a bug, chore, upkeep, or optimization        |
+| No pool label    | A fix pass, the project has a label list, and it carries none of them |
+| Needs your call  | It needs the owner's decision (below)                                 |
+| Needs design     | A feature with no outcome a test could check, or several units' worth |
+| Unclear          | Its kind can't be told; say what's missing                            |
+| Open-ended       | It's an optimization toward a target; point at hill-climb             |
+| Not measured     | It's an optimization with no full measurement; say what's missing     |
+| Looks done       | What it asks for is at the default branch's tip; name what shows it   |
+| Kept from agents | A project rule keeps agents from it; name the rule                    |
 
 An Occupied row's standing follows the holder-standing section of
 `<skill-dir>/../plan-and-handle/references/request-sources.md`.
@@ -198,6 +222,11 @@ An Occupied row's standing follows the holder-standing section of
 - **An open-ended optimization** names a target or asks for "as fast as
   possible", with no fixed change. Point at it as
   `hill-climb #N: <what it would push>`. It's left out even when it's measured.
+- **A feature needs design** when its text gives no behavior that a test or a
+  reader could check once it's built, or when it would take several units, such
+  as a new skill with parts that land apart. Say what's missing, and point at
+  `Plan #N`, or at a tracker for several units. It's left out, not ranked with
+  a size of 8.
 
 An issue that waits on other work stays in the pool, and its row says so. Its
 planner decides whether it can start. One that's exclusive with other work stays

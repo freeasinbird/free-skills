@@ -1,26 +1,28 @@
 ---
 name: fixit
 description: >-
-  Run a fixit on one project: gather the open issues that no tracker lists and
-  that aren't feature work (bugs, chores, upkeep, and measured optimizations),
-  rank them by value against effort with the evidence beside each score, show
-  the owner the list, and run only the issues the owner agrees to, as one
-  plan-and-handle batch. Use when the user says "fixit", "run a fixit",
-  "fixit, top five", or "fixit, three at a time", or asks to rank the untracked
-  bugs and chores and work through the ones worth doing. Starts planners and
-  implementers through plan-and-handle, so running the list requires background
-  delegation. Not for fixing one thing, such as "fix it", "fix #512", or "fix
-  the failing test"; planning or handling named issues now, which
-  plan-and-handle runs; tracked units, which standup and sprint start; triage
-  or labeling; pushing one measurement toward a target, which hill-climb runs;
-  or landing and merging PRs.
+  Run a fixit on one project: gather the open issues that no tracker lists, rank
+  them by value against effort with the evidence beside each score, show the
+  owner the list, and run only the issues the owner agrees to, as one
+  plan-and-handle batch. A fix pass, the default, takes bugs, chores, upkeep,
+  and measured optimizations; a feature pass takes feature work. Use when the
+  user says "fixit", "fixit, top five", "bug pass", "feature pass", or "fixit
+  for enhancements", or asks to rank the untracked bugs, chores, or features
+  and work through the ones worth doing. Running the list requires background
+  delegation. Not for fixing one thing, such as "fix it" or "fix #512"; a bug
+  pass over a diff; planning or handling named issues now, which
+  plan-and-handle runs; tracked units, which standup and sprint start; triage;
+  pushing one measurement toward a target, which hill-climb runs; or landing
+  PRs.
 ---
 
 # Fixit
 
-A fixit works through a project's small untracked jobs: bugs, chores, upkeep,
-and measured optimizations. It ranks them, shows the owner the list, and runs
-only the part that the owner agrees to, as one `plan-and-handle` batch.
+A fixit works through a project's small untracked jobs. A fix pass, the
+default, takes bugs, chores, upkeep, and measured optimizations. A feature pass
+takes feature work. Either one ranks its jobs, shows the owner the list, and
+runs only the part that the owner agrees to, as one `plan-and-handle` batch.
+The two passes never share a list, since their value scales differ.
 
 **The fixit boundary.** These five rules hold in every reference too:
 
@@ -40,7 +42,7 @@ only the part that the owner agrees to, as one `plan-and-handle` batch.
 Follow this procedure:
 
 1. Check the requirements and the project.
-2. Gather the pool.
+2. Choose the pass, and gather its pool.
 3. Rank it.
 4. Save the list, show it, and stop.
 5. Read the owner's reply.
@@ -94,7 +96,9 @@ another repository or its issues, say so and stop before any read.
 
 ## Gather
 
-Read `references/pool.md` §gather and save the reads. Then read
+Read `references/pool.md` §pass to choose the pass from the request's words: a
+feature pass when they ask for features or enhancements, else a fix pass. Read
+`references/pool.md` §gather and save the reads. Then read
 `references/pool.md` §left-out and sort every open issue into the pool or out
 of it, with a reason. Read `references/pool.md` §selector for how the project
 names its kinds of work.
@@ -107,16 +111,21 @@ but the session's workspace.
 ## Rank
 
 Read `references/rank.md` §evidence and gather the evidence for the whole pool
-at once. Then score each issue as `references/rank.md` §scales says, and order
-them as `references/rank.md` §order says.
+at once. Then score each issue as `references/rank.md` §scales says, on the
+pass's own value and urgency anchors, and order them as `references/rank.md`
+§order says.
 
 ## Show the List and Stop
 
 Read `references/run.md` §list for the list's shape and the request it
 proposes, and `references/run.md` §held for what keeps it from running now. Save
 the list file first (`references/run.md` §list-file). Send the list, and end
-your turn. Where a batch already running in this session needs
-its wait kept up, go back to that wait instead.
+your turn. Where a batch already running in this session needs its wait kept
+up, go back to that wait instead.
+
+A feature pass's request carries a fixed sentence that holds each feature whose
+plan settles a user-facing choice the issue left open, so the owner answers it
+before any implementer starts.
 
 ## Agreement
 

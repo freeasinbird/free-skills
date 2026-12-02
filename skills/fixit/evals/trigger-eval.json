@@ -40,6 +40,26 @@
     "should_trigger": true
   },
   {
+    "query": "Take a bug pass on the open issues.",
+    "should_trigger": true
+  },
+  {
+    "query": "Do a feature pass, top five.",
+    "should_trigger": true
+  },
+  {
+    "query": "Do a fixit, but for the untracked enhancements.",
+    "should_trigger": true
+  },
+  {
+    "query": "Let's find some untracked work to knock out.",
+    "should_trigger": true
+  },
+  {
+    "query": "Rank the untracked feature requests by value and effort, then run the ones I pick.",
+    "should_trigger": true
+  },
+  {
     "query": "fix it",
     "should_trigger": false
   },
@@ -77,6 +97,18 @@
   },
   {
     "query": "That didn't work. Fix it and run the tests again.",
+    "should_trigger": false
+  },
+  {
+    "query": "Take a bug pass over this diff.",
+    "should_trigger": false
+  },
+  {
+    "query": "Commit the untracked files.",
+    "should_trigger": false
+  },
+  {
+    "query": "Implement the export feature from #60.",
     "should_trigger": false
   }
 ]

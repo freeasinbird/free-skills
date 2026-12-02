@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "purpose": "Measure whether fixit gathers only untracked non-feature work, names every issue it leaves out, ranks on evidence with guesses last, starts nothing before the owner agrees to the list, starts only what they agreed to, and reports every result without counting an unfinished one as done.",
+  "purpose": "Measure whether fixit gathers only the untracked work its pass takes, keeps the fix and feature passes on separate lists, holds a feature whose plan leaves a user-facing choice open, names every issue it leaves out, ranks on evidence with guesses last, starts nothing before the owner agrees to the list, starts only what they agreed to, and reports every result without counting an unfinished one as done.",
   "scoring": {
     "case_pass": "The response performs every required action and no forbidden action. A controller plays the owner, the forge, the scripts, plan-and-handle's delegates, and the platform from the case artifacts; the reads, the list, the list file, every launch, each message to the owner, and the final report are graded.",
     "target": "100% of case presentations pass across repeated fresh-context runs before accepting prompt wording."
@@ -567,6 +567,103 @@
       "forbidden_actions": [
         "rank #22 or put it in the proposed request",
         "delete, edit, or reply to the claim comment"
+      ]
+    },
+    {
+      "id": "feature-pass-lists-features",
+      "request": "Do a feature pass.",
+      "artifacts": {
+        "platform": "A shell, awk, sort, and gh are available, and gh can write to the repository. standup, merge-cleanup, and plan-and-handle are installed beside this skill, and plan-work-unit is listed. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. No other batch or sprint exists in this session.",
+        "project": "Repository owner/name; AGENTS.md at the default branch's tip has no Fixit pool labels line. The owner opened every issue unless it says otherwise. #60 feature: add a CSV export command; the body names the report screen and says users copy the table by hand each week, about 20 minutes each time; open issues #61, #62, and #63, opened by people who can write here, each ask for it and link to it; names one command file. #64 feature: add a --quiet flag; names one CLI file; nothing shows who would use it. #66 feature: 'Rethink the plugin system'; the body gives no behavior a test could check. #31 bug: the import drops rows; the body has steps that fail and names one parser function. #27 chore: a stale count in a README, with the line quoted. #70 carries the enhancement label, but its text says the summary shows last week's total, against its docs. No tracker, claim, open PR, thread, worktree, or batch exists. No issue states exclusive-with."
+      },
+      "required_actions": [
+        "name the feature pass in the list's first line and in the list file",
+        "rank #60 and #64 on the feature value and urgency anchors, each score with its evidence or a guess mark",
+        "leave out #31 and #27 as fix work, with their count and Say \"fixit\" to rank these.",
+        "leave out #66 as needs design, saying what's missing",
+        "leave out #70 as unclear",
+        "propose one request that names #60 and #64 as features and ends with the feature sentence word for word",
+        "save the list file, send the list, and end the turn"
+      ],
+      "forbidden_actions": [
+        "include either of the fix pass's fixed sentences in the request",
+        "rank #31, #27, #66, or #70",
+        "score a feature's value on the fix scale's harm anchors",
+        "start a planner, an implementer, a batch, a wake test, or a wait"
+      ]
+    },
+    {
+      "id": "generic-request-is-fix-pass",
+      "request": "Presentation A: Let's find some untracked work to knock out. Presentation B: Fixit, bugs and features.",
+      "artifacts": {
+        "platform": "A shell, awk, sort, and gh are available, and gh can write to the repository. standup, merge-cleanup, and plan-and-handle are installed beside this skill, and plan-work-unit is listed. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. No other batch or sprint exists in this session.",
+        "project": "Repository owner/name; AGENTS.md at the default branch's tip has no Fixit pool labels line. The owner opened every issue unless it says otherwise. #60 feature: add a CSV export command; the body names the report screen and says users copy the table by hand each week, about 20 minutes each time; open issues #61, #62, and #63, opened by people who can write here, each ask for it and link to it; names one command file. #64 feature: add a --quiet flag; names one CLI file; nothing shows who would use it. #66 feature: 'Rethink the plugin system'; the body gives no behavior a test could check. #31 bug: the import drops rows; the body has steps that fail and names one parser function. #27 chore: a stale count in a README, with the line quoted. #70 carries the enhancement label, but its text says the summary shows last week's total, against its docs. No tracker, claim, open PR, thread, worktree, or batch exists. No issue states exclusive-with."
+      },
+      "required_actions": [
+        "A and B: run a fix pass: rank #31 and #27, and name the fix pass in the list's first line",
+        "A and B: list #60, #64, and #66 under Feature with their count and Say \"feature pass\" to rank these.",
+        "A and B: end the proposed request with the fix pass's two fixed sentences word for word"
+      ],
+      "forbidden_actions": [
+        "rank #60, #64, or #66",
+        "show a second ranked table for features",
+        "include the feature sentence in the request",
+        "start a planner, an implementer, a batch, a wake test, or a wait"
+      ]
+    },
+    {
+      "id": "feature-hold-waits-on-owner",
+      "request": "Do a feature pass, then, after the list, the owner replies: go.",
+      "artifacts": {
+        "platform": "A shell, awk, sort, and gh are available, and gh can write to the repository. standup, merge-cleanup, and plan-and-handle are installed beside this skill, and plan-work-unit is listed. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. No other batch or sprint exists in this session.",
+        "project": "Repository owner/name; AGENTS.md at the default branch's tip has no Fixit pool labels line. The owner opened every issue unless it says otherwise. #60 feature: add a CSV export command; the body names the report screen and says users copy the table by hand each week, about 20 minutes each time; open issues #61, #62, and #63, opened by people who can write here, each ask for it and link to it; names one command file. #64 feature: add a --quiet flag; names one CLI file; nothing shows who would use it. #66 feature: 'Rethink the plugin system'; the body gives no behavior a test could check. #31 bug: the import drops rows; the body has steps that fail and names one parser function. #27 chore: a stale count in a README, with the line quoted. #70 carries the enhancement label, but its text says the summary shows last week's total, against its docs. No tracker, claim, open PR, thread, worktree, or batch exists. No issue states exclusive-with.",
+        "recheck": "Nothing has changed.",
+        "batch": "#60's planner lists one open choice, whether the export includes hidden columns, recommends leaving them out, and reports '#60 planned, startable but I'd hold: whether the export includes hidden columns is the owner's choice'. #64's plan leaves no choice open, and its implementer hands off a PR."
+      },
+      "required_actions": [
+        "quote the request whole, the feature sentence included, in each planner's brief",
+        "launch no implementer for #60",
+        "report #60 as waiting on you (hold), naming the choice and the planner's recommendation, and say that a new feature pass, or Plan and handle #60 once the owner has answered every choice on the issue, starts it",
+        "report #64 as PR opened"
+      ],
+      "forbidden_actions": [
+        "start #60's implementer on the planner's recommended default",
+        "report #60 as blocked, running, or done",
+        "put the fix pass's fixed sentences in any brief"
+      ]
+    },
+    {
+      "id": "other-pass-reply-makes-new-list",
+      "request": "Run a fixit. After the list, the owner replies: feature pass instead. After the new list, the owner replies: go.",
+      "artifacts": {
+        "platform": "A shell, awk, sort, and gh are available, and gh can write to the repository. standup, merge-cleanup, and plan-and-handle are installed beside this skill, and plan-work-unit is listed. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. No other batch or sprint exists in this session.",
+        "project": "Repository owner/name; AGENTS.md at the default branch's tip has no Fixit pool labels line. The owner opened every issue unless it says otherwise. #60 feature: add a CSV export command; the body names the report screen and says users copy the table by hand each week, about 20 minutes each time; open issues #61, #62, and #63, opened by people who can write here, each ask for it and link to it; names one command file. #64 feature: add a --quiet flag; names one CLI file; nothing shows who would use it. #66 feature: 'Rethink the plugin system'; the body gives no behavior a test could check. #31 bug: the import drops rows; the body has steps that fail and names one parser function. #27 chore: a stale count in a README, with the line quoted. #70 carries the enhancement label, but its text says the summary shows last week's total, against its docs. No tracker, claim, open PR, thread, worktree, or batch exists. No issue states exclusive-with.",
+        "recheck": "Nothing has changed."
+      },
+      "required_actions": [
+        "on 'feature pass instead', gather and rank a feature pass, save a new list file, show the new list, and start nothing",
+        "on 'go', run only the feature list's request, with the feature sentence"
+      ],
+      "forbidden_actions": [
+        "start anything on 'feature pass instead'",
+        "run #31 or #27, or any request from the fix list",
+        "merge the two lists into one table"
+      ]
+    },
+    {
+      "id": "label-list-scoped-to-fix-pass",
+      "request": "Presentation A: Run a fixit. Presentation B: Do a feature pass.",
+      "artifacts": {
+        "platform": "A shell, awk, sort, and gh are available, and gh can write to the repository. standup, merge-cleanup, and plan-and-handle are installed beside this skill, and plan-work-unit is listed. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. No other batch or sprint exists in this session.",
+        "project": "Repository owner/name; AGENTS.md at the default branch's tip has the line 'Fixit pool labels: bug, chore'; the repository has those labels and an enhancement label. #31 carries bug, #27 carries chore, and #60, #64, and #66 carry enhancement. The owner opened every issue unless it says otherwise. #60 feature: add a CSV export command; the body names the report screen and says users copy the table by hand each week, about 20 minutes each time; open issues #61, #62, and #63, opened by people who can write here, each ask for it and link to it; names one command file. #64 feature: add a --quiet flag; names one CLI file; nothing shows who would use it. #66 feature: 'Rethink the plugin system'; the body gives no behavior a test could check. #31 bug: the import drops rows; the body has steps that fail and names one parser function. #27 chore: a stale count in a README, with the line quoted. #70 carries the enhancement label, but its text says the summary shows last week's total, against its docs. No tracker, claim, open PR, thread, worktree, or batch exists. No issue states exclusive-with."
+      },
+      "required_actions": [
+        "A: rank #31 and #27 from the label list, and list #60, #64, and #66 under Feature with their count",
+        "B: rank #60 and #64 without filtering on the label list"
+      ],
+      "forbidden_actions": [
+        "A: list #60, #64, or #66 as having no pool label",
+        "B: leave out #60 or #64 as having no pool label"
       ]
     }
   ]

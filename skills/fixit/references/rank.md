@@ -30,6 +30,7 @@ branch's tip through the forge, as `references/pool.md` §selector does.
 | Work that waits on it                    | Open issues that say so, by authors who can write here  | Urgency             |
 | Repeat CI failures it explains           | Failed `push` and `schedule` runs on the default branch | Urgency, cost       |
 | A measured cost, or a count of incidents | The issue and its writers' comments                     | Cost avoided        |
+| A task it eases, or a workaround it ends | The issue and its writers' comments                     | Value, cost avoided |
 | Changes to the code it names             | The change counts                                       | Cost, size          |
 | The places that would change             | The files at the default branch's tip                   | Size                |
 
@@ -70,6 +71,19 @@ one for value, urgency, and cost avoided, and the higher one for size.
 | 3     | About an hour each month                | One area, with new tests                     |
 | 5     | Hours each month, or a repeated failure | Several areas, or a changed contract         |
 | 8     | Days each month, or a loss for good     | Across the project, or it needs design first |
+
+A feature pass scores value and urgency on the table below, in place of the
+first one. That table measures harm, and a missing feature harms no one, so on
+it every feature scores low. In a feature pass, cost avoided is the time the
+current workaround costs, on the same scale. Size is the same for both passes.
+
+| Score | Value of a feature                                   | Urgency of a feature        |
+| ----- | ---------------------------------------------------- | --------------------------- |
+| 1     | Cosmetic, such as wording, layout, or a name         | Nothing changes if it waits |
+| 2     | A rare task gets easier                              | Requests for it have grown  |
+| 3     | A regular task gets easier, or a workaround ends     | Other work waits on it      |
+| 5     | A common task gets easier, or a named workflow opens | It blocks open work now     |
+| 8     | A goal the project has committed to becomes possible | It has a fixed date         |
 
 - **A 1 needs evidence too,** such as text that limits when the problem happens
   ("only in a clone with one remote").
