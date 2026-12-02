@@ -94,6 +94,11 @@ repository.
   appear nowhere in this skill.
 - `one-machine-unchanged`: With no machine concept, add no Machines line or
   Machine column; with a refused listing, run here and say so in one line.
+- `place-work-guide-excludes-machine`: When `place-work` finds a guide,
+  exclude any machine the guide leaves out, record its reason in the state
+  file, name the remaining machines in the Machines line, and keep this
+  skill's route, load, cap, and launch rules. When `place-work` returns
+  `not-configured`, run `Choose the Machines` unchanged.
 - `planner-model-per-kind`: Give only the units with the named label the named
   planner model, and ask about a label that doesn't exist before launching.
 - `cap-holds-on-one-machine`: With a cap on each machine and only this one,
@@ -242,5 +247,5 @@ handoff-marker line are the two lines of §handoff-marker, in that order.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 66 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 67 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

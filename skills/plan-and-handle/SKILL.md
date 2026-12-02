@@ -202,6 +202,14 @@ machines. Planners stay on the planner tool's default machine.
 - **Load the machine tools first.** Load every named-but-unloaded tool that
   lists machines, reads their load, or lists their projects, as Requirements
   says for thread tools. Decide what the host can name only after that.
+- **Check `place-work` first.** When `place-work` is available (listed in this
+  session, or installed beside this skill as `../place-work/SKILL.md`), load it
+  before finding the machines. When it finds a guide, leave out every machine
+  the guide excludes, including this machine (implementers aren't placed on it),
+  and record each with the guide's reason. When no machine remains, ask before
+  launching anything. Keep this skill's route, placement-by-load, cap, and
+  launch rules for everything else. When `place-work` is unavailable or finds
+  no guide, run the rest of this section unchanged.
 - **Find the machines.** List the machines the recorded implementer route can
   target. The orchestrator's own machine always counts. Another machine
   qualifies only when all of these hold:
