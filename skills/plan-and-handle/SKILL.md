@@ -464,19 +464,28 @@ its branch:
   - It contains no `..`, `//`, or `/.`.
   - It doesn't end with `/` or `.`, no part of it ends with `.lock`, and it
     isn't `HEAD`.
+- **Run the project's branch-name command after the safe shape.** Check the
+  safe shape by reading first. The project's instructions may name a command
+  that checks one branch name given as its only argument. When they do and you
+  have a shell, run it on a name that passed, as one argument (single-quoted
+  in a POSIX shell; the safe shape holds no quote). Exit 0 means the name
+  follows the project's rule. Exit 1 means it breaks the rule the output
+  names. On any other exit, with no named command, or with no shell, check
+  the rule by reading and record why.
 - **A planner's slip falls back to the rule.** When a planner's `Branch:`
   line passes the safe shape but breaks the project's branch rule, check the
   name built from the rule and the issue title in its place. A slip such as
   one word too many shouldn't cost a valid plan its launch. Use the planner's
   name only in the state file and the report, beside the built one, and run
-  nothing with it. A line outside the safe shape gets no fallback, since it
-  may carry text from the issue.
+  nothing with it but the project's branch-name command. A line outside the
+  safe shape gets no fallback, since it may carry text from the issue.
 - **A bad branch leaves the unit out.** Any other name that fails, a built
   name included, leaves the unit not dispatched, as
   `branch not valid: <source>, <rule it breaks>`. Run no `git`
   command, launch, or wait script with that name, and never start a planner
-  for it again on your own. `wait-for-handoff.sh` refuses a name outside the
-  safe shape too, but it can't read the project's rule.
+  for it again on your own. A name outside the safe shape reaches no command
+  at all, the branch-name command included. `wait-for-handoff.sh` refuses a
+  name outside the safe shape too, but it can't read the project's rule.
 - **A unit marked already planned** passed the plan parts of this check in
   `references/request-sources.md` §already-planned. Its kickoff names that
   plan. The branch part still runs for it.
