@@ -914,7 +914,9 @@ for required in \
   'A probe you cannot run is not a failed grant' \
   'failed grant from an unfamiliar tool name' \
   'Conductor skipped: <specific failed grant or allowed exception>.' \
+  'a host PR event watcher, or a predicted clean or one-shot review is not an exception' \
   'Main-owned fallback only:' \
+  '(`references/detection.md` §host-event-watcher)' \
   'scheduled API or connector poll' \
   'bounded foreground API or connector polling' \
   'current task contract at spawn' \
@@ -953,7 +955,8 @@ for required in \
   'forms transfer exactly once to the replacement' \
   'activation message stating that release landed' \
   'replacement retains ownership' \
-  'Never overlap watchers or active checkout ownership'; do
+  'Never overlap watchers or active checkout ownership' \
+  'The conductor never calls any host PR event watcher and waits'; do
   if ! grep -Fq "$required" "$conductor"; then
     printf 'conductor reference is missing rotation contract: %s\n' \
       "$required" >&2
@@ -1048,6 +1051,8 @@ for required in \
   'Rotation arms at the end of your third fix round' \
   'Elapsed time, idle time, and poll count never arm it' \
   'pass its text as `--request-comment`' \
+  'Never call any host PR event watcher.' \
+  'Wait only through an in-turn bounded' \
   'it needs only the ordinary severity call' \
   'Emit the terminal ledger only at quiescence'; do
   if ! grep -Fq -- "$required" "$brief"; then
@@ -1088,7 +1093,29 @@ for required in \
   'Fix a red check this PR caused.' \
   'Record no reviewer you notice on older PRs or a manual run' \
   'A `none` record differs from no record' \
-  "record's \`Reviewer: none\` alone means only that no reviewer is recorded"; do
+  "record's \`Reviewer: none\` alone means only that no reviewer is recorded" \
+  '## §host-event-watcher' \
+  '1. **Owning-agent re-entry without polling.**' \
+  '2. **Event coverage for the active wait.**' \
+  '3. **Deadline wake for review waits.**' \
+  'is a deadline the agent sets, not a host event.' \
+  '4. **Stop or cancel control.**' \
+  '**Treat every wake as a trigger, never proof.**' \
+  'On a review wait, every host wake (not only the deadline wake)' \
+  'runs the same detector contract as Scheduled Wake Contract.' \
+  'expected head, confirming round attribution before acting.' \
+  'name the still-running watcher in the handback report, and treat any' \
+  'after handback as outside this run (take no action on it).' \
+  'When a host PR event watcher meets §host-event-watcher, use it by default' \
+  'On each wake, read the live head, merge state, and' \
+  'A wake replaces only the waiting, never the two-read confirmation below.' \
+  'state showing no conflict per §merge-conflict.' \
+  'still-computing merge state again before passing.' \
+  'at the delayed confirming read, not at arming. Cancel the host watcher' \
+  'before starting `gh pr checks --watch`.' \
+  '1. A qualifying host PR event watcher (§host-event-watcher).' \
+  'misses a completion signal the active reviewer uses, or has no deadline wake' \
+  'for the final snapshot, falls through to item 2 (`watch-review.sh`).'; do
   if ! grep -Fq -- "$required" "$detection"; then
     printf 'detection.md is missing: %s\n' "$required" >&2
     exit 1

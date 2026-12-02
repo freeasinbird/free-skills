@@ -84,10 +84,10 @@ Uncontrolled inherited context is an optimization gap, not a failed grant.
 Keep the exchange in the main agent only when a probe shows a grant concretely
 absent or forbidden, or when feedback in hand needs at most a couple of
 trivial operations. A typo fix, a reply, or a thread resolution qualifies. A
-small main context, a background shell, or a predicted clean or one-shot
-review is not an exception. Under main ownership, watch only while a reviewer
-wait remains; address feedback already in hand without a watcher. Before any
-main-owned watch, state exactly:
+small main context, a background shell, a host PR event watcher, or a predicted
+clean or one-shot review is not an exception. Under main ownership, watch only
+while a reviewer wait remains; address feedback already in hand without a
+watcher. Before any main-owned watch, state exactly:
 
 ```text
 Conductor skipped: <specific failed grant or allowed exception>.
@@ -124,8 +124,9 @@ terminal completion merely to wait
 
 **Main-owned fallback only:** after the `Conductor skipped` line, pick the
 cheapest mechanism in `references/detection.md` §main-owned-mechanisms that
-re-enters the main agent, such as a background script run or a scheduled API
-or connector poll.
+re-enters the main agent. Start with a qualifying host PR event watcher
+(`references/detection.md` §host-event-watcher), then follow that ladder's
+order, such as a background script run or a scheduled API or connector poll.
 
 Under either owner, keep one active watch per PR and reviewer per
 `references/detection.md` §watcher-invocation. An in-progress reaction is not
