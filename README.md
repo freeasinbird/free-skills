@@ -113,6 +113,57 @@ Some skills call others: plan-and-handle runs plan-work-unit; standup,
 sprint, and fixit run plan-and-handle; and land-approved-prs runs
 merge-cleanup. The simplest choice is to install every skill.
 
+**Pick one install method.** A plugin install next to an `npx skills` or
+symlinked copy loads each skill twice. Remove the other copies before you add
+the plugin.
+
+### Plugin Marketplace (Claude Code and Codex)
+
+Claude Code and Codex can add this repository as a plugin marketplace named
+`freeasinbird`. Its one plugin, `free-skills`, installs every skill and
+updates with the client's own command. Skills arrive with the plugin's
+prefix, such as `free-skills:write-plainly`.
+
+**Claude Code:** add the marketplace and install the plugin in a session:
+
+```text
+/plugin marketplace add freeasinbird/free-skills
+/plugin install free-skills@freeasinbird
+```
+
+From a shell, Claude Code 2.1.275 or later can do both in one step:
+`claude plugin install free-skills --marketplace freeasinbird/free-skills`.
+Run skills as `/free-skills:<name>`, such as `/free-skills:write-plainly`.
+
+To update, refresh the marketplace, then the plugin, and run
+`/reload-plugins` in an open session:
+
+```sh
+claude plugin marketplace update freeasinbird
+claude plugin update free-skills@freeasinbird
+```
+
+Auto-update is off by default for third-party marketplaces. To turn it on,
+open `/plugin`, go to the **Marketplaces** tab, select `freeasinbird`, and
+enable auto-update.
+
+**Codex:** add the marketplace, then install the plugin from the command line
+or from `/plugins` in a session:
+
+```sh
+codex plugin marketplace add freeasinbird/free-skills
+codex plugin add free-skills@freeasinbird
+```
+
+To update, upgrade the marketplace. This also refreshes the installed plugin:
+
+```sh
+codex plugin marketplace upgrade freeasinbird
+```
+
+Codex's plugin docs describe no auto-update setting, so run the upgrade when
+you want new skills.
+
 ### Where Agents Look
 
 Install a skill by putting its `SKILL.md` directory where your agent looks for
@@ -157,6 +208,12 @@ replace an earlier copied install with a tracking symlink; see
 ## Repository Layout
 
 ```text
+.claude-plugin/
+  marketplace.json       # Claude Code plugin marketplace
+.codex-plugin/
+  plugin.json            # Codex plugin manifest
+.agents/plugins/
+  marketplace.json       # Codex plugin marketplace
 skills/
   <skill-name>/
     SKILL.md             # Skill prompt (required entry point)
