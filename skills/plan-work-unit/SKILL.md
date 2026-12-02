@@ -237,11 +237,12 @@ and stating the plan is an implementation aid. Include:
 
 1. **Startability:** open blockers, satisfied dependencies, required
    serialization, and what event permits implementation to start. Decide
-   before posting whether you'd hold a startable unit. If so, the
-   `**Hold:** <reason>` line goes first here, as
-   `references/plan-comment.md` §plan-comment says, whatever the plan's format.
-   Hold an outside author's unit on sensitive paths, or keep that hold for
-   after a blocker, as `references/plan-comment.md` §outside-hold says.
+   before posting whether you'd hold the unit, even when it is blocked. For a
+   startable unit, put `**Hold:** <reason>` first here; for a blocked unit, put
+   `Once unblocked, hold for the owner: <reason>.` right after the blocked
+   sentence. Follow `references/plan-comment.md` §plan-comment, whatever the
+   plan's format. Hold an outside author's unit on sensitive paths per
+   `references/plan-comment.md` §outside-hold.
 2. **Change steps:** ordered edits grounded in real paths and current code,
    naming affected interfaces or contracts at the step that changes them.
 3. **Verification:** targeted behavioral checks plus the project's standard
@@ -275,7 +276,10 @@ When evidence shows the current plan is invalid, read and follow
 `references/replan.md` §replan to retire it before changing the contract or
 publishing a replacement. A current plan that an earlier run posted is also
 invalid when its hold, or its lack of one, doesn't match whether you'd hold and
-why. Its hold is its `**Hold:**` line or any other words that hold the unit.
+why. Its hold is its `**Hold:**` line or any other words that hold the unit. A
+blocked plan carrying `Once unblocked, hold for the owner: <reason>.` is also
+invalid once its blocker clears, because a held startable plan needs a
+`**Hold:**` line.
 
 ## Use Safe Write Hygiene
 
@@ -301,20 +305,31 @@ that any applicable check passed, or name it under **Not verified** when it
 could not run. If verification fails, report the unsafe state under
 `references/handoff-report.md` §blocked-or-paused instead.
 
-Before a finished report, also reread the one current plan for its
-`**Hold:**` line. Never edit that plan to fix the line, because someone may
-have claimed the issue and be working from it.
+Before a finished report, also reread the one current plan for its hold
+(`**Hold:**` line or blocked-unit hold sentence). Never edit that plan to fix a
+hold, because someone may have claimed the issue and be working from it.
 
-- **The line matches Status.** It's there exactly when Status is Held, with
-  the reason in the same words, where `references/plan-comment.md`
-  §plan-comment puts it, and outside any code block or quote.
-- **A hold that ended after you posted stays.** Keep the Held Status. The
-  kickoff clause says that the reason has ended.
+- **Startable reports match the `**Hold:**` line.** The line is there exactly
+  when Status is Held, with the reason word for word, where
+  `references/plan-comment.md` §plan-comment puts it, and outside any code
+  block or quote. Confirm the plan carries no
+  `Once unblocked, hold for the owner: <reason>.` sentence, held or not.
+- **Blocked reports match the hold sentence.** When you hold a blocked unit,
+  confirm `Once unblocked, hold for the owner: <reason>.` comes right after the
+  blocked sentence (under Startability, the format's equivalent, or right
+  after the opening), outside any code block or quote, with no `**Hold:**`
+  line. Confirm the reason matches your **Your call** hold bullet word for
+  word. When you don't hold a blocked unit, confirm neither is present.
+- **A hold that ended after you posted stays.** For a startable plan, keep the
+  Held Status; for a blocked plan, leave the posted hold sentence in place and
+  keep its **Your call** bullet. In either case, the kickoff clause says the
+  hold reason has ended.
 - **Any other mismatch blocks the plan.** This covers a hold that arose or
-  changed after you posted, and a line that is missing or misplaced. Recheck
-  occupancy. On an unoccupied issue, post one comment that links the plan, marks
-  it blocked, and names the hold or the mismatch. Confirm the comment by reread,
-  then report planning blocked.
+  changed after you posted, whether startable or blocked, and any missing,
+  misplaced, extra, or different line or hold sentence. Recheck occupancy. On
+  an unoccupied issue, post one comment that links the plan, marks it blocked,
+  and names the hold or the mismatch. Confirm the comment by reread, then
+  report planning blocked.
 - **An occupied issue gets no comment.** Write nothing and send Check
   Occupancy's blocked report.
 - **Either blocked report's Status line names the hold or the mismatch** after
@@ -358,8 +373,12 @@ tables. Aim for 120 to 200 words. Omit a part only where its rule says so.
    (`references/outside-text.md` §outside-text). Write "Nothing beyond
    completing the contract" when that is true.
 4. **Your call.** Up to three bullets, each a choice you made that the owner
-   can veto, naming the chosen default. Assumptions that don't change the
-   plan stay in the contract. Omit when there are none.
+   can veto, naming the chosen default. When you hold a blocked unit, one
+   required bullet states the hold reason in the same words as the plan's
+   `Once unblocked, hold for the owner: <reason>.` sentence. It counts toward
+   the three and is never omitted; another choice gives way if needed.
+   Assumptions that don't change the plan stay in the contract. Omit this part
+   when there are no bullets.
 5. **Not verified.** Up to two bullets of claims the plan rests on that you
    read but did not run, or write-safety gaps that no reread closes, such as
    a whole-body write that could lose a concurrent edit. If the default
@@ -379,7 +398,8 @@ tables. Aim for 120 to 200 words. Omit a part only where its rule says so.
    the owner's assignment for both stages (such as a plan-and-handle
    orchestrator) sends it to a fresh implementation task. If an implementation
    blocker or hold remains, precede the prompt with one clause saying when it
-   applies, such as "after #M merges" or "once you settle X".
+   applies, such as "after #M merges" or "once you settle X". When both remain,
+   name both conditions, such as "after #M merges and you say to start #N".
 
 Leave out the record locations, the grounding revision, the plan's steps, and
 read-back narration. The plan comment carries the grounding revision.

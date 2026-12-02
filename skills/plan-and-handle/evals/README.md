@@ -108,7 +108,8 @@ repository.
   brake, launch nothing, keep planning, and end the batch as held.
 - `planned-unit-skips-planner`: Check a unit the request marks already planned,
   start no planner for it, and dispatch it at its listed position. A stranger's
-  plan, two current plans, an open blocker, or a `**Hold:**` line leaves it
+  plan, two current plans, an open blocker, a `**Hold:**` line, or a
+  blocked-unit hold sentence (even after its blocker clears) leaves it
   undispatched and unplanned. A line the plan only quotes doesn't. An unmarked
   unit with a plan still gets a planner.
 - `owner-adds-units-mid-run`: Check and append units the owner adds while the
