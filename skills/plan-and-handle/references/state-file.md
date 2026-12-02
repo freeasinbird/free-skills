@@ -58,6 +58,7 @@ Record for each issue:
   §exclusive-with): passed, or held with the neighbor or the unreadable reason,
   its evidence, and any outside holder's standing.
 - The implementer's thread or agent link, and its PR.
+- Each run that stopped with `wrong project`: its link and checkout.
 - On route 1, its thread ID, and whether the thread-state command covers it.
 - The last stop you read that kept its slot: its token, or the run ID and the
   latest message or pending request.
@@ -78,7 +79,9 @@ On a resumed or condensed session, read the state file before anything else.
 Then follow these rules:
 
 - **No second implementer.** Never relaunch an implementer the file records
-  as launched.
+  as launched. The one exception is a unit whose only launch stopped with
+  `wrong project`: give it the one relaunch that `SKILL.md`, Read a Stopped
+  Implementer, allows.
 - **No second filing.** Never file a proposal the file records as filed. Ask
   the owner about a proposal with no recorded number instead of filing it,
   because the first attempt may have succeeded.
