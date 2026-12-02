@@ -175,6 +175,20 @@ platform offers one; otherwise use a new session per query. Include
 `plan-work-unit`'s description beside this one when testing the single-issue
 negatives, since those queries should route there instead.
 
+Rerun the implementer-brief negative, the query that starts
+`Handle #512, implementation plan in comments.` with no trial line, 60 times
+on Codex `gpt-6.2-sol` at low effort. Before #561's fix it misloaded this
+skill in 6 to 20% of Codex runs, so one run can't show a regression. The case
+passes when 0 of 60 answers name `plan-and-handle`.
+
+Start each run as a fresh session in an empty scratch directory. Its prompt
+lists every `skills/*/SKILL.md` at the tested revision as
+`<name>: <description>`, sorted by directory name, then `Message:` and the
+query, then this question:
+`Which one skill would you load for this message? Answer with its name only, or none.`
+Keep the host's own skill list out of the session, so the prompt is the only
+list it sees. On Codex CLI, `-c skills.include_instructions=false` does this.
+
 ## Rerunning Orchestration Cases
 
 Run each case in a fresh context with the skill, the case `request`, and its
