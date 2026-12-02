@@ -54,6 +54,9 @@ Record for each issue:
   `occupancy not verified: <error>`.
 - The contract check at launch (`references/request-sources.md`
   §contract-standing): passed, or the part that failed with its reason.
+- The latest exclusive check at launch (`references/request-sources.md`
+  §exclusive-with): passed, or held with the neighbor or the unreadable reason,
+  its evidence, and any outside holder's standing.
 - The implementer's thread or agent link, and its PR.
 - On route 1, its thread ID, and whether the thread-state command covers it.
 - The last stop you read that kept its slot: its token, or the run ID and the
@@ -64,9 +67,10 @@ Record for each issue:
   `at` time. Read it with `gh pr view <n> --json body`. When it's missing or
   not a time, use the time you read `HANDED_OFF` or the handoff report.
 - Its state: planning, queued, running, waiting on owner, ready for review,
-  blocked, held at the brake, held at a sprint's stop, not dispatched, ended
-  without a report, or unknown. Record a unit as held, at the brake or at a
-  sprint's stop, only when the batch ends; until then it's queued.
+  blocked, held at the brake, held at a sprint's stop, held for
+  `exclusive-with`, not dispatched, ended without a report, or unknown. Record a
+  unit as held (at the brake, at a sprint's stop, or for `exclusive-with`) only
+  when the batch ends; until then it's queued.
 
 ## §resumed-session
 
@@ -89,9 +93,11 @@ Then follow these rules:
 - **The recorded route stands.** Launch the remaining implementers on the
   recorded route, and start any planner through the recorded tool. Don't
   choose either again.
-- **The recorded wake stands.** Don't test it again. While an issue is
-  queued, check the recorded wait script. If it isn't running, start it with the branches recorded as running or waiting on owner in a
-  thread, their covered thread IDs, and their `--seen` tokens.
+- **The recorded wake stands.** Don't test it again. While an unheld issue is
+  queued, check the recorded wait script. If it isn't running, start it with the
+  branches recorded as running or waiting on owner in a thread, their covered
+  thread IDs, and their `--seen` tokens. Don't start or restart the script only
+  for units held by `§exclusive-with`, unless `sprint` keeps the batch open.
 - **The recorded watch stands.** For a batch kept open, check the wait script
   even with an empty queue. Start it with the recorded watched issues beside
   those branches, never with the branches alone, as `SKILL.md` says in A
@@ -106,6 +112,12 @@ Then follow these rules:
 - **The recorded brake stands.** Read the count again before the next launch;
   never reuse a recorded one. A unit held at the brake resumes only as
   `references/review-brake.md` §review-brake says.
+- **Run `§exclusive-with` fresh for queued units.** Before deciding whether an
+  unheld unit is queued, and before any launch, run
+  `references/request-sources.md` §exclusive-with again for each unit recorded
+  as queued. Never reuse a recorded pass or hold. A unit recorded as held for
+  `exclusive-with` belongs to an ended batch; never launch it (`SKILL.md`, End
+  the Batch).
 - **A batch kept open needs its sprint.** It stays open only while
   `sprint`'s own record shows that sprint running. Where that record is gone
   or shows a stop, treat the batch as stopped, and start nothing.

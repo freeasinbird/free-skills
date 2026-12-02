@@ -330,10 +330,15 @@ passed its check, and n/a for one that failed it.
 
 Use these states: ready for review, running in its own thread (route 1
 only), blocked (with the blocker), and waiting on owner (with the question).
-Also use queued (behind a held slot or an unknown launch), held (review queue
-at N, or sprint stopped with its reason), not dispatched (with the reason),
-ended without a report, and unknown. Below the table, list any question still waiting on the
-owner. Name each branch built in place of a planner's, as
+Also use queued (behind a held slot or an unknown launch), held, not dispatched
+(with the reason), ended without a report, and unknown. A held state takes one
+of four forms: `Held: review queue at N`, `Held: sprint stopped (<reason>)`,
+`Held: exclusive with #M (<evidence>)`, listing each occupied neighbor (with `references/request-sources.md`
+§holder-standing details when they apply), or
+`Held: exclusive-with unreadable: <reason>`.
+
+Below the table, list any question
+still waiting on the owner. Name each branch built in place of a planner's, as
 `Branch rebuilt: #N, <planner's name> to <built name>`. When a thread is
 still running, say that each thread reports in its own session and the batch
 doesn't track it further. For a tracker, repeat the line of units left out.

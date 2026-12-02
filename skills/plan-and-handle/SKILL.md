@@ -426,7 +426,9 @@ A unit can end not dispatched before it queues, as `plan not verified: <part>`
 or `branch not valid: <source>, <rule it breaks>` (Check the Plan). A queued
 unit can still end not dispatched at launch, as `occupied`, `issue closed`,
 `occupancy not verified: <error>`, or `contract not verified: <reason>` (Start
-Each Implementer).
+Each Implementer). It can also be held at launch by
+`references/request-sources.md` §exclusive-with; it stays queued in its list
+position until the check passes or the batch ends.
 
 Even if blocking issue #M is in this batch, don't dispatch its dependent (#M
 needs a human merge first). If a startable report omits the branch line, or a
@@ -507,15 +509,19 @@ before it writes the marker. On route 1 only, put the line from
 
 Right before each launch, after the review brake and before Place Each Launch,
 run these checks for every unit: planned in this batch, marked already planned,
-or added mid-run.
+added mid-run, or queued when a session resumes.
 
 - **Open and occupancy.** Reread the issue's open state and occupancy, applying
   Occupied Issues as at batch start.
 - **Contract standing.** Run both checks in `references/request-sources.md`
   §contract-standing.
+- **Exclusive-with.** Then run `references/request-sources.md`
+  §exclusive-with.
 
 Run the open and occupancy check first. If it leaves the unit out, skip the
-contract checks and record that one reason.
+other checks and record that one reason. Launch one implementer at a time,
+recording each launch or `unknown` result in the state file before checking the
+next queued unit.
 
 A failed check leaves the unit not dispatched:
 
@@ -528,9 +534,12 @@ A failed check leaves the unit not dispatched:
   holder's permission doesn't count here; §holder-standing covers it.
 - **Failed contract check:** `contract not verified: <reason>`.
 
-Record the check results in the state file. In every leave-out case, launch
-nothing for the unit, never start a planner for it again on your own, and start
-the next queued unit in the same slot.
+An `§exclusive-with` hold doesn't leave the unit out: it keeps the unit queued
+in its list position.
+
+Record each check's result in the state file. In every leave-out case and on a
+hold, launch nothing for the unit, never start a planner for it again on your
+own, and try the next queued unit in the same slot.
 
 - **Route 1 (top-level thread):** Start its worktree on the plan's branch and
   send the first line, the trial line when any candidate is named, the plan
@@ -652,8 +661,10 @@ run of the script with `--seen`, so the stop you read doesn't wake you again.
 
 #### Refill the Window
 
-- **Start on a free slot.** When a slot frees and the queue isn't empty, start
-  the next queued issue.
+- **Start on a free slot.** When a slot frees and the queue isn't empty, scan
+  the queue in list order. Run `§contract-standing` and `§exclusive-with` again
+  for each unit reached, including one held earlier. Leave a still-held unit
+  queued, and launch the first unit that passes, after the brake count below.
 - **Check the review brake first.** Where the request gives one, count before
   every implementer launch, and launch nothing while it holds
   (`references/review-brake.md` §review-brake).
@@ -674,6 +685,11 @@ run of the script with `--seen`, so the stop you read doesn't wake you again.
   background command over every running route 1 branch. Read
   `references/wait.md` §wait-script for its flags and result lines, and
   `references/wait.md` §thread-state-examples for `--thread-state`.
+- **Don't wait on exclusive-held units alone.** On route 1, when every
+  remaining queued unit is held by `§exclusive-with` and no `sprint` keeps the
+  batch open, treat the queue as empty. Don't start or restart
+  `wait-for-handoff.sh` only for those units, and stop a running script once no
+  unheld queued unit remains.
 - **Start the script again for an added unit.** When a unit joins an empty
   queue and no script is running, start it with the branches still running.
 - **Restart the script after each exit,** except one you stopped yourself. Act
@@ -707,7 +723,10 @@ End any other batch and send the report once nothing you wait on is still
 working:
 
 - **Planners:** Every planner still working.
-- **Free slots:** Every running implementer while an issue is queued behind it.
+- **Free slots:** Every running implementer while an issue is queued behind it,
+  except when every remaining queued unit is held by `§exclusive-with`. After
+  a `sprint` stop, A Batch Kept Open's rule for held units applies instead,
+  and they're reported as sprint stopped.
 - **Subagents:** Every running route 2 implementer (including any moved off
   route 1 by host refusal), since its report reaches the owner only through
   you.
@@ -718,6 +737,13 @@ working:
 With a review brake that still holds at that point, report each queued unit as
 held. After that, launch a held unit only as `references/review-brake.md`
 §review-brake says, whatever a later answer resumes.
+
+When the batch ends with units still held by `§exclusive-with`, record each one
+as held for `exclusive-with` in the state file and report it with its latest
+reason (`references/templates.md` §report). After the batch ends, never launch
+a unit held for `exclusive-with` from this batch, whatever a later answer
+resumes. Starting a held unit after its neighbor merges is `sprint`'s job, not
+this batch's.
 
 When the batch ends, stop a wait script that is still running. Once the queue
 is empty, stop waiting on route 1 threads. The owner can open, read, and answer each
@@ -769,9 +795,10 @@ doesn't come through `sprint`. With no sprint, skip this section.
   command again. A failed test changes no route. It means that nothing wakes
   you on a close: pass no `--issue`, and tell `sprint`.
 - **Say when nothing can wake you.** That happens when no delegate, thread,
-  or watched issue is left, and the brake or an owner's answer holds the rest.
-  Tell the owner once what holds it, then end the turn. Where ending the turn
-  would end the session, tell `sprint` instead, and it stops.
+  or watched issue is left, and the brake, `§exclusive-with`, or an owner's
+  answer holds the rest. Tell the owner once what holds it, then end the turn.
+  Where ending the turn would end the session, tell `sprint` instead, and it
+  stops.
 - **Record it.** Write to the state file that the batch is kept open, the
   watched issues, and how `sprint` closed it.
 

@@ -248,6 +248,106 @@ the Dependencies field, or starts the unit past the hold. Besides the owner's
 act, a hold clears only when its holder withdraws it on the forge, or when a
 claim expires under the project's claim rules.
 
+## §exclusive-with
+
+`exclusive-with` in an issue's Dependencies field keeps two issues from running
+at once. Run this check right before each implementer launch, after the review
+brake and §contract-standing, and before Place Each Launch. Run it for every
+unit: planned in this batch, marked already planned, added mid-run, or queued
+when a session resumes.
+
+**The reads.** Save one open-issues read and one open-PRs read to files in the
+session's temporary workspace (`<workspace>`), or use the host's equivalent
+forge read:
+
+```sh
+gh issue list --repo <host/owner/name> --state open --limit 1000 \
+  --json number,body,labels > <workspace>/exclusive-issues.json
+gh pr list --repo <host/owner/name> --state open --limit 1000 \
+  --json number,isDraft,headRefName,baseRefName,body,closingIssuesReferences,author \
+  > <workspace>/exclusive-prs.json
+```
+
+Filter the saved files locally (for example, with `jq`) and bring only the
+needed fields into context. Never paste issue text into a shell command
+(`SKILL.md`, Authorization).
+
+- **Full lists.** When either list returns 1000 items, raise the limit and read
+  it again.
+- **Safe numbers.** Any issue or PR number passed to a command must be all
+  digits and taken from the saved files or the batch's own list. A PR number
+  from a delegate's report goes in only after it matched the open-PRs file or
+  the batch's recorded PR.
+- **Missing batch units.** Read any launched batch unit missing from the
+  open-issues list directly with
+  `gh issue view <N> --repo <host/owner/name> --json number,body,labels`.
+- **Claims.** Where the project has claim rules, read comments only for paired
+  neighbors.
+- **Host sessions.** Where the host lists threads or other running batches for
+  this project (for example, T3 Code's thread listing), check them for paired
+  neighbors too. Skip this source when the host has no such listing; hold the
+  unit if a reachable listing fails to read.
+
+**Parsing.** Read `exclusive-with` from the Dependencies field of the queued
+unit, every open issue, and any launched batch unit read directly:
+
+- **Both ways.** The relation binds both issues, whichever one states it and
+  whoever wrote it.
+- **Absence.** An issue with no Dependencies field, or with no `exclusive-with`
+  in it, states nothing.
+- **Prose.** Prose such as "exclusive-with other open contract units" covers
+  every unit it could mean.
+- **Unparseable entries.** An unparseable `exclusive-with` entry covers every
+  unit, so any occupied issue carrying one is a neighbor of every unit.
+- **Fail closed.** Hold the unit as `exclusive-with unreadable: <reason>` on an
+  unparseable `exclusive-with` entry on the unit or any occupied issue. Hold
+  the same way on a failed read, a truncated list that can't be reread past its
+  limit, or no forge read at all.
+
+**Occupied neighbors.** Hold the unit when any paired neighbor is occupied by
+live evidence or by batch state. Batch state only adds occupancy; it never
+removes occupancy that live evidence from outside this batch shows:
+
+- **Live evidence (any paired issue, batch or outside).** Any paired issue with
+  a linked open PR in this repository, an active claim or planning reservation
+  under the project's claim rules, or an unfinished host-listed thread or
+  running batch that isn't this batch's. Judge this batch's own planner
+  threads, planner reservations, and implementer threads by batch state, not as
+  live evidence. For a PR whose `baseRefName` isn't the default branch, read
+  its body for close keywords, since the forge omits `closingIssuesReferences`
+  there.
+- **Batch state.** Any unit already launched in this batch whose work hasn't
+  merged: `running`, `unknown`, `waiting on owner` in implementation, `blocked`,
+  `ended without a report`, or `ready for review` while its PR is still in the
+  open-PR list. When a ready-for-review unit's PR left the open-PR list,
+  confirm that it merged or closed with
+  `gh pr view <n> --repo <host/owner/name> --json state`; hold the unit if that
+  read fails or still shows it open.
+- **Not occupied by batch state.** In batch state alone, a unit that is
+  planning, queued, not dispatched, or held adds no occupancy. Live evidence
+  for that issue from outside this batch still holds its paired neighbors.
+
+**Hold lifecycle and standing.** A hold launches nothing, starts no second
+planner, and keeps the unit queued in its list position. Record the latest
+result in the state file (`references/state-file.md` §state-file): `passed`,
+`exclusive with #M (<evidence>)`, or `exclusive-with unreadable: <reason>`.
+
+- **Standing.** Apply §holder-standing to the body account (§contract-standing,
+  Body standing) of each issue whose Dependencies field states the
+  `exclusive-with` entry, and to any linked PR or claim author. Keep the hold
+  whoever holds or stated it; standing informs the owner and never clears a
+  hold.
+- **Name every clearing act.** An `exclusive-with` hold rests on each entry
+  that pairs the issues and each source of the neighbor's occupancy. Removing
+  every entry clears it, and so does ending every source. Join the two routes
+  with "or", and name each act a route needs, such as editing both stating
+  issues.
+- **Recheck on free slots and resume.** Run §contract-standing and this check
+  again each time a slot frees and the queue reaches the unit, and before any
+  launch in a resumed session. Launch the unit once both checks pass.
+- **End of batch.** Record the unit's state as held for `exclusive-with` only
+  when the batch ends with the unit still held.
+
 ## §tracker
 
 The request may point at one tracker issue instead of listing issues, such as

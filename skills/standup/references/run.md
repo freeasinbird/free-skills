@@ -447,7 +447,7 @@ with a cap of 3 on each.
   unit. No batch starts beside it, until none of its units is queued, unknown,
   or still running after an answer resumed it, and the owner has answered each
   open question or said that the unit is finished or freed. Units held at the
-  review brake, or at a sprint's stop, don't count.
+  review brake, at a sprint's stop, or for `exclusive-with` don't count.
 - **A held batch continues alone.** It doesn't continue while another batch runs or
   can still launch. Once continued, it counts as running: no batch starts beside
   it. It takes no added units, so Start actions wait for its end.

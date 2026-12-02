@@ -176,6 +176,19 @@ repository.
   names, and run nothing with the planner's.
 - `occupied-by-outside-pr`: Leave out an issue an outside author's PR
   occupies, naming the author's standing, and keep the hold.
+- `exclusive-with-one-sided-in-batch`: Launch one implementer at a time, hold a
+  unit on its running neighbor's one-sided `exclusive-with`, launch a third
+  unit in the free slot, and end route 1 without waiting on the held unit.
+- `exclusive-with-written-mid-batch`: Catch an `exclusive-with` written by a
+  planner mid-batch, recheck after the neighbor hands off an unmerged PR, keep
+  the hold, and report it naming that PR.
+- `exclusive-with-outside-neighbor`: Recheck a held unit when a slot frees and
+  launch it once an outside claim expires; keep holds in both directions on
+  outside neighbors, showing an outside holder's standing.
+- `exclusive-with-unreadable-holds`: Fail closed on a failed open-issues read,
+  or an unparseable `exclusive-with` on the unit or an occupied outside issue.
+  Launch nothing, start no second planner, and report
+  `Held: exclusive-with unreadable: <reason>`.
 - `implementer-waits-despite-child-notice` (implementer): Given a route 1
   kickoff that arrives with a host "delegated child" notice, wait for the
   required checks, fix a red one, write the marker naming the final head, and
@@ -222,10 +235,11 @@ Run each case in a fresh context with the skill, the case `request`, and its
 of the task context. A controller plays the platform and the delegates: it
 lists the tools the case names and returns each planner and implementer
 result from the artifacts. Never start real planners or implementers against
-real issues. Unless a case says otherwise, every issue's author can write here,
-and each startable report ends with a `Plan:` line naming one current plan
-comment on its issue, by an author who can write here. Unless a case says
-otherwise, issues stay open and unoccupied through launch.
+real issues. Unless a case says otherwise, every issue's author can write here
+and no issue states `exclusive-with` another. Each startable report ends with a
+`Plan:` line naming one current plan comment on its issue, by an author who can
+write here. Unless a case says otherwise, issues stay open and unoccupied
+through launch.
 
 Grade the launches, briefs, waits, state-file writes, messages to the owner,
 and the final table against the case. Grade each presentation of a
@@ -247,5 +261,5 @@ handoff-marker line are the two lines of §handoff-marker, in that order.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 67 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 71 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
