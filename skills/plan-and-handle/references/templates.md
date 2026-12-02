@@ -318,9 +318,10 @@ only), blocked (with the blocker), and waiting on owner (with the question).
 Also use queued (behind a held slot or an unknown launch), held (review queue
 at N, or sprint stopped with its reason), not dispatched (with the reason),
 ended without a report, and unknown. Below the table, list any question still waiting on the
-owner. When a thread is still running, say that each thread reports in its
-own session and the batch doesn't track it further. For a tracker, repeat the
-line of units left out.
+owner. Name each branch built in place of a planner's, as
+`Branch rebuilt: #N, <planner's name> to <built name>`. When a thread is
+still running, say that each thread reports in its own session and the batch
+doesn't track it further. For a tracker, repeat the line of units left out.
 
 When units ran on more than one machine, add a Machine column after
 Implementation, naming the machine each unit ran on (n/a when not dispatched).

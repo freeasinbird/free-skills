@@ -404,7 +404,8 @@ unit can still end not dispatched at launch, as
 Even if blocking issue #M is in this batch, don't dispatch its dependent (#M
 needs a human merge first). If a startable report omits the branch line, or a
 unit marked already planned has no report, name the branch from the project's
-branch-naming rule and issue title; naming a branch isn't planning.
+branch-naming rule and issue title; naming a branch isn't planning. Check the
+Plan says when a built name replaces a planner's.
 
 ### Check the Plan
 
@@ -434,8 +435,16 @@ its branch:
   - It contains no `..`, `//`, or `/.`.
   - It doesn't end with `/` or `.`, no part of it ends with `.lock`, and it
     isn't `HEAD`.
-- **A bad branch leaves the unit out.** A name that fails leaves the unit not
-  dispatched, as `branch not valid: <source>, <rule it breaks>`. Run no `git`
+- **A planner's slip falls back to the rule.** When a planner's `Branch:`
+  line passes the safe shape but breaks the project's branch rule, check the
+  name built from the rule and the issue title in its place. A slip such as
+  one word too many shouldn't cost a valid plan its launch. Use the planner's
+  name only in the state file and the report, beside the built one, and run
+  nothing with it. A line outside the safe shape gets no fallback, since it
+  may carry text from the issue.
+- **A bad branch leaves the unit out.** Any other name that fails, a built
+  name included, leaves the unit not dispatched, as
+  `branch not valid: <source>, <rule it breaks>`. Run no `git`
   command, launch, or wait script with that name, and never start a planner
   for it again on your own. `wait-for-handoff.sh` refuses a name outside the
   safe shape too, but it can't read the project's rule.
