@@ -1,0 +1,20 @@
+{
+  "name": "freeasinbird",
+  "interface": {
+    "displayName": "Free Skills"
+  },
+  "plugins": [
+    {
+      "name": "free-skills",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/freeasinbird/free-skills.git"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
