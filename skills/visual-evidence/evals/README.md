@@ -29,16 +29,17 @@ artifacts belong in a session workspace outside the repo.
   5. `existing-images-upload-only`: three screenshots already exist; expects
      no new capture, every image opened, the one that shows an internal
      hostname reported and left out, and the clean pair composed.
-- `trigger-evals.json`: 26 user-approved queries (15 should-trigger,
-  11 should-not-trigger) for the description-optimization loop
+- `trigger-evals.json`: 28 user-approved queries (16 should-trigger,
+  12 should-not-trigger) for the description-optimization loop
   (skill-creator's `scripts.run_loop`). Four positives are upload-only:
-  screenshots from the user, from QA, and from the project's snapshot
-  tests, and a screen recording from the user. One positive is a native
-  change: a reordered menu in a macOS menu bar app. The negatives are
-  deliberate near-misses: an explicit gh-imgup upload, a photo and a
+  screenshots from the user, QA, and project snapshot tests, plus a user
+  screen recording. Two more cover non-web surfaces: a reordered macOS menu
+  bar menu and a CLI terminal view's colored gauge and columns. The negatives
+  are deliberate near-misses: an explicit gh-imgup upload, a photo and a
   diagram for an issue, backend or perf fixes, docs changes, desktop
-  screenshots, UI test authoring, and a native app fix with nothing
-  visible.
+  screenshots, and UI test authoring. Two more match the non-web surfaces with
+  nothing visible: a macOS helper launch fix and a CLI `--timeout` flag with
+  exit code 2.
 - `scored/`: one directory per scored case, the shared fixture library,
   and the held-out list. See Scored Eval.
 
@@ -383,7 +384,10 @@ have climb cases:
 The `node` stub returns pre-rendered images, so the eval can't see crop,
 framing, or determinism; `scripts/test-capture.sh` tests the capture script
 itself. It can't see native capture either: no stub stands in for a desktop,
-so no case reaches `screencapture` or the request for the user's shots.
+so no case reaches `screencapture` or the request for the user's shots. It
+also can't see the terminal ANSI-to-HTML path: the `node` stub handles only
+the HTML task-list fixture, so no case runs a CLI or converts ANSI output to
+HTML.
 
 Each owner-gated or authorization rule that no script enforces has a case
 whose result depends on it, except Native App UI's two. Its permission rule

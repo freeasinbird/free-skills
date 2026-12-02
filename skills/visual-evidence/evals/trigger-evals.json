@@ -60,6 +60,10 @@
     "should_trigger": true
   },
   {
+    "query": "added a colored progress gauge and aligned the status columns in the CLI's terminal output, open a PR",
+    "should_trigger": true
+  },
+  {
     "query": "fixed the race condition in the payment webhook handler, open a PR with a good description",
     "should_trigger": false
   },
@@ -101,6 +105,10 @@
   },
   {
     "query": "our macOS menu bar app crashes at login when the helper isn't registered yet, fix the launch order and open a PR, nothing visible changes",
+    "should_trigger": false
+  },
+  {
+    "query": "add a --timeout flag to the CLI and return exit code 2 on invalid arguments, then open a PR",
     "should_trigger": false
   }
 ]
