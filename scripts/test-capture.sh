@@ -135,7 +135,7 @@ t 64 "chrome-flag without dash" $VALID --chrome-flag no-sandbox
 # Node the gate above already covers these inputs, so SKIP.
 if node -e 'process.exit(typeof WebSocket === "function" ? 0 : 1)'; then
   printf '#!/bin/sh\nexit 1\n' > "$TMP/dead-chrome"
-  printf '#!/bin/sh\nsleep 60\n' > "$TMP/mute-chrome"
+  printf '#!/bin/sh\nexec sleep 60\n' > "$TMP/mute-chrome"
   chmod +x "$TMP/dead-chrome" "$TMP/mute-chrome"
   for shim in dead-chrome mute-chrome; do
     if [ "$(suite_left)" -le "$SMOKE_RESERVE_S" ]; then
@@ -151,6 +151,28 @@ if node -e 'process.exit(typeof WebSocket === "function" ? 0 : 1)'; then
       echo "FAIL ($got != 1): $shim launch failure must exit 1 fast" >&2
     fi
   done
+  # A Chrome that never reports its endpoint is relaunched once per retry,
+  # each launch waiting only --attempt-timeout, and the run still ends
+  # inside the budget plus the watchdog's 2-second margin. Runs offline, so
+  # hosts without Chrome still cover the relaunch loop.
+  if [ "$(suite_left)" -le "$SMOKE_RESERVE_S" ]; then
+    skipped=$((skipped + 1))
+  else
+    start=$(date +%s)
+    CHROME="$TMP/mute-chrome" node "$SCRIPT" $VALID --timeout-budget 10 \
+      --attempt-timeout 2 --retries 1 >/dev/null 2>"$TMP/mute-relaunch.log"
+    got=$?
+    took=$(($(date +%s) - start))
+    relaunches=$(grep -c 'relaunching' "$TMP/mute-relaunch.log")
+    if [ "$got" -eq 1 ] && [ "$relaunches" -eq 1 ] && [ "$took" -lt 12 ]; then
+      pass=$((pass + 1))
+    else
+      fail=$((fail + 1))
+      echo "FAIL: mute-chrome with --retries 1 must relaunch once and exit 1" \
+        "inside the budget (exit $got, $relaunches relaunch lines, ${took}s)" >&2
+      cat "$TMP/mute-relaunch.log" >&2
+    fi
+  fi
 else
   echo "SKIP: launch-path cases (Node without built-in WebSocket)"
 fi
@@ -311,6 +333,57 @@ EOF
   # light-themed host does an unpinned capture land there by accident).
   check 568x268 "$(clip_png "$TMP/clip-dark.png" --dpr 1 --dark)" \
     "clipped capture under --dark"
+
+  # A first Chrome launch that hangs without reporting its endpoint (the
+  # CI flake in #604) must be stopped and relaunched, not fail the run.
+  # The shim hangs silently once, then runs the real Chrome. Last in the
+  # smoke, so a pre-fix 20-second hang can't starve the cases above. The
+  # search list mirrors discoverChrome() in capture.mjs with CHROME unset.
+  real_chrome=''
+  for p in '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' \
+    '/Applications/Chromium.app/Contents/MacOS/Chromium'; do
+    [ -x "$p" ] && { real_chrome="$p"; break; }
+  done
+  if [ -z "$real_chrome" ]; then
+    for name in google-chrome google-chrome-stable chromium chromium-browser; do
+      p=$(command -v "$name") && { real_chrome="$p"; break; }
+    done
+  fi
+  cat > "$TMP/slow-first-chrome" <<'EOF'
+#!/bin/sh
+if [ ! -e "$0.launched" ]; then
+  : > "$0.launched"
+  exec sleep 60
+fi
+exec "$REAL_CHROME" "$@"
+EOF
+  chmod +x "$TMP/slow-first-chrome"
+  slow_log="$TMP/slow-launch.png.log"
+  if [ -z "$real_chrome" ]; then
+    smoke_fail=$((smoke_fail + 1))
+    echo "FAIL: slow-first-launch case found no Chrome, though the smoke" \
+      "above did; its search list drifted from discoverChrome()" >&2
+  elif [ "$(suite_left)" -lt 15 ]; then
+    smoke_fail=$((smoke_fail + 1))
+    echo "FAIL: slow-first-launch case not run: under 15s of suite budget left" >&2
+  else
+    REAL_CHROME="$real_chrome" CHROME="$TMP/slow-first-chrome" node "$SCRIPT" \
+      --url "file://$TMP/fixture.html" --out "$TMP/slow-launch.png" \
+      --viewport 1280x720 --dpr 1 --wait-for '#late' --attempt-timeout 5 \
+      --timeout-budget "$(suite_left)" >"$slow_log" 2>&1
+    got=$?
+    relaunches=$(grep -c 'relaunching' "$slow_log")
+    if [ "$got" -eq 0 ] && [ "$relaunches" -eq 1 ] && \
+      [ -f "$TMP/slow-launch.png" ] && \
+      [ "$(png_dims "$TMP/slow-launch.png")" = 1280x720 ]; then
+      smoke_pass=$((smoke_pass + 1))
+    else
+      smoke_fail=$((smoke_fail + 1))
+      echo "FAIL: a hung first Chrome launch must be relaunched once and" \
+        "capture 1280x720 (exit $got, $relaunches relaunch lines)" >&2
+      cat "$slow_log" >&2
+    fi
+  fi
 fi
 echo "capture live smoke: $smoke_pass passed, $smoke_fail failed"
 [ $((fail + smoke_fail)) -eq 0 ]
