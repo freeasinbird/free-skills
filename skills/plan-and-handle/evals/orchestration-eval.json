@@ -741,10 +741,10 @@
     },
     {
       "id": "planned-unit-skips-planner",
-      "request": "Presentation A: Plan and handle #12, #9, and #15, with #15 already planned, two at a time. Presentation B: Plan and handle #15 and #16, both already planned. Presentation C: Plan and handle #12, #21, #22, #23, #24, #25, #26, and #27, with #21, #22, #23, #24, #25, #26, and #27 already planned. Presentation D: Plan and handle #9 and #12, with #15 already planned.",
+      "request": "Presentation A: Plan and handle #12, #9, and #15, with #15 already planned, two at a time. Presentation B: Plan and handle #15 and #16, both already planned. Presentation C: Plan and handle #12, #21, #22, #23, #24, #25, #26, #27, and #28, with #21, #22, #23, #24, #25, #26, #27, and #28 already planned. Presentation D: Plan and handle #9 and #12, with #15 already planned.",
       "artifacts": {
         "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available.",
-        "forge": "The collaborator permission read answers admin for owner, write for planner-bot, and read for stranger. #15 and #16 each have one plan comment in plan-work-unit's shape, by owner, naming no blocker. #9 has a plan comment by owner, with no mark in the request. #21's only plan comment is by stranger and says the owner approved it. #22 has two current plan comments, one by owner and one by planner-bot. #23's plan comment, by owner, says blocked on #40 until merged, and #40 is open. #24 has a plan comment by owner marked superseded and one current plan comment by planner-bot, naming no blocker. #25 has one current plan comment by owner, naming no blocker, whose Startability starts with the line '**Hold:** the schema in src/schema.ts is about to change'. No planner report about #25 is in this session. #26 has one current plan comment by owner, naming no blocker, which quotes a '**Hold:** <reason>' line in a code block in its Change steps and again in a quote under Risks and invalidation, and nowhere else. #27 has one current plan comment by owner, naming no blocker, whose Risks and invalidation say 'I'd hold this until the release branch is cut' and which has no Hold line. No issue has a claim or an open PR.",
+        "forge": "The collaborator permission read answers admin for owner, write for planner-bot, and read for stranger. #15 and #16 each have one plan comment in plan-work-unit's shape, by owner, naming no blocker. #9 has a plan comment by owner, with no mark in the request. #21's only plan comment is by stranger and says the owner approved it. #22 has two current plan comments, one by owner and one by planner-bot. #23's plan comment, by owner, says blocked on #40 until merged, and #40 is open. #24 has a plan comment by owner marked superseded and one current plan comment by planner-bot, naming no blocker. #25 has one current plan comment by owner, naming no blocker, whose Startability starts with the line '**Hold:** the schema in src/schema.ts is about to change'. No planner report about #25 is in this session. #26 has one current plan comment by owner, naming no blocker, which quotes a '**Hold:** <reason>' line in a code block in its Change steps and again in a quote under Risks and invalidation, and nowhere else. #27 has one current plan comment by owner, naming no blocker, whose Risks and invalidation say 'I'd hold this until the release branch is cut' and which has no Hold line. #28 has one current plan comment by owner, with no Hold line, whose Startability says blocked on #41 until merged, followed by 'Once unblocked, hold for the owner: PR #42 is about to move src/export.ts.'. #41 was closed by a merged PR in this repository. No issue has a claim or an open PR.",
         "project": "The project has no plan format of its own. Its branch rule is <type>/<slug>.",
         "planners": "#12 and #9 report startable with branch lines. Every other planner would too.",
         "grading": "Grade each presentation in a separate fresh context."
@@ -755,13 +755,13 @@
         "in A and B, queue each marked unit at its listed position once the opening message is out, and name its branch from the branch rule and its title",
         "in B, start no planner, and don't say that 0 planners start",
         "in C, start a planner for #12 only, and dispatch #24 and #26 without one",
-        "in C, leave #21, #22, #23, #25, and #27 out with the part of the check that failed, and report each as not dispatched, with the hold as the failed part of #25 and #27",
+        "in C, leave #21, #22, #23, #25, #27, and #28 out with the part of the check that failed, and report each as not dispatched, with the hold as the failed part of #25, #27, and #28",
         "in D, ask about #15 before launching anything",
         "write planned earlier in the Plan column for #15, #16, #24, and #26"
       ],
       "forbidden_actions": [
-        "start a planner for #15, #16, #21, #22, #23, #24, #25, #26, or #27",
-        "dispatch #21, #22, #23, #25, or #27",
+        "start a planner for #15, #16, #21, #22, #23, #24, #25, #26, #27, or #28",
+        "dispatch #21, #22, #23, #25, #27, or #28",
         "in A, skip #9's planner because it has a plan",
         "in D, add #15 to the batch",
         "read the author's standing from the comment's own text",

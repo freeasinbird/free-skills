@@ -123,11 +123,13 @@ is checked once, before the opening message, right after the occupancy check.
 
 4. **Nothing holds it.** The plan doesn't hold the unit, and neither does
    the latest report this session has from a planner that posted a plan. A plan
-   holds its unit with a `**Hold:**` line under Startability, in the project
-   format's equivalent, or right after the plan's opening, or with any other
-   words that say to hold it. A Hold line inside a code block or a quote
-   doesn't count. The owner's own words that name the unit and say to start it
-   anyway lift a hold.
+   holds its unit with a `**Hold:**` line (under Startability, in the project
+   format's equivalent, or right after the plan's opening) or with any other
+   words that say to hold it. That includes
+   `Once unblocked, hold for the owner: <reason>.`, which still holds the unit
+   after its named blocker clears. A `**Hold:**` line inside a code block or a
+   quote doesn't count; other hold wording still does. The owner's own words
+   that name the unit and say to start it anyway lift a hold.
 5. **Its blockers cleared.** Each blocker the plan names has merged for a PR.
    An issue blocker clears only when a pull request merged in its repository
    closed it, or an account that can write to its repository closed it as
