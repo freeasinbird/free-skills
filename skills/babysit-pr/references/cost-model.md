@@ -201,6 +201,14 @@ script where available and an equivalent connector or API loop otherwise. A
 connector with instantaneous reads but no conductor-local wait or scheduled
 same-conductor wake fails the gate and uses the main-owned mechanism ladder.
 
+A host PR event watcher doesn't change that accounting for review exchanges. It
+removes waiting cost on the main thread, which `watch-review.sh` already makes
+free inside the conductor. Keeping the exchange in-main still pays the
+per-round main-context wakes and the 5x to 25x replay ratio on every fix round,
+while splitting watching and fixing across two agents adds two main-context
+wakes per round. A host watcher therefore improves main-owned waits (the `none`
+path and the main-owned fallback ladder), not conductor-first routing.
+
 ## Conductor: Context Rotation
 
 Rotation is a mid-exchange optimization, not a routing or safety rule. Evaluate

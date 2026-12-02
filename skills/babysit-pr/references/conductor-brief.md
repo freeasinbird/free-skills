@@ -97,6 +97,11 @@ expected head, per `references/detection.md` §connector-or-api-polling. When
 that loop cannot delay in-turn, use the scheduled wake that resumes this same
 conductor.
 
+Never call any host PR event watcher. Wait only through an in-turn bounded
+wait or a scheduled same-conductor wake. A host watcher limited to the main or
+PR-owning thread neither satisfies grant 2 inside a conductor nor fails any
+conductor grant when you have either.
+
 Branch on every exit code:
 
 | Exit | Report            | Meaning                                                                  |

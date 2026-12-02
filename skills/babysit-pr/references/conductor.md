@@ -124,7 +124,11 @@ costs the whole exchange in main context.
   absence: the subagent has neither an in-turn bounded wait nor a scheduled
   same-conductor wake, or the host cannot re-enter it after a pause. A
   background process that re-enters only the main-agent layer does not satisfy
-  this grant.
+  this grant. The conductor never calls any host PR event watcher and waits
+  only through its in-turn bounded wait or a scheduled same-conductor wake. A
+  host watcher limited to the main or PR-owning thread neither satisfies grant
+  2 inside the conductor nor fails any conductor grant when the subagent has
+  either.
 
 ### Grant 3: Completion Notification
 
@@ -203,7 +207,11 @@ If the conductor has neither an in-turn bounded wait nor a scheduled
 same-conductor wake, grant 2 failed and the exchange belongs in the main
 agent. A background
 process that re-enters only the main-agent layer doesn't satisfy this contract:
-it can strand the exchange and send a misleading completion notice.
+it can strand the exchange and send a misleading completion notice. The
+conductor never calls any host PR event watcher and waits only through its
+in-turn bounded wait or a scheduled same-conductor wake. A host watcher
+limited to the main or PR-owning thread neither satisfies grant 2 inside the
+conductor nor fails any conductor grant when the conductor has either.
 
 ## §checkout-gate
 

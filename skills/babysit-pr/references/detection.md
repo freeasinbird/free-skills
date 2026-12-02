@@ -26,6 +26,7 @@ pretending to watch.
 - [Reviewer identity and trigger](#reviewer-identity-and-trigger)
 - [Signals and login forms](#signals-and-login-forms)
 - [Watcher invocation](#watcher-invocation)
+- [Host event watcher](#host-event-watcher)
 - [Main-owned mechanisms](#main-owned-mechanisms)
 - [Connector or API polling](#connector-or-api-polling)
 - [Scheduled wake contract](#scheduled-wake-contract)
@@ -211,20 +212,49 @@ the review exchange but still wait on CI:
    reviews, or reactions for a reviewer.
 3. Record no reviewer you notice on older PRs or a manual run. Tell the owner
    what you saw; only the owner replaces or removes the record.
-4. Wait in the main agent for every check on the PR's current head. It is
-   one command, so it needs no conductor; read only its final table. First
-   confirm the host-reported head equals the head you expect, such as your
-   last pushed SHA, and read the PR's merge state. On GitHub:
+4. Wait in the main agent for every check on the PR's current head; a checks
+   wait needs no conductor. First confirm the host-reported head equals the
+   head you expect, such as your last pushed SHA, and read the PR's merge
+   state. On GitHub:
 
    ```sh
    gh pr view <n> --repo <slug> --json headRefOid,mergeable,mergeStateStatus
-   gh pr checks <n> --repo <slug> --watch --fail-fast --interval 60
    ```
 
    A conflicting merge state stops the wait per §merge-conflict, at this
    read or any later one. GitHub runs no `pull_request` workflow on a
    conflicting PR, so the checks wait would otherwise end with "no checks"
    after five reads.
+
+   When a host PR event watcher meets §host-event-watcher, use it by default
+   instead of polling. On each wake, read the live head, merge state, and
+   every check, not only required ones. Stop the watcher and hand back on a
+   conflict (§merge-conflict) or on a merge or close. Fix a red check per step
+   5 only after confirming the merge state.
+
+   A wake replaces only the waiting, never the two-read confirmation below.
+   After an all-green wake read with at least one check, take the delayed
+   confirming read a minute later through a background run with a completion
+   notice or the host's wait or scheduled wake. Go to step 6 only on two
+   consecutive reads that list the same checks, all passing, with a merge
+   state showing no conflict per §merge-conflict. Read an unknown or
+   still-computing merge state again before passing. A newly listed check
+   means wait again.
+
+   Stop or cancel the watcher before handback. When the host offers no cancel,
+   name the still-running watcher in the handback report, and treat any wake
+   after handback as outside this run (take no action on it).
+
+   Fall back to `gh pr checks --watch` and the delayed reads below when the
+   §host-event-watcher gate fails. Also fall back when non-required checks
+   stay pending or no checks have registered yet, judged at a wake read or
+   at the delayed confirming read, not at arming. Cancel the host watcher
+   before starting `gh pr checks --watch`. It is one command; read only its
+   final table:
+
+   ```sh
+   gh pr checks <n> --repo <slug> --watch --fail-fast --interval 60
+   ```
 
    Run the wait where its exit re-enters you: a background run with a
    completion notice, else a bounded foreground run. Without a shell or CLI,
@@ -293,8 +323,8 @@ use its report that the PR can't merge cleanly. Two states don't count:
 
 On a conflict:
 
-1. Stop the wait. Cancel any scheduled wake and stop any watcher still
-   running for the PR.
+1. Stop the wait. Cancel any host PR event watcher or scheduled wake and stop
+   any watcher process still running for the PR.
 2. Make no fix, rebase, or push.
 3. Report the PR, its head, the base branch and its current tip, and the
    merge state as read. Name the PR branch that needs a rebase onto that
@@ -507,21 +537,71 @@ on required checks. After a new push, advance or replace its baseline instead
 of leaving duplicate watchers alive. Checks stay a separate required wait; the
 review detector does not prove them green.
 
+## §host-event-watcher
+
+Some hosts provide a built-in PR event watcher (for example, T3 Code's
+`watch_pull_request`) that wakes an agent when PR state changes. Use a host
+watcher only on main-owned waits, and only when all four clauses hold:
+
+1. **Owning-agent re-entry without polling.** The watcher re-enters the agent
+   that owns the wait when a PR event lands, with no polling loop. This clause
+   fails in headless or single-turn runs, and inside agents the host forbids
+   from watching, such as delegated children.
+2. **Event coverage for the active wait.** A `none` wait needs check failure,
+   check completion, merge conflict, and merge or close. A review wait also
+   needs every completion signal under Signals and Login Forms that the
+   project's reviewer uses: top-level reviews, new threads, thread replies,
+   PR-description reactions, or edited-in-place summary comments. Reviewers
+   that finish through reactions or edited summaries usually fail this clause.
+3. **Deadline wake for review waits.** A review wait has a wake at the overall
+   deadline from [Cadence and Cap](#cadence-and-cap), supplied by the watcher's
+   own timeout or by the agent's scheduled wake or bounded wait. Silence expiry
+   is a deadline the agent sets, not a host event. At that wake, take the final
+   complete snapshot as in §connector-or-api-polling and Scheduled Wake
+   Contract.
+4. **Stop or cancel control.** The agent can stop or cancel the watcher before
+   handback, or the host ends it on a terminal PR state.
+
+When any clause fails, fall back instead of watching blindly: use
+`gh pr checks --watch` and delayed reads on the `none` path, or the next tier
+in §main-owned-mechanisms on a review wait.
+
+Operating rules when the gate holds:
+
+- **Confirm state before arming.** Read the live head and merge state first,
+  and stop at once on a conflict (§merge-conflict). On a review wait, also
+  anchor the event baseline and post any command trigger once before arming.
+- **Keep one active watch per PR.** Replace or update the watch after a push
+  instead of leaving duplicate watchers alive.
+- **Treat every wake as a trigger, never proof.** On each wake, read the live
+  head and merge state before acting or reporting ready, plus every check on a
+  `none` wait. On a review wait, every host wake (not only the deadline wake)
+  runs the same detector contract as Scheduled Wake Contract. Use the script or
+  a complete API or connector snapshot with the exact frozen baseline and
+  expected head, confirming round attribution before acting.
+- **Stop or cancel before handback.** Cancel the watcher before handing the PR
+  back, on a conflict, or when a review round ends. When the host offers no
+  cancel, name the still-running watcher in the handback report, and treat any
+  wake after handback as outside this run (take no action on it).
+
 ## §main-owned-mechanisms
 
 After emitting the required `Conductor skipped` line, a main-owned exchange
 chooses the cheapest permitted mechanism that reliably re-enters the main
 agent:
 
-1. A background no-model `watch-review.sh` process whose completion re-enters
+1. A qualifying host PR event watcher (§host-event-watcher). A watcher that
+   misses a completion signal the active reviewer uses, or has no deadline wake
+   for the final snapshot, falls through to item 2 (`watch-review.sh`).
+2. A background no-model `watch-review.sh` process whose completion re-enters
    the agent, when a shell and host CLI are available.
-2. A read-only watcher subagent on the smallest capable model, when
+3. A read-only watcher subagent on the smallest capable model, when
    background-process re-entry is absent.
-3. A cancellable scheduled API or connector poll, or script invocation, that
+4. A cancellable scheduled API or connector poll, or script invocation, that
    uses the same frozen baseline and expected head on every wake.
-4. A bounded foreground detector when the main agent can stay active through
+5. A bounded foreground detector when the main agent can stay active through
    the wait, using the script or equivalent API or connector snapshots.
-5. Hand back the baseline when none can run. Name the missing capability
+6. Hand back the baseline when none can run. Name the missing capability
    rather than pretending to watch.
 
 The watcher-only subagent is not the conductor. It must not edit, commit, push,
