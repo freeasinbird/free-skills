@@ -83,6 +83,7 @@ jobs:
           - test-prompt-verification.sh
           - test-reapprove.sh
           - test-run-scored-eval.sh
+          - test-tracker-close-rule.sh
           - test-trial-records.sh
           - test-wait-for-handoff.sh
           - test-watch-review.sh

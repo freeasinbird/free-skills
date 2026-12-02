@@ -157,3 +157,6 @@ Run each suite when its stated trigger applies.
   (`./scripts/test-wait-for-handoff.sh`)
 - PR-body rule test green when the "Keep the PR body current" bullet in
   `canonical-sections.md` changed (`./scripts/test-pr-body-current-rule.sh`)
+- Tracker close-rule test green when the template's close sentence or the
+  owner-run definition in `tracker-format.md` changed
+  (`./scripts/test-tracker-close-rule.sh`)
