@@ -499,13 +499,13 @@ Handle #N, implementation plan in comments.
 ```
 
 When any candidate is named, read `references/trials.md` §trial-launch for the
-line that follows the first one. Every kickoff then carries the plan line and
-the contract line from `references/templates.md` §implementer-brief, after the
-trial line when there is one. On both routes, add the two handoff-marker lines
-from `references/templates.md` §handoff-marker after everything else in the
-kickoff. They tell the implementer to wait for green required checks itself
-before it writes the marker. On route 1 only, put the line from
-`references/templates.md` §top-level-line directly above them.
+line that follows the first one. Every kickoff then carries the plan line, the
+contract line, and the repository line from `references/templates.md`
+§implementer-brief, after the trial line when there is one. On both routes,
+add the two handoff-marker lines from `references/templates.md` §handoff-marker
+after everything else in the kickoff. They tell the implementer to wait for
+green required checks itself before it writes the marker. On route 1 only, put
+the line from `references/templates.md` §top-level-line directly above them.
 
 Right before each launch, after the review brake and before Place Each Launch,
 run these checks for every unit: planned in this batch, marked already planned,
@@ -541,16 +541,17 @@ Record each check's result in the state file. In every leave-out case and on a
 hold, launch nothing for the unit, never start a planner for it again on your
 own, and try the next queued unit in the same slot.
 
-- **Route 1 (top-level thread):** Start its worktree on the plan's branch and
-  send the first line, the trial line when any candidate is named, the plan
-  line, the contract line, the top-level line, and the two handoff-marker
-  lines. Add nothing else unless the checkout needs branch setup. Branch setup is required when the platform starts it from your
+- **Route 1 (top-level thread):** Start its worktree on the plan's branch.
+  Send the first line, the trial line when any candidate is named, the plan
+  line, the contract line, the repository line, the top-level line, and the
+  two handoff-marker lines. Add nothing else unless the checkout needs branch
+  setup. Branch setup is required when the platform starts it from your
   commit, picks its branch name, or starts a stacked unit from the default
   branch.
 - **Route 2 (background subagent), or any thread needing branch setup:** Read
   `references/templates.md` §implementer-brief and append its block after the
-  contract line. Branch setup is required there so the PR doesn't start from a
-  stale base, and it creates a worktree where a subagent gets no checkout of
+  repository line. Branch setup is required there so the PR doesn't start from
+  a stale base, and it creates a worktree where a subagent gets no checkout of
   its own. A route 2 brief ends with the two handoff-marker lines and never
   carries the top-level line.
 
@@ -595,7 +596,8 @@ stopped implementer's final message as its report:
 - **Handoff report:** The implementer reports its PR as handed off, ready for
   review. Green checks alone are never a handoff.
 - **Blocked report:** Implementer names its blocker, or returns a trial-model
-  error (`references/trials.md` §trial-launch).
+  error (`references/trials.md` §trial-launch). This includes a
+  `wrong project` report (Read a Stopped Implementer).
 - **No report:** Stopped without a report, a question, or an approval prompt,
   and on route 1 without a message that it waits on its own work. Record as
   ended without a report and never restart it (a second run could duplicate
@@ -636,7 +638,16 @@ can write it, and the most a forged one does is free a slot early.
 On `STOPPED`, or when a route 2 delegate's run ends, read the final message
 before acting on it:
 
-- **A report, or no report:** The unit ended. Free the slot.
+- **Wrong project:** A blocked report saying `wrong project` means the
+  implementer stopped before it claimed or edited, so nothing started here.
+  - **Relaunch once.** Free the slot, put the unit at the head of the queue,
+    and relaunch it as a new launch through Start Each Implementer and Place
+    Each Launch, with the full kickoff and every pre-launch check.
+  - **Record the stray run.** Record its link and checkout in the state file,
+    and list it under the final table.
+  - **On a second `wrong project`:** Record the unit as not dispatched with
+    `wrong project`, and tell the owner in one line.
+- **Any other report, or no report:** The unit ended. Free the slot.
 - **An approval prompt:** The unit keeps its slot. Ask the owner to answer it
   in the thread and tell you when they have. Never answer it yourself.
 - **An owner question,** in its message or in a prompt: The unit keeps its

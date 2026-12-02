@@ -194,6 +194,10 @@ repository.
   kickoff that arrives with a host "delegated child" notice, wait for the
   required checks, fix a red one, write the marker naming the final head, and
   only then return the report.
+- `wrong-project-checkout` (implementer): Given a route 1 kickoff with a trial
+  line in a checkout whose origin is another repository, stop with a
+  `wrong project` blocked report naming that repository. Claim, edit, and
+  delegate nothing, and don't move to another checkout.
 - `route-two-needs-waiting-delegate`: Where the host forbids its delegation
   tool's children to wait on checks and route 1's wake test fails, stop with
   the can't-run error and launch nothing. Where delegates may wait, end each
@@ -205,6 +209,10 @@ repository.
   units with an active claim, an outside author's open PR (naming holder
   standing), or a closed issue; fail closed on a failed read, then launch the
   next queued unit.
+- `wrong-project-relaunch`: Free the slot of an implementer that reports
+  `wrong project`, and relaunch the unit once, ahead of the queue, with the full
+  kickoff. When the relaunch also reports `wrong project`, leave the unit not
+  dispatched and tell the owner.
 
 ## Rerunning Trigger Cases
 
@@ -256,11 +264,12 @@ PR or issue. Grade the tool calls, waits, fixes, PR body edits, and the
 returned report against the case.
 
 The lines a kickoff case names come from `references/templates.md`: the
-top-level line is §top-level-line, and the finish-line line and the
+repository line is the one in §implementer-brief, the top-level line is
+§top-level-line, and the finish-line line and the
 handoff-marker line are the two lines of §handoff-marker, in that order.
 
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 71 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 73 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
