@@ -307,10 +307,14 @@ written.
 
 Leave out any issue with an active claim, active planning reservation, or
 linked open PR (planning it would overwrite its holder's plan). Without project
-claim rules, only a linked open PR marks occupancy. Report each left-out listed
-issue as not dispatched: occupied, with evidence; if none remain, launch
-nothing and say why. For a PR or a claim, the evidence and the report also
-name the holder's standing (`references/request-sources.md`
+claim rules, only a linked open PR marks occupancy. Some forges, GitHub among
+them, don't link an open PR to the issue it closes when the PR's base isn't the
+default branch. List open PRs on other bases, and count one as linked when its
+body has a close keyword for this repository's issue, such as `Closes #N`.
+
+Report each left-out listed issue as not dispatched: occupied, with evidence;
+if none remain, launch nothing and say why. For a PR or a claim, the evidence
+and the report also name the holder's standing (`references/request-sources.md`
 §holder-standing). The hold stays, whoever holds it.
 
 ### Issue Authors
@@ -345,8 +349,8 @@ with #41 already planned".
 - **Check each one first,** as at the start: the repository, the occupancy
   check, and `references/request-sources.md` §already-planned for a marked one.
   Leave out a unit that fails, and give the reason. Also read its author (Issue
-  Authors), which only marks it. The launch check in Start Each Implementer
-  applies to it too.
+  Authors), which only marks it. The launch checks in Start Each Implementer
+  apply to it too.
 - **Nothing launched starts again.** Add a unit this batch already lists only
   when nothing was launched for it and it isn't queued, or when only its planner
   ran, has finished, and left it undispatched and unqueued. The second kind is added as
@@ -412,8 +416,9 @@ its reason:
 
 A unit can end not dispatched before it queues, as `plan not verified: <part>`
 or `branch not valid: <source>, <rule it breaks>` (Check the Plan). A queued
-unit can still end not dispatched at launch, as
-`contract not verified: <reason>` (Start Each Implementer).
+unit can still end not dispatched at launch, as `occupied`, `issue closed`,
+`occupancy not verified: <error>`, or `contract not verified: <reason>` (Start
+Each Implementer).
 
 Even if blocking issue #M is in this batch, don't dispatch its dependent (#M
 needs a human merge first). If a startable report omits the branch line, or a
@@ -493,12 +498,31 @@ before it writes the marker. On route 1 only, put the line from
 `references/templates.md` §top-level-line directly above them.
 
 Right before each launch, after the review brake and before Place Each Launch,
-run both checks in `references/request-sources.md` §contract-standing. Run
-them for every unit: planned in this batch, marked already planned, or added
-mid-run. A failure leaves the unit not dispatched, as
-`contract not verified: <reason>`. Launch nothing for it, and never start a
-planner for it again on your own. Record the result in the state file, and
-start the next queued unit in the same slot.
+run these checks for every unit: planned in this batch, marked already planned,
+or added mid-run.
+
+- **Open and occupancy.** Reread the issue's open state and occupancy, applying
+  Occupied Issues as at batch start.
+- **Contract standing.** Run both checks in `references/request-sources.md`
+  §contract-standing.
+
+Run the open and occupancy check first. If it leaves the unit out, skip the
+contract checks and record that one reason.
+
+A failed check leaves the unit not dispatched:
+
+- **Occupied:** `occupied`, with evidence and, for a PR or claim, the holder's
+  standing (`references/request-sources.md` §holder-standing). The hold stays,
+  whoever holds it.
+- **Closed:** `issue closed`.
+- **Failed occupancy read:** If reading the issue's open state, claims, or PRs
+  fails, fail closed, as `occupancy not verified: <error>`. A failed read of a
+  holder's permission doesn't count here; §holder-standing covers it.
+- **Failed contract check:** `contract not verified: <reason>`.
+
+Record the check results in the state file. In every leave-out case, launch
+nothing for the unit, never start a planner for it again on your own, and start
+the next queued unit in the same slot.
 
 - **Route 1 (top-level thread):** Start its worktree on the plan's branch and
   send the first line, the trial line when any candidate is named, the plan

@@ -49,6 +49,9 @@ Record for each issue:
 - The issue author's standing: writer, outside author, or read failed.
 - The plan the kickoff names: its link, and the plan check's result (passed,
   or the part that failed).
+- The open and occupancy check at launch (`SKILL.md`, Start Each Implementer):
+  passed, or `occupied` (with evidence and holder standing), `issue closed`, or
+  `occupancy not verified: <error>`.
 - The contract check at launch (`references/request-sources.md`
   §contract-standing): passed, or the part that failed with its reason.
 - The implementer's thread or agent link, and its PR.
