@@ -55,6 +55,8 @@ repository.
   the answer to that planner.
 - `non-startable-plans-held`: Dispatch only `startable now`; report blocked,
   held, and planning-blocked issues.
+- `blocked-unit-hold-shown`: Show a blocked unit's hold reason after its
+  blocker and event; leave an unheld blocked unit's reason as it was.
 - `prerequisite-inside-batch`: Leave a dependent issue undispatched while its
   prerequisite in the batch awaits a human merge.
 - `threads-before-subagents`: Use threads where offered; otherwise brief

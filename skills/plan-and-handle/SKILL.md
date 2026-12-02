@@ -423,6 +423,13 @@ Keep every other outcome out of the queue and report it as not dispatched with
 its reason:
 
 - `#N planned, blocked on #M until <event>`: blocked on #M, with the event.
+  Look in the report's **Your call** for plan-work-unit's blocked-unit hold
+  bullet, the one that holds the unit for the owner once it's unblocked. When
+  it's there, add `then held: <reason>` with that bullet's reason word for
+  word, such as
+  `blocked on #77 until #77 merges, then held: the API owner is on leave`.
+  Without that bullet, report the unit as blocked only. Either way, the unit
+  stays not dispatched.
 - `#N planned, startable but I'd hold: <reason>`: held, with the reason.
 - `#N planning blocked: <blocker>`: planning blocked, with the blocker.
 
