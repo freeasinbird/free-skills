@@ -123,6 +123,64 @@ and Height are the `-R` rectangle.
   the crop exists. Every shot, a window shot included, then gets the full
   review under Compose and Attach in `SKILL.md`.
 
+## §terminal-capture
+
+Use project terminal-snapshot or screenshot tooling first when it exists.
+Otherwise, capture terminal colors, columns, gauges, and layout by rendering
+the CLI's ANSI output to HTML and screenshotting the `file://` URL with
+`capture.mjs`. This path needs no desktop session or Screen Recording
+permission.
+
+- **Fix the input, width, locale, and color flags:** Run the _before_ and
+  _after_ revisions on the same synthetic input with no timestamps, hostnames,
+  or customer data. Prefer the CLI's own width flag; many CLIs ignore `COLUMNS`
+  when stdout isn't a TTY. Under a pseudo-terminal, set its width (such as
+  `stty cols 100`), and check that the _before_ and _after_ outputs wrap at the
+  same width before converting. Set a UTF-8 locale (`LC_ALL=C.UTF-8` or
+  `LC_ALL=en_US.UTF-8`) so block characters don't fall back to ASCII or
+  substitute glyphs. Since many CLIs strip color outside a TTY, force it with
+  `--color=always`, `FORCE_COLOR=1`, `CLICOLOR_FORCE=1`, or a pseudo-terminal.
+- **Convert ANSI to self-contained HTML outside the project:** Write the HTML
+  into a temporary or session directory, never the checkout. Include
+  `<meta charset="utf-8">` so `file://` loads don't render UTF-8 block
+  characters as mojibake. Set a fixed dark or light background and a monospace
+  font stack covering block and box-drawing glyphs, such as Menlo, SF Mono,
+  DejaVu Sans Mono, or Cascadia Mono. Set `line-height: 1` on the `pre` element
+  so box-drawing and stacked block characters join across rows. Any installed
+  ANSI-to-HTML converter works; a scratch script must HTML-escape `&`, `<`, and
+  `>` in the text before wrapping color spans so output like `<none>` doesn't
+  vanish.
+- **Capture the `file://` URL with `capture.mjs`:** Wrap the rendered output in
+  a container such as `#term` and size it to its content
+  (`display: inline-block` or `width: max-content`). A plain block `div` or
+  `pre` spans the full viewport width and adds empty background beside the
+  output, whereas shrinking `#term` to fit keeps clipped shots tight and
+  comparable:
+
+  ```sh
+  node <skill-dir>/capture.mjs --url "file://<scratch-dir>/after.html" \
+    --out after.png --viewport 1280x720 --clip '#term' --dpr 2
+  ```
+
+- **Don't substitute a text block for color:** A pasted code block strips ANSI
+  colors, so it isn't visual evidence when color is part of the change.
+- **Label renderings honestly:** When the converter supplies the color palette,
+  label the images as a rendering, not a terminal screenshot. Use captions such
+  as "Before (ANSI-to-HTML rendering)" and "After (ANSI-to-HTML rendering)".
+- **Record the setup and check every PNG:** Record the CLI command, fixture
+  input, locale, width and color flags, converter, font, and `capture.mjs`
+  options in the local `capture-recipe.md` (§capture-recipe). Run every PNG
+  through step 6 quality checks in `SKILL.md`. Confirm that block and
+  box-drawing glyphs show no missing-glyph boxes or garbled characters, and
+  that box-drawing lines and stacked blocks join without gaps. Then run the
+  full sensitive-data review under Compose and Attach in `SKILL.md` before any
+  upload.
+- **Fallback without headless Chrome or Node 22+:** If `capture.mjs` exits 69,
+  render the HTML file with another headless browser or HTML renderer. If none
+  is available, capture a real terminal window under Native App UI in
+  `SKILL.md` or ask the user for screenshots. Never fall back to raw text for a
+  color change.
+
 ## §display-layout
 
 Choose the layout from each saved file's pixel width.

@@ -3,18 +3,18 @@ name: visual-evidence
 description: >-
   Capture before/after screenshots of a UI change so a reviewer can see it, or
   check, review, and upload existing screenshots. Use when implementing or
-  reviewing a visual change (a UI bug fix, a CSS/layout/spacing/typography
-  fix, a new component or screen, a native app's window, menu, or menu bar
-  item, a theming change, or a visual regression), or when the user asks to
-  "show the change", "add a screenshot", or "before/after". Also use when you
-  hold screenshots or screen recordings from any source (a project capture
-  script, screenshot tests, the user, QA) and will put them on a PR or issue:
+  reviewing a visual change (a UI bug or CSS/layout/spacing/typography fix, a
+  new component or screen, a native app's window, menu, or menu bar item, a
+  CLI's or terminal view's colors or layout, theming, or a visual regression),
+  or when asked to "show the change", "add a screenshot", or "before/after".
+  Also use when holding screenshots or screen recordings from any source
+  (capture script, screenshot tests, user, QA) to put on a PR or issue:
   "attach the screenshots", "upload the screenshots", or filling a PR's
   Screenshots section. Capture early: a fix often destroys the *before*.
-  Uploads use `gh --attach` or an installed gh-imgup. Reviewing each image
-  for sensitive data before upload is mandatory. Not for non-visual work
-  (logic, backend, or docs with no output), an image that isn't rendered UI
-  (a diagram or photo), or an explicit request to upload with gh-imgup.
+  Uploads use `gh --attach` or an installed gh-imgup. Reviewing each image for
+  sensitive data before upload is mandatory. Not for non-visual work (logic,
+  backend, or docs with no output), an image that isn't rendered UI (a diagram
+  or photo), or an explicit request to upload with gh-imgup.
 ---
 
 # Visual Evidence
@@ -39,8 +39,8 @@ work: capturing the _before_ is cheap now and may be impossible later.
 
 ## When Not to Use It
 
-- **Non-visual work:** Skip changes with no rendered output, including docs
-  and comments that change nothing a user sees.
+- **Non-visual work:** Skip changes with no rendered output, including docs,
+  comments, and CLI flags or exit codes that change nothing a user sees.
 - **Explicit gh-imgup request:** Leave a request to upload with gh-imgup by
   name to that tool's own instructions. Its review of each image still comes
   before the upload.
@@ -66,6 +66,12 @@ Before the first screenshot, choose a method that can reach the state:
   stateful browser or application test setup that can establish the state.
   Tool availability alone doesn't prove it can reach it.
 - **Native app UI:** Follow Native App UI below.
+- **CLI or terminal output:** Run the old and new code on the same fixed input
+  at a fixed width, convert the ANSI colors to HTML, and capture the `file://`
+  URL with `capture.mjs`. A pasted text block loses colors, so it isn't visual
+  evidence when color is part of the change. Label each image as a rendering,
+  not a terminal screenshot, when the converter supplies the palette. See
+  `references/capture-craft.md` §terminal-capture.
 - **No usable method:** Name the missing capability and uncaptured state.
   Don't present a closed menu, login page, or blank shot as the requested
   state. A text dump of the UI, such as a list of menu rows, an accessibility
