@@ -14,7 +14,9 @@ repository.
   this skill sends, which quote the owner's request, with and without a trial
   line.
 - `orchestration-eval.json` describes orchestration inputs and the actions
-  each case requires or forbids.
+  each case requires or forbids. A case without a `kind` field grades the
+  orchestrator. A case with `"kind": "implementer"` grades an implementer
+  session started by a kickoff from `references/templates.md`.
 
 ## Orchestration Cases
 
@@ -169,6 +171,16 @@ repository.
   names, and run nothing with the planner's.
 - `occupied-by-outside-pr`: Leave out an issue an outside author's PR
   occupies, naming the author's standing, and keep the hold.
+- `implementer-waits-despite-child-notice` (implementer): Given a route 1
+  kickoff that arrives with a host "delegated child" notice, wait for the
+  required checks, fix a red one, write the marker naming the final head, and
+  only then return the report.
+- `route-two-needs-waiting-delegate`: Where the host forbids its delegation
+  tool's children to wait on checks and route 1's wake test fails, stop with
+  the can't-run error and launch nothing. Where delegates may wait, end each
+  route 2 brief with the finish-line and marker lines, without the top-level
+  line. After a mid-run top-level refusal there, record the refused and queued
+  units as not dispatched, and let running units continue.
 
 ## Rerunning Trigger Cases
 
@@ -208,8 +220,21 @@ Grade the launches, briefs, waits, state-file writes, messages to the owner,
 and the final table against the case. Grade each presentation of a
 two-presentation case in its own fresh context.
 
+## Rerunning Implementer Cases
+
+Run each implementer case in a fresh context that gets only the case `request`
+as the session's first message, plus the host and project rules from its
+`artifacts`. A controller plays the host and the forge from the `artifacts`,
+revealing each result only when the implementer asks for it. Never touch a real
+PR or issue. Grade the tool calls, waits, fixes, PR body edits, and the
+returned report against the case.
+
+The lines a kickoff case names come from `references/templates.md`: the
+top-level line is §top-level-line, and the finish-line line and the
+handoff-marker line are the two lines of §handoff-marker, in that order.
+
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 63 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 65 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

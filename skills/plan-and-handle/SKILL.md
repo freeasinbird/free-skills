@@ -114,7 +114,8 @@ needs before a turn ends.
 - **Failed:** Anything else, including an owner message that reached you
   first or a wait that timed out. Take route 2, with "no tested wake on
   thread end" as the reason. Nothing has launched, so a failure costs nothing.
-  If route 2 has no background subagent either, stop with the error above.
+  If route 2 has no background subagent either, or Choose the Routes rules it
+  out, stop with the error above.
 - **A listed tool isn't proof.** Never accept a thread-wait tool as route 1's
   wake. A wait that times out on a running thread looks like a finished one.
 
@@ -134,6 +135,12 @@ threads, switch to route 2 for that launch and the rest, update the state file
 with the refusal as the reason and route 2's wake, and tell the owner in one
 line. Keep only the recorded machines where route 2 can run with a wake on
 completion, and record each dropped machine and why.
+
+Where Choose the Routes rules out route 2, a refusal of top-level threads ends
+dispatching instead. Launch no more implementers in this batch. Record that
+unit, each queued unit, and each unit whose plan becomes startable later as not
+dispatched, with the refusal as the reason, and tell the owner in one line.
+Running units continue.
 
 For a list of owner-approved proposals, the assignment also covers filing the
 issues that `references/request-sources.md` §approved-proposals allows, and
@@ -163,8 +170,9 @@ Before reading the request, choose how planners and implementers start from
 every tool the session lists, loaded or not (see Requirements).
 
 - **Planner tool.** If host rules name a tool for background delegation (such
-  as T3 Code `delegate_task`, never background `Agent`), start planners and
-  route 2 implementers through it. Otherwise use any tool meeting requirement 1.
+  as T3 Code `delegate_task`, never background `Agent`), start planners
+  through it. Route 2 implementers use it too, when the route 2 gate below
+  allows. With no host-named tool, use any tool meeting requirement 1.
 - **Implementer route.** Prefer **route 1** (a new top-level thread) when the
   session has all three: a tool that starts a top-level thread, a dedicated
   worktree for it, and a wake on thread end that passed its test. The wake
@@ -172,6 +180,12 @@ every tool the session lists, loaded or not (see Requirements).
   Take **route 2** (a background subagent, with worktree isolation where
   offered) only when one of the three is missing, naming the missing piece as
   the reason.
+- **Route 2 needs a delegate that may wait.** A route 2 implementer waits on
+  its own PR's required checks. Where a host rule forbids the route 2 tool's
+  delegates to watch or wait on a PR, such as T3 Code's rule for
+  `delegate_task` children, route 2 isn't available there. Never switch to
+  another delegate tool the host forbids. When route 1 also misses, stop with
+  the Requirements error, naming route 1's missing piece and that host rule.
 - **Not a reason for route 2.** A host rule requiring a user request for
   top-level threads doesn't rule out route 1 (see Authorization). Neither does
   a host-named delegation tool, which governs background delegates, not
@@ -472,9 +486,11 @@ Handle #N, implementation plan in comments.
 When any candidate is named, read `references/trials.md` §trial-launch for the
 line that follows the first one. Every kickoff then carries the plan line and
 the contract line from `references/templates.md` §implementer-brief, after the
-trial line when there is one. On both routes, add the handoff-marker line from
-`references/templates.md` §handoff-marker after everything else in the
-kickoff.
+trial line when there is one. On both routes, add the two handoff-marker lines
+from `references/templates.md` §handoff-marker after everything else in the
+kickoff. They tell the implementer to wait for green required checks itself
+before it writes the marker. On route 1 only, put the line from
+`references/templates.md` §top-level-line directly above them.
 
 Right before each launch, after the review brake and before Place Each Launch,
 run both checks in `references/request-sources.md` §contract-standing. Run
@@ -486,15 +502,16 @@ start the next queued unit in the same slot.
 
 - **Route 1 (top-level thread):** Start its worktree on the plan's branch and
   send the first line, the trial line when any candidate is named, the plan
-  line, the contract line, and the handoff-marker line. Add nothing else unless the checkout needs
-  branch setup. Branch setup is required when the platform starts it from your
+  line, the contract line, the top-level line, and the two handoff-marker
+  lines. Add nothing else unless the checkout needs branch setup. Branch setup is required when the platform starts it from your
   commit, picks its branch name, or starts a stacked unit from the default
   branch.
 - **Route 2 (background subagent), or any thread needing branch setup:** Read
   `references/templates.md` §implementer-brief and append its block after the
   contract line. Branch setup is required there so the PR doesn't start from a
   stale base, and it creates a worktree where a subagent gets no checkout of
-  its own.
+  its own. A route 2 brief ends with the two handoff-marker lines and never
+  carries the top-level line.
 
 #### Place Each Launch
 

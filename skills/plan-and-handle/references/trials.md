@@ -69,8 +69,8 @@ for each stage.
   quote could start the wrong trial. This line goes in every brief of a batch
   that names any candidate, from the time it's named.
 
-It goes directly under the first line, which stays exact. The handoff-marker
-line stays last (`references/templates.md` §planner-brief and
+It goes directly under the first line, which stays exact. The two handoff-marker
+lines stay last (`references/templates.md` §planner-brief and
 §implementer-brief). Where the platform caps concurrent delegates, count each
 planner, or route 2 implementer, with a candidate as two against that cap (as
 one when the cap is 1), because its candidate takes a slot. Never take the line
@@ -161,8 +161,10 @@ there. Never write a trial id or verdict to a PR or issue.
 ### Nested Delegation Probe
 
 A trial on a delegate works only where that delegate can start its own
-delegate and wait for it. On T3 Code (2026-11-29), it did: planning candidates,
-and route 2 implementation candidates, work there.
+delegate and wait for it. On T3 Code (2026-11-29), it did, so planning
+candidates work there. Route 2 implementers, and so route 2 implementation
+candidates, don't run there: route 2 needs a delegate that may wait on its PR's
+checks (`SKILL.md`, Choose the Routes).
 
 - **What ran:** `delegate_task` started an outer delegate, which started an
   inner one with `delegate_task` and waited on it with `t3_thread_wait`. The

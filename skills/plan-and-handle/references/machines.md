@@ -39,12 +39,10 @@ Checked against the T3 Code tool schemas on 2026-11-28.
   and latest message against the unit's recorded ones. If the loaded schema has no `environmentId`
   field, leave the machine out with that reason. The handoff signal needs
   nothing here, since it comes from the forge.
-- **Route 2 launch.** `delegate_task` with `target.environmentId`,
-  `target.projectId`, and `isolation: "worktree"`. That checkout starts from
-  the parent's commit, so the implementer brief's branch setup supplies the
-  freshly fetched default branch. The schema doesn't say whether a delegate
-  there wakes the orchestrator the way a local one does. If the host's
-  instructions don't say so either, leave the machine out with that reason.
+- **No route 2.** Route 2 doesn't run on T3 Code. Its host instructions
+  (read 2026-12-01; the tool schemas don't say it) forbid `delegate_task`
+  children to watch a PR or wait on its checks, and a route 2
+  implementer must wait on its own checks (`SKILL.md`, Choose the Routes).
 - **No retry key.** `t3_thread_launch` and `delegate_task` offer a
   `clientRequestId` for retries. Don't retry with it: an unclear launch is
   never retried.
