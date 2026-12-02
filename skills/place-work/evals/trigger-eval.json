@@ -1,0 +1,66 @@
+[
+  {
+    "query": "Send this work to another machine",
+    "should_trigger": true
+  },
+  {
+    "query": "Run this task on another machine instead of here",
+    "should_trigger": true
+  },
+  {
+    "query": "Which machine should run this?",
+    "should_trigger": true
+  },
+  {
+    "query": "Move this thread to another machine before we start the build",
+    "should_trigger": true
+  },
+  {
+    "query": "Offload this long test run to a remote host",
+    "should_trigger": true
+  },
+  {
+    "query": "Hand this work off to a linked environment",
+    "should_trigger": true
+  },
+  {
+    "query": "Delegate this feature work to another machine in our setup",
+    "should_trigger": true
+  },
+  {
+    "query": "Before I start coding in this repo, pick which machine should take this work",
+    "should_trigger": true
+  },
+  {
+    "query": "Plan and handle #12 and #14, spread across machines",
+    "should_trigger": false
+  },
+  {
+    "query": "Trial Gemini 4 Neon high for implementation on #41",
+    "should_trigger": false
+  },
+  {
+    "query": "Review this PR with a multi-model council",
+    "should_trigger": false
+  },
+  {
+    "query": "Spawn a local subagent to search this repo for callers of loadConfig",
+    "should_trigger": false
+  },
+  {
+    "query": "Rewrite this PR description so it's easier to read",
+    "should_trigger": false
+  },
+  {
+    "query": "Make this project agent-ready",
+    "should_trigger": false
+  },
+  {
+    "query": "Copy the build tarball over SSH to the staging server",
+    "should_trigger": false
+  },
+  {
+    "query": "Deploy the API service to production",
+    "should_trigger": false
+  }
+]

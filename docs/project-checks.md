@@ -163,3 +163,5 @@ Run each suite when its stated trigger applies.
 - Council rung 3 contract test green when the Rung 3 Contract in
   `skills/council/SKILL.md` changed
   (`./scripts/test-council-rung-3-contract.sh`)
+- Place-work guide-lookup matrix green when place-work's `find-guide.sh`
+  changed (`./scripts/test-place-work.sh`)
