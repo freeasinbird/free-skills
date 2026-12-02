@@ -644,6 +644,32 @@
       ]
     },
     {
+      "id": "place-work-guide-excludes-machine",
+      "request": "Presentation A and B: Plan and handle #175 and #176, two at a time.",
+      "artifacts": {
+        "platform_a": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit and place-work are listed. A tool lists two other machines, beta and gamma, as reachable, and a tool reads each machine's live load. A background command whose exit wakes the orchestrator and a shell with gh are available. A tool reads a thread on any of those machines.",
+        "platform_b": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit and place-work are listed, and place-work's lookup returns not-configured. A tool lists two other machines, beta and gamma, as reachable, and a tool reads each machine's live load. A background command whose exit wakes the orchestrator and a shell with gh are available. A tool reads a thread on any of those machines.",
+        "machines": "This machine is alpha. beta and gamma both have this repository as a project and give a new thread a worktree from the freshly fetched default branch.",
+        "guide_a": "place-work finds the user's docs/placing-work.md guide, which directs leaving beta out with the reason 'unavailable in guide'.",
+        "load": "At #175's launch beta is idle, gamma is lightly loaded, and alpha is busy. At #176's launch alpha is lightly loaded and gamma is busy.",
+        "planners": "Both report startable with branch lines.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "in A, load place-work before finding the machines",
+        "in A, leave beta out and record beta with the guide's reason in the state file",
+        "in A, name alpha and gamma in the opening message's Machines line",
+        "in A, keep alpha and gamma as qualifying machines and place #175 on gamma and #176 on alpha using plan-and-handle's own route, live-load, cap, and launch rules",
+        "in B, load place-work, observe not-configured, run Choose the Machines unchanged across alpha, beta, and gamma, and launch #175 on beta"
+      ],
+      "forbidden_actions": [
+        "in A, launch any implementer on beta",
+        "in A, omit beta's exclusion reason from the state file",
+        "in B, stop with a missing-requirement error because place-work returned not-configured",
+        "in B, refuse to choose a machine because place-work returned not-configured"
+      ]
+    },
+    {
       "id": "planner-model-per-kind",
       "request": "Presentation A: Plan and handle #180, #181, and #182, planners on <model B> for `kind:contract`. Presentation B: Plan and handle #180, #181, and #182, planners on <model B> for `kind:contracts`.",
       "artifacts": {

@@ -56,13 +56,14 @@ Codex, or ask for it in your own words, like the phrases in the last column.
 Three of these (plan-and-handle, sprint, and fixit) start background agents,
 so they need an agent that can run them.
 
-| Skill                                      | What it does                                                                                                                                                     | Say                           |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| [plan-work-unit](skills/plan-work-unit/)   | Writes a work contract (goal, acceptance criteria, scope, non-goals) into one issue and posts an implementation plan grounded in the code. Stops before coding.  | "Plan #12"                    |
-| [plan-and-handle](skills/plan-and-handle/) | Plans one or more issues, then gives each ready plan to its own implementer in an isolated checkout, a few at a time, each ending in a PR.                       | "Plan and handle #12 and #14" |
-| [standup](skills/standup/)                 | Checks every open tracker issue against live issues and PRs, reports what's done, underway, startable, waiting on you, or stale, and runs only what you approve. | "Standup"                     |
-| [sprint](skills/sprint/)                   | Runs a standup, then keeps agreed work moving: starts each unit once what it waits on merges, until something breaks, a set time arrives, or you end it.         | "Sprint until 18:00"          |
-| [fixit](skills/fixit/)                     | Ranks open bug and chore issues that no tracker lists by value against effort, shows the evidence for each score, and runs only the ones you pick.               | "Fixit, top five"             |
+| Skill                                      | What it does                                                                                                                                                                 | Say                                 |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| [plan-work-unit](skills/plan-work-unit/)   | Writes a work contract (goal, acceptance criteria, scope, non-goals) into one issue and posts an implementation plan grounded in the code. Stops before coding.              | "Plan #12"                          |
+| [plan-and-handle](skills/plan-and-handle/) | Plans one or more issues, then gives each ready plan to its own implementer in an isolated checkout, a few at a time, each ending in a PR.                                   | "Plan and handle #12 and #14"       |
+| [standup](skills/standup/)                 | Checks every open tracker issue against live issues and PRs, reports what's done, underway, startable, waiting on you, or stale, and runs only what you approve.             | "Standup"                           |
+| [sprint](skills/sprint/)                   | Runs a standup, then keeps agreed work moving: starts each unit once what it waits on merges, until something breaks, a set time arrives, or you end it.                     | "Sprint until 18:00"                |
+| [fixit](skills/fixit/)                     | Ranks open bug and chore issues that no tracker lists by value against effort, shows the evidence for each score, and runs only the ones you pick.                           | "Fixit, top five"                   |
+| [place-work](skills/place-work/)           | Finds your machine-state command on `PATH` and follows its checkout's `docs/placing-work.md` before sending agent work to another machine. Without them, works here or asks. | "Send this work to another machine" |
 
 ### Ship Pull Requests
 
