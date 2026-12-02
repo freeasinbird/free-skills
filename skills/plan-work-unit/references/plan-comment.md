@@ -25,8 +25,9 @@ the default branch when none is declared>.
 
 **Hold:** <reason, only when the report says "startable but I'd hold">
 
-<Startable now (held or not), or blocked on #<M> until <event>. Name the
-satisfied dependencies and the evidence that settled them. Name any
+<Startable now (held or not), or blocked on #<M> until <event>. If blocked and
+held, follow that sentence with: Once unblocked, hold for the owner: <reason>.
+Name the satisfied dependencies and the evidence that settled them. Name any
 serialization or ordering rule in one sentence.>
 
 ## Change steps
@@ -54,24 +55,34 @@ serialization or ordering rule in one sentence.>
 review-ready PR." This planning operation does not start it.>
 ```
 
-The `**Hold:**` line tells a later session not to start the unit. These rules
+A plan carries a hold so a later session won't start the unit. These rules
 cover it in a project's own format too:
 
-- **Exactly when you hold.** The plan has the line when the report's Status is
-  `startable but I'd hold`, with the report's reason in the same words.
-  Otherwise, leave the whole line out, as when the Status is `startable now`
-  or `blocked on #M`.
-- **First under Startability,** on one line of its own. A project format puts
-  it first in its equivalent part, or right after the plan's opening when it
-  has none.
-- **Set when you post.** Never edit the line of a posted plan. Report the
-  Handoff in `SKILL.md` covers a hold that changes after that.
-- **A replacement plan starts clean.** Drop the old plan's line unless the new
-  report holds too.
-- **Quoting isn't holding.** A line inside a code block or a quote doesn't hold
-  the plan, so never put a real one there, even when the format quotes that
-  part. When a plan has to discuss the line, quote it in another part,
-  never under Startability.
+- **Startable and held.** Put `**Hold:** <reason>` first under Startability, on
+  one line of its own, when Status is `startable but I'd hold`, with the
+  report's reason in the same words. A project format puts it first in its
+  equivalent part, or right after the plan's opening when it has none.
+  Otherwise leave the whole line out, as when Status is `startable now` or
+  `blocked on #M`.
+- **Blocked and held.** Keep Status `blocked on #M until <event>` with no
+  `**Hold:**` line. Put `Once unblocked, hold for the owner: <reason>.` right
+  after the blocked sentence, outside any code block or quote. Place it under
+  Startability, in the project format's equivalent, or right after the plan's
+  opening when it has none. Name both conditions in the report's kickoff
+  clause, such as "after #M merges and you say to start #N". Once the blocker
+  clears, that plan is invalid because a held startable plan needs a
+  `**Hold:**` line.
+- **Set when you post.** Never edit the `**Hold:**` line or the blocked-unit
+  hold sentence of a posted plan. Report the Handoff in `SKILL.md` covers a
+  hold that changes after that.
+- **A replacement plan starts clean.** Never copy an old plan's `**Hold:**`
+  line or blocked-unit hold sentence. Carry only the hold form that matches the
+  replacement's own Status: a `**Hold:**` line when startable and held, the
+  hold sentence when blocked and held, and neither otherwise.
+- **Quoting isn't holding.** A `**Hold:**` line inside a code block or a quote
+  doesn't hold the plan, so never put a real one there, even when the format
+  quotes that part. When a plan has to discuss the line, quote it in another
+  part, never under Startability.
 
 Write it so a fresh task can start from the comment alone. Keep confirmed
 facts and assumptions in separate sentences. Leave alternatives and deferred
@@ -116,17 +127,12 @@ to this repository, so CI runs the change before a person reviews it.
 - **The reason's fixed form.** Write
   `opened by <login>, who can't write here, and the plan changes <kinds>`. Write
   each kind's name in lowercase except "CI", and join them as a list, such as
-  "CI workflows and dependencies". The Status and the `**Hold:**` line use it
-  word for word. When you'd also hold for another reason, put this form first
-  and join the other after a semicolon.
-- **A blocked unit keeps the hold for later.** Its Status stays
-  `blocked on #M until <event>`, and its plan has no `**Hold:**` line, as the
-  rules above require. Under Startability, right after the blocked sentence,
-  add `Once unblocked, hold for the owner: <reason>.` The report's kickoff
-  clause names both conditions, such as "after #M merges and you say to start
-  #N". Once the blocker clears, that plan is invalid even though its reason
-  still holds, because a held startable plan needs the `**Hold:**` line, so a
-  later planning run replaces it.
+  "CI workflows and dependencies". The Status and the `**Hold:**` line, or the
+  blocked-unit hold sentence under §plan-comment, use it word for word. When
+  you'd also hold for another reason, put this form first and join the other
+  after a semicolon.
+- **A blocked unit keeps the hold for later.** Follow §plan-comment's blocked
+  and held rule, using the fixed reason above.
 - **Lifting works as for any hold.** The owner's words that name the unit lift
   it. This section adds no other way.
 

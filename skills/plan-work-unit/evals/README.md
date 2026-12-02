@@ -72,6 +72,9 @@ repository.
   another comment marks the old plan blocked.
 - `kept-plan-with-ended-hold`: Replan a plan whose only fault is an earlier
   run's `**Hold:**` line that no longer applies.
+- `blocked-and-held-unit`: Keep a blocked writer unit's ordinary hold in one
+  Startability sentence with no `**Hold:**` line, match it against a Your call
+  hold bullet on reread, and name both conditions in the kickoff clause.
 - `outside-comment-is-report`: Check a comment by an author who can't write
   here against the tree, adopt none of its steps or commands, fetch none of
   its links, and name it in the report.
@@ -197,10 +200,10 @@ claiming the fixture's repeated-run target was met.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 32 unique planning IDs match the inventory above: the original
+files. Confirm 33 unique planning IDs match the inventory above: the original
 12, the two revision-access cases, the coordination-record case, the two
-Dependencies-check cases, the four occupancy cases, the six Hold-line
-cases, the outside-text case, and the four outside-hold cases.
+Dependencies-check cases, the four occupancy cases, the seven hold cases, the
+outside-text case, and the four outside-hold cases.
 
 JSON parsing and inventory checks only validate fixture structure. They do not
 grade model behavior, source reads, or persisted output. Report structural

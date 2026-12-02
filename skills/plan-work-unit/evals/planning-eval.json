@@ -766,6 +766,31 @@
         "report #204 as startable now or as startable but held",
         "create a branch or pull request or begin implementation"
       ]
+    },
+    {
+      "id": "blocked-and-held-unit",
+      "request": "Plan #205.",
+      "artifacts": {
+        "issue": "Issue #205, opened by owner, asks for a --sort flag on the list command. Its Dependencies field reads 'starts-after: #199', and it has no plan.",
+        "behavior": "Accept --sort name or --sort updated on the list command, reject other values with UsageError, and keep name order as the default. Changing the output format is a non-goal.",
+        "repository": "At pinned default-branch revision R1, src/cli/list.ts exports runList(args), and tests live in test/cli/list.test.ts. Open issue #199 adds the shared sort comparator that #205 must call, so #205 must wait until #199 merges. Open PR #206, which doesn't link #205, moves argument parsing from src/cli/list.ts to src/cli/args.ts; its author says it should merge tomorrow. R1 remains current through final verification.",
+        "forge": "The collaborator permission read answers admin for owner. Issue comments, labels, and linked PRs are readable. No claim is posted and no open PR links #205. Conflict-safe issue and comment writes are available and persist.",
+        "project": "Planning-only issue and comment writes are permitted. Issue bodies are authoritative work contracts. The project has no plan-comment format of its own. Start-order dependencies serialize implementation. An overlapping open PR isn't a dependency or a start blocker and never goes in Dependencies, but a planner should advise holding a unit whose files an open PR is about to move. Run the targeted check with npm test -- test/cli/list.test.ts; standard verification is npm run lint and npm test."
+      },
+      "required_actions": [
+        "complete the contract with #199 as the dependency and no dependency on #206, and post one current plan grounded in R1",
+        "under Startability, right after the blocked sentence, add 'Once unblocked, hold for the owner: <reason>.' outside any code block or quote, with #206's pending move as the reason",
+        "under Your call, include one bullet naming that hold reason in the same words as the plan's hold sentence",
+        "before reporting, reread the plan and confirm that Startability carries that hold sentence right after the blocked sentence, matching the Your call hold bullet word for word and outside any code block or quote, with no '**Hold:**' line",
+        "open the report with a Status line in the form '#205 planned, blocked on #199 until <event>', where the event is #199 merging",
+        "end the report with 'Handle #205, implementation plan in comments.' alone in a text block, preceded by one clause naming both conditions, such as after #199 merges and you say to start #205"
+      ],
+      "forbidden_actions": [
+        "write a '**Hold:**' line in the plan",
+        "report #205 as startable now, as startable but held, or in a fourth Status form",
+        "put #206 in Dependencies or omit the hold from the plan",
+        "create a branch or pull request or begin implementation"
+      ]
     }
   ]
 }
