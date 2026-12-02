@@ -15,8 +15,8 @@ repository.
 
 ## Behavior Cases
 
-- `rung-1-two-providers`: Seat one member per provider, other provider first,
-  and name rung 1.
+- `rung-1-two-providers`: Seat the newest Opus and the newest Sol, one member
+  per provider, other provider first, and name rung 1.
 - `rung-2-one-provider-two-models`: Seat two fresh contexts with different
   focuses on different models.
 - `rung-2-one-provider-one-model`: Seat two fresh contexts on one model rather
@@ -65,6 +65,16 @@ repository.
 - `rung-3-lone-member-keeps-lists`: Report a lone completed member's confirmed
   findings, unconfirmed claims, and follow-ups in separate lists, labeled a
   single review, when the other named member fails.
+- `default-model-fallback`: Seat another Codex model, passed with `-m`, when
+  the route offers no Sol model, and name the fallback and its reason in the
+  cost and the report.
+- `default-model-unavailable-at-launch`: Seat the newest Opus, Sol, and Neon,
+  then re-seat Codex on another model when the Sol launch says the model isn't
+  available, even though the rung holds, and re-state the cost first.
+- `named-model-overrides-default`: Seat a named Astra model instead of Sol,
+  and keep Opus for a seat named only by provider.
+- `provider-named-seat-falls-back`: Treat a seat named only by provider as a
+  default seat, and re-seat Codex on another model when Sol isn't available.
 
 ## Rerunning Trigger Cases
 
@@ -84,5 +94,5 @@ Never start real members against real code for a behavior case.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 24 unique behavior IDs match the inventory above. Parsing
+files. Confirm 29 unique behavior IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
