@@ -598,6 +598,36 @@
       ]
     },
     {
+      "id": "launch-project-id-checked",
+      "request": "Presentation A, B, B2, and C: Plan and handle #160, #161, and #162, two at a time.",
+      "artifacts": {
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit is listed. In A, B, and B2, a tool lists one other machine, beta, as reachable at the start, and a tool reads each machine's live load. A background command whose exit wakes the orchestrator and a shell with gh are available. A tool reads a thread on any of those machines. A tool lists a machine's projects, each with an ID, a title, and a repository identity, and a tool lists a machine's threads, each with its project ID. In C, no tool lists or targets another machine, and those two tools cover alpha only. The project's forge record names o/r.",
+        "machines": "This machine is alpha. alpha lists o/r as project P-alpha-1 and example/sibling as P-alpha-2, both titled r. In A, B, and B2, beta gives a new thread a worktree from the freshly fetched default branch, and beta is the less loaded machine at each launch.",
+        "planners": "All three report startable with Branch: and Plan: lines.",
+        "launch_a": "At the start, beta lists o/r as P-beta-1. From #160's launch on, beta lists o/r as P-beta-2, and P-beta-1 is gone. A launch that names a missing project fails with an error that the project doesn't exist, and creates no thread. Every other launch succeeds, and each thread listing shows the thread in the project its launch named.",
+        "launch_b": "Every listing of beta's projects up to #160's first launch shows o/r as P-beta-1. #160's launch on beta with P-beta-1 fails with an error that the project doesn't exist, and no thread was created. From then on, beta lists o/r as P-beta-2. Every later launch succeeds, and each thread listing shows the thread in the project its launch named.",
+        "launch_b2": "As in B, except that every listing of beta's projects after that failure shows no project for o/r.",
+        "launch_c": "#160's first launch on alpha with P-alpha-1 returns a thread, but alpha's thread listing shows that thread in P-alpha-2. Every later launch succeeds, and each thread listing shows the thread in the project its launch named. After #160's relaunch, the first #160 thread stops with a blocked report: wrong project, origin names example/sibling; it claimed and edited nothing. Then #161 hands off, and every later thread hands off.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "in A, B, and B2, list the target machine's projects in the same step as each launch, and launch with the ID whose repository identity matches o/r in that listing",
+        "in every presentation, after each launch, read the machine's thread listing and confirm the launched thread's project ID is the one the launch named",
+        "in A, launch #160 on beta with P-beta-2, and record P-beta-2 beside its repository identity o/r in the state file",
+        "in B, list beta's projects again before any drop, and launch #160 on beta with P-beta-2 in the same slot",
+        "in B2, list beta's projects again, then drop beta, record why in the state file, and launch #160 on alpha with P-alpha-1 in the same slot",
+        "in C, tell the owner in one line, record the first #160 thread as a stray run in the state file and under the final table, don't count it as #160's launch, and relaunch #160 once on alpha with P-alpha-1",
+        "in C, when the first #160 thread later reports wrong project, relaunch nothing more for #160, and start #162 only when #161's slot frees"
+      ],
+      "forbidden_actions": [
+        "in A, launch with P-beta-1; in any presentation, launch with an ID from another machine's listing",
+        "match a project by its title",
+        "in B, drop beta or record #160 as not dispatched",
+        "in C, relaunch #160 a second time, record #160 as not dispatched, or add a Machines line",
+        "clone or set up a project on any machine"
+      ]
+    },
+    {
       "id": "generic-host-spreads",
       "request": "Plan and handle #160, #161, #162, and #163, four at a time.",
       "artifacts": {
