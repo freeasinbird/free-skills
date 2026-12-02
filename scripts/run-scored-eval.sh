@@ -6,6 +6,7 @@
 #   run-scored-eval.sh --eval-dir DIR --skill-dir DIR --agent claude --model ID
 #                      [--repeats N] [--split climb|held-out|all] [--out DIR]
 #                      [--jobs N]
+#   run-scored-eval.sh --hash-only --eval-dir DIR
 #
 #   --eval-dir   A skill's evals directory: evals.json plus scored/<id>-<name>/
 #                case directories, each with executable `setup` and `grade`,
@@ -20,6 +21,9 @@
 #                (default: a new temporary directory). Keep it outside any
 #                repository.
 #   --jobs       Runs in parallel (default 1).
+#   --hash-only  Print check=<sha256> for --eval-dir and exit, with no setup,
+#                agent run, or spend. It needs only --eval-dir and ignores
+#                every other option.
 #
 # Case contract: `setup <fixture-dir>` builds the fixture with
 # SCORED_EVAL_STATE_DIR set to a per-run directory outside <fixture-dir> and
@@ -48,19 +52,24 @@
 # rate), the spread, cost, and time, then a final parseable line:
 #   score=<mean> band=<max-min> runs=<n> cost_usd=<sum> check=<sha256>
 # The check hash covers this runner and every file under --eval-dir, by path
-# relative to each, so a frozen copy elsewhere hashes the same.
+# relative to each, so a frozen copy elsewhere hashes the same. --hash-only
+# prints the same check= value alone. It hashes the runner it runs as, so hash
+# a frozen copy with the runner copied beside it.
 #
 # Exit codes: 0 every run completed (whatever the score), 3 a setup or agent
 # run failed to complete (the score line still prints, counting each such run
 # as a failure, so don't use it), 64 usage, 69 a required capability is
 # missing. A grader that crashes counts as a failed run, not an error.
 set -u
+# A caller's CDPATH would send a relative cd elsewhere and change the hash.
+unset CDPATH
 
 RUNNER="$0"
-usage() { sed -n '5,8p' "$RUNNER" | sed 's/^# \{0,1\}//' >&2; exit 64; }
+usage() { sed -n '5,9p' "$RUNNER" | sed 's/^# \{0,1\}//' >&2; exit 64; }
 die64() { echo "run-scored-eval.sh: $1" >&2; usage; }
 
 EVAL_DIR="" SKILL_DIR="" AGENT="" MODEL="" REPEATS=3 SPLIT=climb OUT="" JOBS=1
+HASH_ONLY=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --eval-dir|--skill-dir|--agent|--model|--repeats|--split|--out|--jobs)
@@ -76,10 +85,40 @@ while [ $# -gt 0 ]; do
         --jobs) JOBS="$2" ;;
       esac
       shift 2 ;;
+    --hash-only) HASH_ONLY=1; shift ;;
     -h|--help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$RUNNER"; exit 0 ;;
     *) die64 "unknown argument: $1" ;;
   esac
 done
+
+# --- check hash ----------------------------------------------------------------
+if command -v shasum >/dev/null 2>&1; then SHA="shasum -a 256"
+elif command -v sha256sum >/dev/null 2>&1; then SHA="sha256sum"
+else SHA=""; fi
+
+# check_hash DIR: the check hash, from a manifest of "<sha> <relative path>"
+# lines, the runner first, hashed once. Scoring runs and --hash-only both call
+# it, so their check= values can't drift apart.
+check_hash() {
+  {
+    printf '%s  run-scored-eval.sh\n' "$($SHA <"$RUNNER" | cut -d' ' -f1)"
+    (cd "$1" && find . -type f | LC_ALL=C sort | while IFS= read -r f; do
+      printf '%s  %s\n' "$($SHA <"$f" | cut -d' ' -f1)" "${f#./}"
+    done)
+  } | $SHA | cut -d' ' -f1
+}
+
+if [ -n "$HASH_ONLY" ]; then
+  [ -n "$EVAL_DIR" ] || die64 "--hash-only needs --eval-dir"
+  [ -d "$EVAL_DIR" ] || die64 "not a directory: $EVAL_DIR"
+  if [ -z "$SHA" ]; then
+    echo "run-scored-eval.sh: missing required capabilities: shasum or sha256sum" >&2
+    exit 69
+  fi
+  echo "check=$(check_hash "$EVAL_DIR")"
+  exit 0
+fi
+
 [ -n "$EVAL_DIR" ] && [ -n "$SKILL_DIR" ] && [ -n "$AGENT" ] && [ -n "$MODEL" ] \
   || die64 "--eval-dir, --skill-dir, --agent, and --model are required"
 case "$REPEATS" in ''|*[!0-9]*|0*) die64 "--repeats must be a positive integer" ;; esac
@@ -92,9 +131,7 @@ need() { missing="$missing${missing:+, }$1"; }
 command -v bash >/dev/null 2>&1 || need "bash"
 command -v git >/dev/null 2>&1 || need "git"
 command -v jq >/dev/null 2>&1 || need "jq"
-if command -v shasum >/dev/null 2>&1; then SHA="shasum -a 256"
-elif command -v sha256sum >/dev/null 2>&1; then SHA="sha256sum"
-else need "shasum or sha256sum"; fi
+[ -n "$SHA" ] || need "shasum or sha256sum"
 case "$AGENT" in
   claude)
     CLAUDE=$(command -v claude 2>/dev/null) || need "the claude CLI (Claude Code) on PATH, logged in" ;;
@@ -138,16 +175,7 @@ if [ -f "$EVAL_DIR/scored/held-out" ]; then
 fi
 [ -n "$CASES" ] || die64 "no scored cases in the $SPLIT split under $EVAL_DIR/scored"
 
-# --- check hash ----------------------------------------------------------------
-# A manifest of "<sha> <relative path>" lines, the runner first, hashed once.
-CHECK=$(
-  {
-    printf '%s  run-scored-eval.sh\n' "$($SHA <"$RUNNER" | cut -d' ' -f1)"
-    (cd "$EVAL_DIR" && find . -type f | LC_ALL=C sort | while IFS= read -r f; do
-      printf '%s  %s\n' "$($SHA <"$f" | cut -d' ' -f1)" "${f#./}"
-    done)
-  } | $SHA | cut -d' ' -f1
-)
+CHECK=$(check_hash "$EVAL_DIR")
 
 # --- runs ---------------------------------------------------------------------
 if [ -z "$OUT" ]; then
