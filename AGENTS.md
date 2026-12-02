@@ -196,6 +196,12 @@ Before running readability checks, read
 exemptions, and untracked files. The gate limits touched sentences to 40 words
 and paragraphs to 120, unless an in-file allow region applies.
 
+### Branch Names
+
+Check a branch name against the Branches rule with
+`./scripts/check-branch-name.sh '<name>'`. It exits 0 on a pass and 1 with
+the broken rule on a fail.
+
 ### CI
 
 Required checks are `check` and `markdown-required`; branches must be up to

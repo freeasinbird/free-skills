@@ -58,6 +58,7 @@ jobs:
         script:
           - test-babysit-pr-routing.sh
           - test-capture.sh
+          - test-check-branch-name.sh
           - test-check-commit-messages.sh
           - test-check-list-capitalization.sh
           - test-check-managed-sync.sh
