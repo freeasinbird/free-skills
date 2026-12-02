@@ -205,9 +205,10 @@ too, under §exclusive.
 
 ## §exclusive
 
-A fixit starts no two issues together when they say that they're exclusive. Only
-fixit checks this, and only before the batch. `plan-and-handle` doesn't, so a
-relation that planning writes during the batch isn't seen.
+A fixit starts no two issues together when they say that they're exclusive.
+`fixit` checks before the batch so its ranking and proposed request skip
+conflicts and no planning is wasted. `plan-and-handle` checks again before each
+launch, covering relations that planning writes during the batch.
 
 Read `exclusive-with` from the Dependencies field of every open issue, tracked
 or not. Read it as the ready set does in survey.md's `§occupancy`:

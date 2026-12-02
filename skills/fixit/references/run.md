@@ -257,17 +257,17 @@ Fixit ended: 1 PR opened, 1 couldn't reproduce, 1 not reached. Nothing merged.
 New, not started: #70, #71.
 ```
 
-| `plan-and-handle`'s state                                                       | Result                    |
-| ------------------------------------------------------------------------------- | ------------------------- |
-| Ready for review                                                                | PR opened                 |
-| Running in its own thread                                                       | running (link)            |
-| Blocked or planning blocked, and its reason says the bug couldn't be reproduced | couldn't reproduce        |
-| Any other blocked or planning blocked, held by its planner, or blocked on #M    | blocked (reason)          |
-| Waiting on owner, in planning or implementation                                 | waiting on you (question) |
-| Queued, or held at the review brake or because a sprint stopped                 | not reached (reason)      |
-| Not dispatched for any other reason, such as occupied or a launch that failed   | not reached (reason)      |
-| Ended without a report                                                          | no report                 |
-| Unknown, a start mark with no result, or any state not in this table            | unknown (what's known)    |
+| `plan-and-handle`'s state                                                        | Result                    |
+| -------------------------------------------------------------------------------- | ------------------------- |
+| Ready for review                                                                 | PR opened                 |
+| Running in its own thread                                                        | running (link)            |
+| Blocked or planning blocked, and its reason says the bug couldn't be reproduced  | couldn't reproduce        |
+| Any other blocked or planning blocked, held by its planner, or blocked on #M     | blocked (reason)          |
+| Waiting on owner, in planning or implementation                                  | waiting on you (question) |
+| Queued, or held at the review brake, at a sprint's stop, or for `exclusive-with` | not reached (reason)      |
+| Not dispatched for any other reason, such as occupied or a launch that failed    | not reached (reason)      |
+| Ended without a report                                                           | no report                 |
+| Unknown, a start mark with no result, or any state not in this table             | unknown (what's known)    |
 
 An issue that never went to the batch is `not reached`, with its reason: struck,
 not in the agreed part, or dropped by the recheck (with why).
