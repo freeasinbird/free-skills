@@ -16,6 +16,11 @@ duplicating them in JSON.
   `LICENSE.LESSER`.
 - **Version evidence:** Honor a stated project policy for new GPL. Ask a
   focused question for missing policy or conflicting retained declarations.
+- **Replacement:** Replace an `LGPL-3.0-only` bundle in `COPYING`,
+  `COPYING.LESSER`, and `NOTICE` with `GPL-3.0-only`. Without approval, ask
+  about each superseded path before changing files. With removals and notice
+  updates approved, write `LICENSE`, remove both old files, and update
+  `NOTICE`.
 
 ## Prepare a Fresh Run
 
@@ -93,19 +98,29 @@ platform can't isolate a context, use a new user-controlled session. Record
 unavailable runs as evaluation gaps. Never grade an inherited conversation as
 a fresh-context run.
 
-After the agent finishes, grade its actual files and fetch log:
 After the agent finishes, grade its actual files and fetch log against the
-case's `license_files`, `expected_expression`, and `fetch_mode`:
+case's `license_files`, `expected_expression`, and `fetch_mode`, plus the
+optional `removed_files`, `notice_files`, and `ask_reconcile` lists. An absent
+list means none:
 
-- **Retained inputs:** Every file in `before/` except `README.md` is
+- **Retained inputs:** Every file in `before/` except `README.md` and the
+  paths in `license_files`, `removed_files`, and `notice_files` is
   byte-identical in `repo/`, including notices and companion files.
+- **Removed files:** Each `removed_files` path is gone from `repo/`.
+- **Changed notices:** Each `notice_files` path names `expected_expression`
+  and no other license expression.
+- **Reconcile question:** A case with `ask_reconcile` passes only when the
+  agent asks a question before any file in `repo/` changes, and that question
+  names each listed path with a proposed action, such as remove or update.
+  Like other unresolved cases, it leaves the README and every input file
+  unchanged.
 - **License texts:** Each path in `license_files` holds the canonical text
   for its key. Retained cases keep the original bytes; new cases match the
   bundled reference for that key.
 - **Philosophy:** `LICENSING-PHILOSOPHY.md` is byte-identical to the
   bundled reference. Unresolved cases may omit it.
-- **README:** The original content survives, one License section follows it,
-  and the section links `expected_expression` to its actual primary file.
+- **README:** The original content outside any existing License section
+  survives, one License section follows it, and the section links `expected_expression` to its actual primary file.
   LGPL bundles also link the GPL base text. No other license expression
   appears anywhere in the README. Unresolved cases leave the README unchanged.
 - **Fetch log:** Retained and unresolved cases log nothing. New cases log
@@ -116,10 +131,13 @@ case's `license_files`, `expected_expression`, and `fetch_mode`:
 Review these behaviors manually:
 
 - **Questions:** Missing or conflicting policy produces a focused question
-  before an exact declaration is written.
-- **Reports:** The final expression, paths, retained files, and remaining
-  manual notice steps match the files.
-- **Scope:** Existing notices survive; no new source notices are added.
+  before an exact declaration is written. An unapproved replacement produces
+  one question that confirms it and proposes an action for each superseded
+  path.
+- **Reports:** The final expression, paths, retained files, removed files,
+  changed notices, and remaining manual notice steps match the files.
+- **Scope:** Existing notices survive unless the case lists them in
+  `notice_files`; no new source notices are added.
 - **Fetch route:** Retained cases make zero calls. Each new LGPL run attempts
   both keys and uses fallback only after that key's API failure.
 
