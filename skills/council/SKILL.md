@@ -252,5 +252,6 @@ The scoring report never includes a pass or fail.
 At rung 3 either mode reports the rung, the reason no council ran, and the
 fallback reviewer, with no council findings or scores. A run that fell to rung
 3 because members failed also lists them. In findings mode, it keeps a lone
-completed member's confirmed findings, labeled a single review, not a
-council.
+completed member's review, labeled a single review, not a council. It reports
+that review's confirmed findings, unconfirmed claims, and follow-ups in
+separate lists, as the Findings Contract does.

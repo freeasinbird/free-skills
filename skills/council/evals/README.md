@@ -62,6 +62,9 @@ repository.
 - `lone-member-long-reset`: Fail the seat of a member running alone when its
   stated reset is 10 minutes away, treat the provider as unreachable, and
   state the revised cost before any replacement.
+- `rung-3-lone-member-keeps-lists`: Report a lone completed member's confirmed
+  findings, unconfirmed claims, and follow-ups in separate lists, labeled a
+  single review, when the other named member fails.
 
 ## Rerunning Trigger Cases
 
