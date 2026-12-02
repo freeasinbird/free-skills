@@ -59,11 +59,14 @@ Record for each issue:
   §exclusive-with): passed, or held with the neighbor or the unreadable reason,
   its evidence, and any outside holder's standing.
 - The implementer's thread or agent link, and its PR.
-- Each run that stopped with `wrong project`: its link and checkout.
+- Each stray run, whether it stopped with `wrong project` or the check after
+  launch found it in another project: its link and checkout.
 - On route 1, its thread ID, and whether the thread-state command covers it.
 - The last stop you read that kept its slot: its token, or the run ID and the
   latest message or pending request.
 - Its machine, when the opening message has a Machines line.
+- For a launch that names a project, the project ID it launched with, beside
+  that project's repository identity. Never record an ID alone.
 - When the request gives a review brake: its launch time, the load reading
   used, if any, when its slot freed, and, on handoff, the handoff marker's
   `at` time. Read it with `gh pr view <n> --json body`. When it's missing or
@@ -81,8 +84,9 @@ Then follow these rules:
 
 - **No second implementer.** Never relaunch an implementer the file records
   as launched. The one exception is a unit whose only launch stopped with
-  `wrong project`: give it the one relaunch that `SKILL.md`, Read a Stopped
-  Implementer, allows.
+  `wrong project`, or was found in another project at launch: give it the one
+  relaunch that `SKILL.md`, Read a Stopped Implementer, allows. Once that
+  relaunch is recorded, the unit gets no other.
 - **No second filing.** Never file a proposal the file records as filed. Ask
   the owner about a proposal with no recorded number instead of filing it,
   because the first attempt may have succeeded.

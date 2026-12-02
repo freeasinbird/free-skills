@@ -160,9 +160,10 @@ launch.
 
 Never route around a platform approval prompt. On a refused or failed launch,
 record the issue as not dispatched with the error, free its slot, and continue.
-With more than one machine, Place Each Launch decides instead for a launch
-on another machine that fails before anything starts, and for an unclear
-launch.
+Place Each Launch decides instead for a launch on any machine that fails
+because its project is missing. With more than one machine, it also decides
+for a launch on another machine that fails before anything starts, and for an
+unclear launch.
 
 ## Choose the Routes
 
@@ -215,7 +216,9 @@ machines. Planners stay on the planner tool's default machine.
   qualifies only when all of these hold:
   - The host reports it reachable now.
   - It already has this repository as a project the host can start work in.
-    Never clone or set up a project to make a machine qualify.
+    Never clone or set up a project to make a machine qualify. This listing
+    decides only whether the machine qualifies; don't keep its project IDs for
+    launches (see Place Each Launch).
   - The route can give the implementer an isolated checkout there from the
     freshly fetched default branch.
   - You can learn that a run there ended. On route 1, you can see a stopped
@@ -239,7 +242,8 @@ machines. Planners stay on the planner tool's default machine.
 - **Route 2.** Count another machine only where the delegate tool can target
   one. A subagent that always runs beside the orchestrator stays local.
 - **Record the set.** Write the qualifying machines, each left-out machine with
-  its reason, and any per-machine cap to the state file.
+  its reason, and any per-machine cap to the state file. The set holds
+  machines, not project IDs.
 
 For one host's tools, read `references/machines.md` §host-examples. The neutral
 text above governs on any host that file doesn't cover.
@@ -566,6 +570,35 @@ own, and try the next queued unit in the same slot.
 
 #### Place Each Launch
 
+Wherever the host lists a machine's projects, these rules apply to every
+launch that names a project, with one machine or several. A host with no
+project listing names no project ID, so these rules don't apply there.
+
+- **Read the project at launch.** In the same step as the launch, list the
+  target machine's projects and take the one whose repository identity matches
+  this repository, never one matched by title. Never reuse an ID from another
+  machine's listing or an earlier step. Record the ID beside that identity in
+  the state file. When none matches, launch nothing there and follow Project
+  missing below from its recheck.
+- **Check after launch.** Read the launched run and confirm that its project's
+  repository identity matches this repository. Where the host shows the run's
+  checkout, confirm its repository too. Whatever half the host doesn't show,
+  the kickoff's repository line covers.
+- **On a mismatch,** tell the owner in one line, record the stray run (Read a
+  Stopped Implementer), and stop waiting on it. Don't count it as the unit's
+  launch. Relaunch the unit as "Relaunch once" there says. A mismatch on a unit
+  that has already used its one relaunch, for either cause, counts as its
+  second `wrong project`.
+- **Project missing.** When a launch fails with an error saying its project is
+  missing, list that machine's projects again before anything else. When one
+  matches, launch with its ID in the same slot, since the failed launch started
+  nothing. Drop the machine only when none matches or that launch fails the
+  same way (see below).
+- **This machine is never dropped.** When its second listing has no match, or
+  the launch fails the same way, record the unit as not dispatched with each
+  error, and tell the owner in one line. Any other failure of that launch
+  follows Authorization.
+
 With more than one machine in the recorded set, choose one at each launch:
 
 - **Least loaded first.** Read each machine's live load where the host reports
@@ -584,10 +617,11 @@ With more than one machine in the recorded set, choose one at each launch:
 - **Never move a running implementer.** Record the unit's machine in the state
   file at launch.
 - **Drop a machine on a pre-start failure.** A launch on another machine can
-  fail before anything starts (it's unreachable, or the project is missing).
-  Then drop that machine for the rest of the batch, record why, and launch the
-  unit on the least loaded remaining machine, in the same slot. If no machine
-  remains, record the unit as not dispatched with each error.
+  fail before anything starts, such as when it's unreachable or its project is
+  still missing after the recheck above. Then drop that machine for the rest
+  of the batch, record why, and launch the unit on the least loaded remaining
+  machine, in the same slot. If no machine remains, record the unit as not
+  dispatched with each error.
 - **Approval refusal.** A launch refused by an approval prompt stays not
   dispatched (see Authorization).
 - **Unclear launch.** A lost reply, a timeout after the request was sent, or
@@ -653,7 +687,12 @@ before acting on it:
     and relaunch it as a new launch through Start Each Implementer and Place
     Each Launch, with the full kickoff and every pre-launch check.
   - **Record the stray run.** Record its link and checkout in the state file,
-    and list it under the final table.
+    and list it under the final table. Record a stray run found at launch
+    (Place Each Launch) the same way.
+  - **Found at launch.** A unit relaunched after a mismatch at launch has used
+    its one relaunch. Replace its recorded run with the relaunch's. No later
+    stop or report from the stray run changes the unit, a `wrong project`
+    report included.
   - **On a second `wrong project`:** Record the unit as not dispatched with
     `wrong project`, and tell the owner in one line.
 - **Any other report, or no report:** The unit ended. Free the slot.

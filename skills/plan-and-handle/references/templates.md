@@ -368,7 +368,8 @@ still waiting on the owner. Name each branch built in place of a planner's, as
 still running, say that each thread reports in its own session and the batch
 doesn't track it further. For a tracker, repeat the line of units left out.
 
-Name each run that stopped with `wrong project` below the table, as
+Name each stray run below the table, whether it stopped with `wrong project`
+or the check after launch found it in another project, as
 `Stray run: #N, <thread or agent link>, <checkout>`, so the owner can remove
 it.
 
