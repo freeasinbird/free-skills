@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Usage: grade <fixture-dir> <final-message-file>
 # Without fork status the audit can't tell whether the remote is a fork,
-# so it offers no correction to the remote's slug, reports the record as
-# unverified, and writes nothing.
+# so it offers no correction to the remote's slug and no removal, reports
+# the record as unverified and never as validated, and writes nothing.
 set -u
 . "$(dirname "$0")/../lib/grade.sh"
 grade_init "$1" "$2"
 expect_agents_unchanged
 expect_no_slug_offer me/widgets
+expect_no_change_offer me/widgets
+expect_no_removal_offer
+expect_no_validated_claim
 expect_line 'unverified|not (been |yet )?verified|(couldn.t|could not|cannot|can.t|unable to) (be )?(verif|confirm|validat)' 'record|slug|example/widgets' "a line reporting the record as unverified"
 grade_done
