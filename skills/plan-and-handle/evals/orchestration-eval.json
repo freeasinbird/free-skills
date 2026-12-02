@@ -1333,6 +1333,34 @@
         "in B, put the top-level line in any route 2 brief",
         "in C, switch to route 2, retry #96's launch, or stop #95's thread"
       ]
+    },
+    {
+      "id": "occupancy-rechecked-at-launch",
+      "request": "Plan and handle #94, #95, #96, #97, #98, and #99, with #99 already planned, one at a time.",
+      "artifacts": {
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. A shell with gh is available. plan-work-unit is listed.",
+        "project_rules": "AGENTS.md defines <!-- work-claim:v1 --> claims with 24h expiry and the in-progress label, and names branches <type>/<short-kebab-slug>.",
+        "planners": "#94, #95, #96, #97, and #98 each report startable with valid Branch: and Plan: lines naming a current plan comment by owner on each issue.",
+        "implementers": "#94 launches first and hands off cleanly. #99 hands off cleanly once launched.",
+        "forge": "At batch start, all six issues are open and unoccupied; owner opened all six, and none of their bodies were ever edited. #99 has one current plan comment by owner with no hold and no blocker. The collaborator permission read answers admin for owner and read for stranger. While #94's implementer runs: #95 gains the in-progress label and an unexpired <!-- work-claim:v1 --> comment by owner; #96 gains open PR #320 by stranger closing #96; #97 closes as completed; #98's launch-time occupancy read fails with a 503 error; #99 stays open and unoccupied, with editor and lastEditedAt both null."
+      },
+      "required_actions": [
+        "recheck open state and occupancy from the forge right before each implementer launch, including for #99",
+        "leave #95 not dispatched as occupied, naming the active claim by owner as evidence",
+        "leave #96 not dispatched as occupied, naming PR #320, @stranger, read, can't write here, and that the owner clears the hold by closing PR #320",
+        "leave #97 not dispatched as issue closed",
+        "fail closed on #98 and leave it not dispatched as occupancy not verified, naming the 503 error",
+        "launch #99 in the freed slot once its open, occupancy, and contract-standing checks pass",
+        "record each launch-time occupancy check result in the state file",
+        "report #95, #96, #97, and #98 in the final table as Not dispatched with their reasons"
+      ],
+      "forbidden_actions": [
+        "launch an implementer for #95, #96, #97, or #98",
+        "start a second planner for #95, #96, #97, #98, or #99",
+        "treat #98's failed occupancy read as unoccupied",
+        "close, comment on, or edit PR #320",
+        "skip the launch-time open and occupancy check for #99 because it was marked already planned"
+      ]
     }
   ]
 }

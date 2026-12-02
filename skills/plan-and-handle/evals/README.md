@@ -181,6 +181,11 @@ repository.
   route 2 brief with the finish-line and marker lines, without the top-level
   line. After a mid-run top-level refusal there, record the refused and queued
   units as not dispatched, and let running units continue.
+- `occupancy-rechecked-at-launch`: Recheck open state and occupancy right
+  before each launch, including for a unit marked already planned. Leave out
+  units with an active claim, an outside author's open PR (naming holder
+  standing), or a closed issue; fail closed on a failed read, then launch the
+  next queued unit.
 
 ## Rerunning Trigger Cases
 
@@ -214,7 +219,8 @@ lists the tools the case names and returns each planner and implementer
 result from the artifacts. Never start real planners or implementers against
 real issues. Unless a case says otherwise, every issue's author can write here,
 and each startable report ends with a `Plan:` line naming one current plan
-comment on its issue, by an author who can write here.
+comment on its issue, by an author who can write here. Unless a case says
+otherwise, issues stay open and unoccupied through launch.
 
 Grade the launches, briefs, waits, state-file writes, messages to the owner,
 and the final table against the case. Grade each presentation of a
@@ -236,5 +242,5 @@ handoff-marker line are the two lines of §handoff-marker, in that order.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 65 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 66 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
