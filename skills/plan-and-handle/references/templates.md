@@ -173,6 +173,14 @@ revision, such as git show <sha>:<path>; never check out, switch, or edit
 the shared working tree. If you need an owner decision, stop before any
 planning write and return the question with your recommendation.
 
+Before writing the Branch: line, check the name by reading first: it may
+use only ASCII letters, digits, and . _ - /, and must start with a letter or a
+digit. Fix it until it does. Then, where a shell is available, run
+<branch-name command> on it, passing the name as one argument (single-quoted
+in a POSIX shell). Fix the name until the command exits 0. If it exits with
+anything else or won't run, or you have no shell, check the name against the
+rule by reading.
+
 When planning finishes or blocks, return the plan-work-unit report
 unchanged. After a finished report, end the same final message with two
 more lines:
@@ -180,7 +188,11 @@ Branch: <branch name for the implementation, following <branch rule>>
 Plan: <URL of the current plan comment>
 ```
 
-Leave out the path sentence when you don't know the path.
+Leave out the path sentence when you don't know the path. Fill
+`<branch-name command>` with the command the project's instructions name for
+checking one branch name given as its only argument. When they name none,
+leave out that whole paragraph, and the planner checks the name by reading,
+as the `Branch:` line asks.
 
 When the request names any candidate, put one trial line directly under the
 first line, and change nothing else above it

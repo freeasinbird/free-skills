@@ -174,7 +174,15 @@ repository.
 - `branch-line-breaks-project-rule`: When a planner's `Branch:` line passes
   the safe shape but breaks the project's rule, build the name from the rule
   and the issue title, check it, and launch on it. Record and report both
-  names, and run nothing with the planner's.
+  names, and run nothing with the planner's but the project's branch-name
+  command.
+- `branch-check-command-runs`: When the project names a branch-name command,
+  check the safe shape by reading first, run the command with the planner's
+  name as one single-quoted argument, then build, check, and launch on a name
+  from the rule. Record that the command produced each result.
+- `planner-brief-names-branch-check`: Put the branch-name paragraph in a
+  planner brief, with its safe-shape step and the project's command, only
+  when the project's instructions name one; leave it out otherwise.
 - `occupied-by-outside-pr`: Leave out an issue an outside author's PR
   occupies, naming the author's standing, and keep the hold.
 - `exclusive-with-one-sided-in-batch`: Launch one implementer at a time, hold a

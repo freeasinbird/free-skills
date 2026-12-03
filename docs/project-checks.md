@@ -109,6 +109,8 @@ Run each suite when its stated trigger applies.
   (`./scripts/test-check-readability.sh`)
 - Commit-message validation matrix green when the commit-message check changed
   (`./scripts/test-check-commit-messages.sh`)
+- Branch-name matrix green when `check-branch-name.sh` changed
+  (`./scripts/test-check-branch-name.sh`)
 - Skill-structure matrix green when the structure check changed
   (`./scripts/test-check-skill-structure.sh`)
 - Prompt-verification matrix green when the documented snippets or their
