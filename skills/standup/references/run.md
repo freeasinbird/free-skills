@@ -6,8 +6,8 @@ Keep one file per report in the session's temporary workspace. Never overwrite
 an earlier report's file. Record:
 
 - **Before the report goes out, and before you show an action added by a reply:**
-  the next free number, and
-  every action of every kind: its number, kind, all its fields, and its Decide
+  the next free letter, and
+  every action of every kind: its letter, kind, all its fields, and its Decide
   answers. Copy each unfinished action from the last report's file, with its
   agreement, start marks, and results. Copy forward too each rejection, each unit
   or repair the owner excluded, and whether the steps file was lost.
@@ -26,20 +26,21 @@ reply.
 
 - **An action that started is spent,** and no later reply of any form runs it
   again. A Start action, or one in another repository, is spent unit by unit:
-  units left out stay open under the same number. Two exceptions hold only on
+  units left out stay open under the same letter. Two exceptions hold only on
   the owner's words that name it, and nothing retries either on its own:
   - **A repair, tick, close, or fence lift that ended without finishing** can run
     again.
   - **A planner or required step that reported an end other than success** gets a
-    new action under the next number. An unknown result never does.
+    new action under the next free letter. An unknown result never does.
 - **An action is finished** when it's done, or dropped as no longer needed: a
   duplicate, already done, taken over, answered "no", or rejected by the owner,
-  such as "drop 8". No reply covers a
+  such as "drop H". No reply covers a
   finished action. Any other one is unfinished.
 - **A start mark with no result reads as unknown.** It never runs again. Report it
   as waiting on the owner.
 - **When the file is gone,** every earlier action is void. Survey and report
-  again, and continue above the highest number you can still see. You can't tell
+  again, and continue after the highest letter you can still see, in the order
+  A to Z, then AA, AB. You can't tell
   what the lost actions started. For the rest of the session, each action that
   plans a unit, starts units, files, runs a required step, or works in another
   repository is a Decide that asks whether it already ran. Its answer "no, it
@@ -56,18 +57,20 @@ since one message can cover several:
 
 - **"Go" or the same in other words:** Every Launch action that's unfinished and
   not spent.
-- **Numbers and ranges,** such as "go 1, 3" or "go 1-5": The Launch actions among
-  them. Say what each Decide and Yours action among them still needs.
+- **Letters and ranges,** such as "go A, C" or "go A-E": The Launch actions
+  among them. Say what each Decide and Yours action among them still needs.
+- **A bare number,** with no `#`, names an issue only when the report lists that
+  issue. Otherwise ask what it means, since no action has a number.
 - **Words that hold a unit or action back,** such as "leave #12 for now", exclude
   it from "go" until they name it or the next report lists it.
-- **Exceptions,** such as "go except 2" or "go 2 without #12": Everything else the
+- **Exceptions,** such as "go except B" or "go B without #12": Everything else the
   words cover. Units that stay keep their queue order. Drop the others from the
   request's planned marks and planner models too.
-- **A name or a group** works like a number: "fix staleness", "the repairs", "#12".
-  Any words that pick out an action or a unit do. A group covers its Launch
-  actions, as a range does, and the ones under Still open that were first listed
-  in it.
-- **An answer** runs one Decide action: "5 yes", "do what you recommend on 5", or
+- **A name or a group** works like a letter: "runs on go", "the repairs",
+  "#12". Any words that pick out an action or a unit do. A group covers its
+  Launch actions, as a range does, carried ones included. Naming Needs your
+  answer without an answer gets asked which answers.
+- **An answer** runs one Decide action: "B yes", "do what you recommend on B", or
   the answer in the owner's words, such as "close #90". Naming the action without
   an answer, such as "and the close question", gets asked which answer.
   - **"Yes" answers the question as asked,** even against the recommendation.
@@ -85,7 +88,7 @@ since one message can cover several:
   unit, and a stricter start rule. A
   unit that an unreadable tracker lists fails, and so does one that a list can't be
   read for.
-  - **It passes:** Add it as a Start action under the next free number, say so in
+  - **It passes:** Add it as a Start action under the next free letter, say so in
     one line, and run it with the rest.
   - **It only lacks a readable Dependencies field,** and an action to plan it is
     agreed: Add a Start action that waits on that one, with the unit marked
@@ -94,7 +97,7 @@ since one message can cover several:
     to plan it where that would help. No reply starts a unit that fails these
     checks.
 - **Anything else on the closed list** (`SKILL.md`, Authorization) that the owner
-  asks for: Add it under the next free number. Run it when their words fix its
+  asks for: Add it under the next free letter. Run it when their words fix its
   whole request, such as `Plan #44`. Otherwise show its fields and wait, as for an
   issue to file. Until the owner answers, a bare "go" or "yes" covers that action
   only, and nothing else from the report.
@@ -104,7 +107,7 @@ since one message can cover several:
   blocker holds counts, when the blocker is what it waits on. Its start checks
   run when that finishes, so it needn't pass them now. When an action already
   lists the unit, move it out of that one.
-- **A rejection,** such as "drop 8, I don't want that issue": Finish that action
+- **A rejection,** such as "drop H, I don't want that issue": Finish that action
   or that unit as dropped. Recommend the same thing again only when the owner
   asks.
 - **A Yours action:** No reply runs it. Say what the owner does.
@@ -117,11 +120,11 @@ clear part runs nothing. Neither does a question, a thanks, or no reply.
 owner hasn't answered. A Decide action in the latest report isn't one by itself.
 
 - **While one is open,** a reply that could answer it, such as a bare "go",
-  "yes", or number, gets asked about, and runs nothing. A reply that can only mean
-  an action, such as "go 1" when no answer offered is a number, runs it.
+  "yes", or letter, gets asked about, and runs nothing. A reply that can only
+  mean an action, such as "go A" when no answer offered is a letter, runs it.
 - **With none open,** a bare "yes" to a report that has a Decide action gets asked
   about too, since it could be the answer.
-- **When you ask,** name the reply that answers it, such as "10 yes". A report's
+- **When you ask,** name the reply that answers it, such as "J yes". A report's
   own prompt for a reply isn't an open question.
 
 **Agreement covers the fields the owner read.** If an action's request, its
@@ -130,7 +133,7 @@ the owner answered. Four changes don't count: dropping units, the limit's own
 adjustment at launch, joining a batch that's running (§limit), and filling in the
 number of a new issue that it waits on. A unit whose plan state no
 longer matches its request would change it. Drop the unit, and leave it open under
-its number.
+its letter.
 
 **A later message that stops or narrows the run wins,** even while
 `plan-and-handle` tests its wake. It also takes back dependents that haven't
@@ -345,7 +348,7 @@ what the survey read, such as a ready unit's number, or from the owner.
   start a thread in a project the host already has for that repository. Its first
   message is the action's exact request, such as `Plan and handle #7`, then the
   owner's words that cover this action, quoted. Leave out the parts about other
-  actions, whose numbers mean something else there. Send nothing else.
+  actions, whose letters mean something else there. Send nothing else.
 - **That thread governs itself.** Its instructions, checks, and limits hold. You
   don't clone, set up a project, plan, or implement there, and its units don't
   count in your batch or your window.
@@ -373,7 +376,7 @@ what the survey read, such as a ready unit's number, or from the owner.
 
 ## §order
 
-`Waits on` names an action's number or an owner event, such as a merge. An agreed
+`Waits on` names an action's letter or an owner event, such as a merge. An agreed
 action that waits on something starts with no new "go" when that finishes, after
 a recheck of its own. The whole action waits, a close's ticks included.
 
