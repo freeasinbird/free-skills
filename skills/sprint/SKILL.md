@@ -158,7 +158,8 @@ Read the owner's reply under standup's `references/run.md`, in its
 `§agreement` section. For a sprint, add these:
 
 - **"Go" covers the whole sprint action** with the other Launch actions. So
-  does its letter, or "the sprint".
+  does its letter, or "the sprint". A bare "do what you recommend" covers it
+  too, as "go" does.
 - **A unit or a tracker that the owner names covers only that unit,** or only
   that tracker's listed units. The rest of the list stays unagreed, under the
   same letter.
