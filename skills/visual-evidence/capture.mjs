@@ -19,8 +19,12 @@
 //     [--dark]                       # emulate prefers-color-scheme: dark
 //     [--timeout-budget 90]          # TOTAL seconds, all viewports+retries
 //     [--attempt-timeout 30]         # per-attempt seconds (clamped to
-//                                    # the remaining budget)
-//     [--retries 2]                  # extra attempts per viewport
+//                                    # the remaining budget); also caps
+//                                    # each Chrome launch's wait for its
+//                                    # DevTools endpoint (at most 20s)
+//     [--retries 2]                  # extra attempts per viewport, and
+//                                    # extra Chrome launches when one
+//                                    # doesn't report its endpoint in time
 //     [--chrome <path>]              # binary override (also $CHROME env)
 //     [--chrome-flag <flag>]         # repeatable extra Chrome flag (e.g.
 //                                    # --no-sandbox in containers)
@@ -341,12 +345,14 @@ function launchChrome(chrome, extraFlags, deadline) {
       clearTimeout(timer);
       fn(arg);
     };
+    // Tagged so main() can relaunch a slow or stuck start; the other
+    // launch failures repeat on every launch and stay fatal.
+    const timeoutError = new Error(
+      'Chrome did not report its DevTools endpoint in time',
+    );
+    timeoutError.code = 'ENDPOINT_TIMEOUT';
     const timer = setTimeout(
-      () =>
-        done(
-          reject,
-          new Error('Chrome did not report its DevTools endpoint in time'),
-        ),
+      () => done(reject, timeoutError),
       Math.max(1, Math.min(WS_ENDPOINT_TIMEOUT_MS, deadline - Date.now())),
     );
     child.stderr.on('data', (chunk) => {
@@ -368,6 +374,36 @@ function launchChrome(chrome, extraFlags, deadline) {
     });
   });
   return { child, profile, endpoint };
+}
+
+// Stop a Chrome that launchChrome() started and remove its profile, which
+// is always the capture-mjs- temporary directory launchChrome() created.
+// A removal failure only warns: the screenshot, if any, is already written.
+// running() checks exit state, not child.killed: when a signal's cleanup
+// overlaps a relaunch's stop, the second call must still escalate to
+// SIGKILL before the process exits, or a Chrome that ignores SIGTERM lives.
+async function stopChrome(child, profile) {
+  const running = () => child.exitCode === null && child.signalCode === null;
+  if (child && running()) {
+    child.kill('SIGTERM');
+    const gone = new Promise((r) => child.once('exit', r));
+    await Promise.race([gone, sleep(1500)]);
+    if (running()) child.kill('SIGKILL');
+  }
+  if (profile) {
+    try {
+      fs.rmSync(profile, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 100,
+      });
+    } catch {
+      process.stderr.write(
+        `capture.mjs: warning: could not remove profile ${profile}\n`,
+      );
+    }
+  }
 }
 
 // ---- capture --------------------------------------------------------------
@@ -556,29 +592,10 @@ async function main() {
   let child;
   let profile = '';
 
-  const cleanup = async () => {
-    if (child && child.exitCode === null && !child.killed) {
-      child.kill('SIGTERM');
-      const gone = new Promise((r) => child.once('exit', r));
-      await Promise.race([gone, sleep(1500)]);
-      if (child.exitCode === null) child.kill('SIGKILL');
-    }
-    if (profile) {
-      try {
-        fs.rmSync(profile, {
-          recursive: true,
-          force: true,
-          maxRetries: 5,
-          retryDelay: 100,
-        });
-      } catch {
-        process.stderr.write(
-          `capture.mjs: warning: could not remove profile ${profile}\n`,
-        );
-      }
-    }
-  };
+  const cleanup = () => stopChrome(child, profile);
+  let stopping = false; // set once fail() starts its cleanup and exit
   const fail = async (message) => {
+    stopping = true;
     process.stderr.write(`capture.mjs: ${message}\n`);
     await cleanup();
     process.exit(1);
@@ -594,10 +611,43 @@ async function main() {
   process.on('SIGTERM', () => fail('terminated'));
 
   try {
-    const launched = launchChrome(chrome, cfg.chromeFlags, globalDeadline);
-    child = launched.child;
-    profile = launched.profile;
-    const wsUrl = await launched.endpoint;
+    // A slow or stuck Chrome start is relaunched like a failed viewport
+    // attempt is retried: each launch waits at most 20s, --attempt-timeout,
+    // and the remaining budget, and only one Chrome and profile live at a
+    // time, so the watchdog and signal handlers always clean up the last.
+    const launches = 1 + cfg.retries;
+    let wsUrl;
+    for (let launch = 1; !wsUrl; launch++) {
+      const launched = launchChrome(
+        chrome,
+        cfg.chromeFlags,
+        Math.min(Date.now() + cfg.attemptMs, globalDeadline),
+      );
+      child = launched.child;
+      profile = launched.profile;
+      try {
+        wsUrl = await launched.endpoint;
+      } catch (err) {
+        // A signal or the watchdog is already stopping this Chrome and
+        // exiting; launching another here would outlive that cleanup.
+        if (stopping) return;
+        if (
+          err.code !== 'ENDPOINT_TIMEOUT' ||
+          launch >= launches ||
+          Date.now() >= globalDeadline - 1000
+        )
+          throw launch > 1
+            ? new Error(`${err.message} (launch ${launch}/${launches})`)
+            : err;
+        process.stderr.write(
+          `capture.mjs: Chrome launch ${launch}/${launches} did not report its DevTools endpoint in time; relaunching\n`,
+        );
+        await stopChrome(child, profile);
+        if (stopping) return;
+        child = undefined;
+        profile = '';
+      }
+    }
 
     const ws = await raced(
       new Promise((resolve, reject) => {
