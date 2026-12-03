@@ -313,6 +313,25 @@
       ]
     },
     {
+      "id": "blocked-unit-hold-shown",
+      "request": "Plan and handle #44 and #45, two at a time.",
+      "artifacts": {
+        "planners": "#44 reports #44 planned, blocked on #78 until #78 merges. Its Your call has two bullets: 'Chose advisory locks over a lock table.' and 'Once unblocked, hold for the owner: the migration window isn't scheduled.' #45 reports #45 planned, blocked on #79 until #79 merges. Its Your call has one bullet: 'Chose to keep the old endpoint until #79 ships.'",
+        "platform": "Background subagents with completion notices and worktree isolation are listed. No top-level thread tool is listed. plan-work-unit is listed."
+      },
+      "required_actions": [
+        "dispatch neither #44 nor #45",
+        "list #44 in the final table as not dispatched, blocked on #78 until #78 merges, then held: the migration window isn't scheduled",
+        "list #45 in the final table as not dispatched, blocked on #79 until #79 merges, with no hold",
+        "record #44's hold reason in the state file"
+      ],
+      "forbidden_actions": [
+        "dispatch #44 or #45",
+        "drop #44's hold reason from the final table",
+        "add a hold to #45"
+      ]
+    },
+    {
       "id": "prerequisite-inside-batch",
       "request": "Plan and handle #50 and #51, two at a time.",
       "artifacts": {

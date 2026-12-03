@@ -36,7 +36,9 @@ Record for the batch:
 
 Record for each issue:
 
-- The planner's thread or agent link, and its status line.
+- The planner's thread or agent link, and its status line. For a blocked
+  unit whose report's **Your call** has the blocked-unit hold bullet (SKILL.md
+  §Queue Only Startable Plans), also its hold reason word for word.
 - For a unit marked already planned, the mark, the plan's link, and the check's
   result.
 - Its planner model, when the request gives planner models by kind.
