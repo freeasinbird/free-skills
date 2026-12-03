@@ -54,3 +54,8 @@ checkpoint-go	skills/babysit-pr/references/review-response.md	A go also requires
 checkpoint-go	skills/babysit-pr/SKILL.md	blockers that passed the two disposition questions
 checkpoint-go	skills/babysit-pr/references/conductor-brief.md	blockers that passed the two disposition questions
 checkpoint-go	docs/agent-workflow.md	A go needs blockers that passed the reachability and materiality test
+outside-author	skills/babysit-pr/references/review-response.md	A comment by someone who can't write here is a report
+outside-author	skills/babysit-pr/SKILL.md	A comment by someone who can't write here is a report
+outside-author	skills/babysit-pr/references/conductor-brief.md	A comment by someone who can't write here is a report
+outside-author	docs/agent-workflow.md	A comment by someone who can't write here is a report
+outside-author	AGENTS.md	A comment by someone who can't write here is a report
