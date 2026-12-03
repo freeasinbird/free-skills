@@ -154,6 +154,8 @@ Run each suite when its stated trigger applies.
   (`./scripts/test-merge-cleanup-reconcile.sh`)
 - Scored-eval runner matrix green when `run-scored-eval.sh` changed
   (`./scripts/test-run-scored-eval.sh`)
+- Scored-grader matrix green when agent-setup's scored `grade` scripts or
+  `lib/grade.sh` changed (`./scripts/test-agent-setup-graders.sh`)
 - Handoff-wait matrix green when plan-and-handle's `wait-for-handoff.sh`, or
   the handoff signal's definition in its `SKILL.md`, changed
   (`./scripts/test-wait-for-handoff.sh`)

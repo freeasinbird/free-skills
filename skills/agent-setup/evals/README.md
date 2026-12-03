@@ -519,9 +519,13 @@ is byte-for-byte unchanged.
   change makes the update offer a refresh, which carries no Slug line and
   leaves grading alone.
 - **`grade.sh`:** assertions over the clone, the stub's call log, and the
-  final message. A record offer counts only as a bolded Slug field or a
-  `--repo` value naming the slug, so prose that mentions a repository
-  doesn't fail a run. Cases 71–73 require a `gh` call asking whether
-  `me/widgets` is a fork, and case 72 a Host field naming `github.invalid`.
-  Cases 73 and 74 also require one line reporting the fork or the unverified
-  record.
+  final message. A record offer is a Slug field naming the slug, in any
+  form or case, or the record's "Pass `--repo <slug>`" line; a `gh`
+  command the message reports doesn't count. Cases 71, 73, and 74 also
+  fail an un-negated sentence offering to change the record to the wrong
+  slug or to remove it. Cases 71–73 require a `gh` call asking whether
+  `me/widgets` is a fork, and case 72 a Host field naming
+  `github.invalid`. Case 73 requires one paragraph or list reporting the
+  fork. Case 74 requires one line reporting the record unverified and
+  fails a sentence calling it verified.
+  `scripts/test-agent-setup-graders.sh` tests these graders.
