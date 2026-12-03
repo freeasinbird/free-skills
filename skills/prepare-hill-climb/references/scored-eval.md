@@ -115,23 +115,20 @@ freeze and take the recorded scores again from the frozen copy. Count those
 runs in the cost. A README edit after the freeze changes the source's hash,
 and `hill-climb` then can't accept the proof record.
 
-For `scripts/run-scored-eval.sh`, this function recomputes its `check=`
-value. Pass the runner and the eval directory, from the source or from the
-frozen copy:
+For `scripts/run-scored-eval.sh`, the runner's `--hash-only` mode prints
+the same `check=` value a scoring run ends with, with no setup, agent run,
+or spend. The hash covers the runner too, so always run the runner that
+sits with the eval directory you're hashing: the copied runner for the
+frozen copy, and the repository's runner, from its root, for the source:
 
 ```sh
-check_hash() {
-  {
-    printf '%s  run-scored-eval.sh\n' "$(shasum -a 256 <"$1" | cut -d' ' -f1)"
-    (cd "$2" && find . -type f | LC_ALL=C sort | while IFS= read -r f; do
-      printf '%s  %s\n' "$(shasum -a 256 <"$f" | cut -d' ' -f1)" "${f#./}"
-    done)
-  } | shasum -a 256 | cut -d' ' -f1
-}
+<climb-dir>/run-scored-eval.sh --hash-only --eval-dir <climb-dir>/evals
+./scripts/run-scored-eval.sh --hash-only --eval-dir skills/<skill>/evals
 ```
 
-Compare its value with the `check=` the proving runs printed. On a host
-with `sha256sum` and no `shasum`, use `sha256sum` in its place.
+Name the frozen-copy command as the proof record's Hash command, and compare
+its value with the `check=` the proving runs printed. A copy frozen before
+the runner had `--hash-only` keeps the hash command its proof record names.
 
 ### Mark the Guards
 

@@ -118,6 +118,48 @@ CASE="hash is stable and location-independent"
 cp -R "$EVAL" "$TMP/frozen"
 run --eval-dir "$TMP/frozen" --skill-dir "$SKILL" --agent claude --model test-model --repeats 1
 [ "$(score_line | sed 's/.*check=//')" = "$CHECK" ] && ok || bad "a frozen copy hashes differently"
+
+want_hash_line() { # stdout is exactly check=$CHECK, stderr is empty
+  [ "$(cat "$OUT")" = "check=$CHECK" ] && ok || bad "stdout is not check=$CHECK: $(cat "$OUT")"
+  [ ! -s "$ERR" ] && ok || bad "stderr is not empty: $(cat "$ERR")"
+}
+CASE="hash-only matches a scoring run"
+mkdir -p "$TMP/hash-tmp"
+TMPDIR="$TMP/hash-tmp" run --hash-only --eval-dir "$EVAL"
+want_rc 0; want_hash_line
+[ -z "$(ls -A "$TMP/hash-tmp")" ] && ok || bad "hash-only created a temporary directory"
+CASE="hash-only needs no agent or jq"
+hashbin="$TMP/hashbin"
+mkdir -p "$hashbin"
+for t in bash cut find sort; do ln -s "$(command -v "$t")" "$hashbin/$t"; done
+t=$(command -v shasum || command -v sha256sum)
+ln -s "$t" "$hashbin/${t##*/}"
+OUT="$TMP/out.txt" ERR="$TMP/err.txt"
+PATH="$hashbin" "$RUNNER" --hash-only --eval-dir "$EVAL" >"$OUT" 2>"$ERR"
+RC=$?
+want_rc 0; want_hash_line
+CASE="hash-only on a frozen copy"
+mkdir -p "$TMP/frozen-hash"
+cp "$RUNNER" "$TMP/frozen-hash/run-scored-eval.sh"
+cp -R "$EVAL" "$TMP/frozen-hash/evals"
+OUT="$TMP/out.txt" ERR="$TMP/err.txt"
+"$TMP/frozen-hash/run-scored-eval.sh" --hash-only --eval-dir "$TMP/frozen-hash/evals" >"$OUT" 2>"$ERR"
+RC=$?
+want_rc 0; want_hash_line
+CASE="hash-only usage"
+run --hash-only
+want_rc 64
+run --hash-only --eval-dir "$TMP/nope"
+want_rc 64
+CASE="hash-only without a hash tool"
+nohash="$TMP/nohash"
+mkdir -p "$nohash"
+ln -s "$(command -v bash)" "$nohash/bash"
+OUT="$TMP/out.txt" ERR="$TMP/err.txt"
+PATH="$nohash" "$RUNNER" --hash-only --eval-dir "$EVAL" >"$OUT" 2>"$ERR"
+RC=$?
+want_rc 69; want_err "shasum or sha256sum"
+
 CASE="hash follows eval content"
 echo "# changed" >>"$TMP/frozen/scored/1-good/grade"
 run --eval-dir "$TMP/frozen" --skill-dir "$SKILL" --agent claude --model test-model --repeats 1

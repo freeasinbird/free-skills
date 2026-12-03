@@ -174,7 +174,10 @@ These are the rules for a trustworthy check. Other skills cite this section.
    candidate could change, into the climb directory, and record their hash.
    For council, record beside that hash in the attempt log each member's
    provider, model, and effort from the runs that proved the check. That is
-   the recorded panel. From then on the check doesn't change for this stage.
+   the recorded panel. For a check run by `run-scored-eval.sh`, record the
+   hash its frozen copy's `--hash-only` mode prints, and verify with the same
+   command before each score in step 4. From then on the check doesn't
+   change for this stage.
 4. **Score where the climber can't write.** Score every candidate from the
    frozen copy, run against the candidate outside the working checkout. Verify
    the hash before each score; a mismatch is the "check is wrong" exit. Where
