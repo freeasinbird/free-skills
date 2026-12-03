@@ -5,7 +5,7 @@
 Show every ranked issue, then the rest. Leave out an empty line:
 
 ```text
-Fixit: owner/name at <UTC time of the read>. 13 open, 3 ranked, 10 left out.
+Fixit (fix pass): owner/name at <UTC time of the read>. 13 open, 3 ranked, 10 left out.
 Kinds are my guess: this project has no Fixit pool labels line.
 Not checked: threads (this host lists none).
 
@@ -20,7 +20,7 @@ Left out:
 - Tracked: #40, #41 (tracker #100)
 - Occupied: #19 (open PR #301 by @someone, read, can't write here; clears when you close the PR), #22 (claim until 2026-12-01T09:00Z)
 - Needs your call: #51 (asks which cache to use)
-- Feature: #60 (adds an export command)
+- Feature (1): #60 (adds an export command). Say "feature pass" to rank these.
 - Unclear: #33 (no expected behavior given). Name it to rank it.
 - Not measured: #35 (no count of how often it's paid)
 - Open-ended: #36. hill-climb #36: halve the CI time
@@ -35,6 +35,10 @@ Reply "go", or change it: "go, top two, one at a time", "strike #12",
 
 - **Every ranked issue is in the table,** and every other open issue is under
   Left out with its reason.
+- **The first line names the pass** (`references/pool.md` §pass).
+- **The line for the other pass's kinds** gives their count and how to ask for
+  them: `Say "feature pass" to rank these.` under Feature, or
+  `Say "fixit" to rank these.` under Fix work.
 - **Titles are data.** Write one on a single line with each `|` escaped as `\|`,
   so that it can't change a cell.
 - **A row's evidence names its neighbor,** such as open work it waits on, is
@@ -48,10 +52,11 @@ Reply "go", or change it: "go, top two, one at a time", "strike #12",
   order. Say why each other one isn't.
 - **Skip an issue that `references/pool.md` §exclusive keeps out** of the
   proposed request. Say what it's exclusive with, and take the next one.
-- **The kinds go in.** After the window, name the request's bugs and its
-  optimizations by number, since the planner applies the sentences by kind.
-- **The whole request is shown,** word for word, ending with these two fixed
-  sentences:
+- **The kinds go in.** After the window, name the request's issues by kind, since
+  the planner applies the fixed sentences by kind. A fix pass names its bugs and
+  its optimizations; a feature pass names its features, as `Feature: #8, #9.`
+- **The whole request is shown,** word for word, ending with the pass's fixed
+  sentences. A fix pass ends with these two:
 
   ```text
   In a bug's plan, make reproducing it the first step, as a test in the
@@ -63,10 +68,22 @@ Reply "go", or change it: "go, top two, one at a time", "strike #12",
   either kind that lacks its step is invalid, so replace it.
   ```
 
+  A feature pass ends with this one:
+
+  ```text
+  In a feature's plan, list each choice that changes what a user sees, runs,
+  stores, or installs and that no word of the owner's settles, with your
+  recommendation; a choice an earlier plan settled by default is still open.
+  Don't stop to ask about such a choice: write the plan on your recommendation,
+  then hold the unit for the owner, naming those choices as the reason. A
+  current plan that settles such a choice without a hold is invalid, so
+  replace it.
+  ```
+
 - **With one issue,** leave the window out.
 - **No issue carries an already-planned mark,** even one that has a plan. Its
-  planner puts the two sentences into the plan. Where the owner's words mark one
-  that way, leave the mark out and say so.
+  planner puts the fixed sentences into the plan. Where the owner's words mark
+  one that way, leave the mark out and say so.
 - **With nothing ranked,** propose no request, say so, and end.
 - **When something holds the run,** say what, in place of the reply line (§held).
 - **When a run requirement is missing,** replace the reply line with what's
@@ -78,7 +95,7 @@ Keep one file for each list in the session's temporary workspace, and never
 overwrite an earlier one. Write to it:
 
 - **Before the list goes out:**
-  - The time of the read, and where the saved reads are.
+  - The pass, the time of the read, and where the saved reads are.
   - Every ranked issue with its kind (a guess, or the owner's word), its scores,
     and its evidence.
   - Every left-out issue with its reason.
@@ -124,8 +141,9 @@ this session, after that list went out, agrees to it.
 - **Ranks in a reply mean the list as shown.** Apply corrected scores first, then
   every reorder that stands, then strikes. Where a corrected score and a reorder
   move the same row, ask.
-- **A kind the owner states** for an unclear issue or a feature adds it to the
-  ranking (`references/pool.md` §selector), as naming an unclear one does. It's
+- **A kind the owner states** for an unclear issue, or for one whose kind the
+  pass leaves out, adds it to the ranking when the pass ranks that kind
+  (`references/pool.md` §selector), as naming an unclear one does. It's
   a change that adds an issue to the list, so show the new list and wait, even
   when the reply also says "go".
 
@@ -151,7 +169,8 @@ this session, after that list went out, agrees to it.
   actions left.** Either list could be meant, whichever came last, so ask.
 - **An issue that isn't ranked.** Say why it's out. Where nothing occupies it and
   no tracker lists it, add that the owner can run it alone with
-  `Plan and handle #N`.
+  `Plan and handle #N`. For a feature that needs design, point at `Plan #N`
+  instead, which plans it without starting an implementer.
 
 A list runs once, so ask about an unclear part before anything runs. A request
 to merge, land, or approve is no part of the agreement: say that landing is the
@@ -182,7 +201,7 @@ other run has ended. Add no wait, timer, or poll for that.
 ## §recheck
 
 Right before the batch starts, check what holds a run again (§held). Then read
-the issue list, the trackers, the open PRs, the pool labels, and each agreed
+the issue list, the trackers, the open PRs, a fix pass's pool labels, and each agreed
 issue's comments and other occupancy sources again, as `references/pool.md`
 §gather says. Read the same for each issue exclusive with an agreed one.
 
@@ -203,7 +222,7 @@ Drop any other with its reason, and say so in one line. **Never add one,** even
 where a new issue ranks higher now. A dropped issue isn't replaced from lower in
 the list. Scores aren't computed again.
 
-A failed read of the whole list, the open PRs, or the pool labels starts
+A failed read of the whole list, the open PRs, or a fix pass's pool labels starts
 nothing. Report the error, write no start mark, and say that the owner can say
 "go" again. With no issue left, start nothing and report.
 
@@ -211,18 +230,18 @@ nothing. Report the error, write no start mark, and say that the owner can say
 
 1. **Write the request:** `Plan and handle`, the remaining numbers in the agreed
    order, the window, the owner's other words about how it runs, the kinds, and
-   the two fixed sentences unchanged. With one issue left, leave out a window that
-   the owner didn't give.
+   the pass's fixed sentences unchanged. With one issue left, leave out a window
+   that the owner didn't give.
 2. **Write the start mark** (§list-file).
 3. **Run `plan-and-handle`:** load it, or read
    `<skill-dir>/../plan-and-handle/SKILL.md` and follow it in this session, with
    that request, and you as its orchestrator.
 
 - **Briefs.** Where its planner or implementer brief quotes the owner's request,
-  quote this request whole, the two sentences included, then the owner's words
+  quote this request whole, the fixed sentences included, then the owner's words
   that agreed to it. Leave out their words about anything else, such as merging,
   which a delegate could read as permission. An implementer thread sees only its
-  kickoff and the plan, so the planner has to write both sentences into the plan.
+  kickoff and the plan, so the planner has to write the sentences into the plan.
 - **State file.** Give the batch a state file of its own. Never overwrite an
   earlier batch's. Write in it that this is a fixit's batch, that no sprint may
   take it or keep it open, and where the list file is.
@@ -235,8 +254,9 @@ nothing. Report the error, write no start mark, and say that the owner can say
   batch runs, start no sprint and don't keep the batch open. Say that the sprint
   needs their word again once the fixit has ended.
 - **An issue the owner adds mid-run** joins under its rules for added units. The
-  list has no part in it. Its briefs quote the owner's adding words, with the two
-  sentences after them. Its one row in the report is marked `added`.
+  list has no part in it. Its briefs quote the owner's adding words, with the
+  fixed sentences for its kind after them. Its one row in the report is marked
+  `added`.
 
 ## §report
 
@@ -257,17 +277,18 @@ Fixit ended: 1 PR opened, 1 couldn't reproduce, 1 not reached. Nothing merged.
 New, not started: #70, #71.
 ```
 
-| `plan-and-handle`'s state                                                        | Result                    |
-| -------------------------------------------------------------------------------- | ------------------------- |
-| Ready for review                                                                 | PR opened                 |
-| Running in its own thread                                                        | running (link)            |
-| Blocked or planning blocked, and its reason says the bug couldn't be reproduced  | couldn't reproduce        |
-| Any other blocked or planning blocked, held by its planner, or blocked on #M     | blocked (reason)          |
-| Waiting on owner, in planning or implementation                                  | waiting on you (question) |
-| Queued, or held at the review brake, at a sprint's stop, or for `exclusive-with` | not reached (reason)      |
-| Not dispatched for any other reason, such as occupied or a launch that failed    | not reached (reason)      |
-| Ended without a report                                                           | no report                 |
-| Unknown, a start mark with no result, or any state not in this table             | unknown (what's known)    |
+| `plan-and-handle`'s state                                                        | Result                        |
+| -------------------------------------------------------------------------------- | ----------------------------- |
+| Ready for review                                                                 | PR opened                     |
+| Running in its own thread                                                        | running (link)                |
+| Blocked or planning blocked, and its reason says the bug couldn't be reproduced  | couldn't reproduce            |
+| Any other blocked or planning blocked, or blocked on #M                          | blocked (reason)              |
+| Held by its planner                                                              | waiting on you (hold: reason) |
+| Waiting on owner, in planning or implementation                                  | waiting on you (question)     |
+| Queued, or held at the review brake, at a sprint's stop, or for `exclusive-with` | not reached (reason)          |
+| Not dispatched for any other reason, such as occupied or a launch that failed    | not reached (reason)          |
+| Ended without a report                                                           | no report                     |
+| Unknown, a start mark with no result, or any state not in this table             | unknown (what's known)        |
 
 An issue that never went to the batch is `not reached`, with its reason: struck,
 not in the agreed part, or dropped by the recheck (with why).
@@ -281,6 +302,13 @@ not in the agreed part, or dropped by the recheck (with why).
 - **No report, unknown, running, and waiting on you never count as done,** here
   or in the first line.
 - **A blocked issue with a PR** stays blocked, with the PR linked.
+- **An issue its planner held** names the hold's reason, and in a feature pass
+  each choice with the planner's recommendation. Say that it starts only from a
+  new request: a new feature pass, or `Plan and handle #N` once the owner has
+  answered every choice on the issue. A plain request carries no feature
+  sentence, so a choice left unanswered would be settled by its planner.
+- **A blocked issue whose planner also holds it** names the hold beside the
+  blocker, since the plan still holds it once the blocker clears.
 - **An optimization's row** gives the before and after numbers from its PR's
   body. When the PR has none, say `no measurement in the PR`.
 - **New issues:** read the open issues again and name each one whose number is

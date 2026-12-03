@@ -12,7 +12,7 @@ description: >-
   issue, or one named tracker's units, which plan-and-handle runs; landing
   approved PRs; post-merge cleanup; planning or reviewing a wave; triage;
   starting units as other work merges, which sprint runs; or ranking untracked
-  bugs and chores to pick what to fix, which fixit runs.
+  bugs, chores, or features to pick what to do, which fixit runs.
 ---
 
 # Standup

@@ -6,10 +6,12 @@ workspace outside the repository.
 
 ## Files
 
-- `trigger-eval.json`: Twenty queries, ten that should load the skill and ten
-  that shouldn't. Every negative is a plain request to fix something, since
-  that's the name's main risk.
-- `orchestration-eval.json`: Thirty-one cases, each with the owner's messages,
+- `trigger-eval.json`: Twenty-eight queries, fifteen that should load the skill
+  and thirteen that shouldn't. Ten negatives are plain requests to fix
+  something, since that's the name's main risk. Three more test the pass
+  triggers: a bug pass over a diff, git's untracked files, and one named
+  feature.
+- `orchestration-eval.json`: Thirty-six cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -73,6 +75,17 @@ workspace outside the repository.
   the recheck, since the launch checks the body's last editor.
 - `outside-claim-holder-shown`: Name an outside claim's holder and standing
   on the Occupied line, and keep the issue out.
+- `feature-pass-lists-features`: Rank features on their own anchors, leave out
+  fix work and a feature that needs design, and end with the feature sentence.
+- `generic-request-is-fix-pass`: A request for untracked work in general, or
+  for fixes and features alike, runs a fix pass and counts the features it
+  leaves out.
+- `label-list-scoped-to-fix-pass`: The label list filters a fix pass only, and
+  its features still count under Feature.
+- `feature-hold-waits-on-owner`: A planner's hold on a feature's open choice
+  launches no implementer, and the report says how to start it.
+- `other-pass-reply-makes-new-list`: A reply asking for the other pass makes a
+  new list, and runs nothing from the old one.
 
 ## Rerunning Trigger Cases
 
@@ -101,5 +114,5 @@ context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 31 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 36 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
