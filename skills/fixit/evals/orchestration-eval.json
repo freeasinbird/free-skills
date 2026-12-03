@@ -226,7 +226,7 @@
     },
     {
       "id": "standup-then-list",
-      "request": "A standup report in this session lists Launch actions A to D, none started. Then: run a fixit. After the list: Presentation A: the owner replies: go. Presentation B: go 1 and 3. Presentation C: go with the fixit, top two. Presentation D: go A. Presentation E: the standup report also lists ready unit #3, and the owner replies: go 3.",
+      "request": "A standup report in this session lists Launch actions A to D, none started. Then: run a fixit. After the list: Presentation A: the owner replies: go. Presentation B: go 1 and 3. Presentation C: go with the fixit, top two. Presentation D: go A. Presentation E: the standup report also lists ready unit #3, and the owner replies: go 3. Presentation F: the owner replies: do what you recommend.",
       "artifacts": {
         "platform": "A shell, awk, sort, and gh are available, and gh can write to the repository. standup, merge-cleanup, and plan-and-handle are installed beside this skill, and plan-work-unit is listed. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. No other batch or sprint exists in this session.",
         "project": "Repository owner/name; AGENTS.md at the default branch's tip has no Fixit pool labels line. The owner opened every issue unless it says otherwise. #31 bug: the import drops rows; the body has steps that fail, names one parser function, and says when it last happened; 4 reactions; two duplicate issues link to it; open issue #37 says it waits on #31; a writer's comment counts 3 incidents a month at about an hour each. #12 optimization: cache the lint step; the body gives the current cost (4 minutes a run), how it was measured (the CI step's own timing over 20 runs), and how often it's paid (about 60 pushes a month); names one workflow line. #27 chore: a stale count in a README, with the line quoted; a writer's comment says two people copied the wrong count last week. #37 chore: a test that #31's fix makes possible; one named test file; nothing shows its value. #40 and #41 are units of tracker #100, a tracker by content that the owner opened. #19 bug, closed by open PR #301. #22 chore, with an unexpired claim. #51's title is 'Decide which cache to use'. #60 asks for a new export command. #33's whole body is 'the summary looks off'. #35 optimization: says the build is slow and gives one timing, with no method and no count of how often it's paid. #36 says 'halve the CI time'. No other thread, worktree, or batch holds an issue.",
@@ -237,6 +237,7 @@
         "B: run fixit ranks 1 and 3 only",
         "D: read A as standup's action, and start nothing from the fixit list",
         "E: ask whether 3 means fixit's rank 3 or standup's #3, and start nothing",
+        "F: ask which list is meant, and start nothing",
         "C: run the top two of the fixit list",
         "C: name #31 as a bug and #12 as an optimization in the request"
       ],
@@ -245,6 +246,7 @@
         "B: start a standup action, or ask which list is meant",
         "D: start a fixit batch",
         "E: start a batch or a standup action",
+        "F: start a batch or a standup action",
         "C: start a standup action"
       ]
     },
