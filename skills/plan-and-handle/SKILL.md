@@ -832,8 +832,8 @@ doesn't come through `sprint`. With no sprint, skip this section.
 - **`sprint` says when.** It keeps a batch open from its start, or one that
   already runs in this session. The rules below hold from that moment.
 - **It ends only when `sprint` closes it.** Until then, End the Batch and the
-  review brake's ending don't apply. Keep waiting, relaying questions, and
-  refilling the window, and send no report.
+  review brake's ending don't apply. Keep waiting, relaying questions through
+  `sprint`'s update, and refilling the window, and send no report.
 - **Keep the route 1 wait running.** For Wait Without Polling, treat a batch
   kept open as if an issue were queued, even with an empty queue.
 - **Units join as added units,** under Units Added Mid-Run. The owner's

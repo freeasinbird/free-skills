@@ -10,7 +10,7 @@ scratch workspace outside the repository.
   ten that shouldn't. The negatives are near-misses: a plain standup, one
   batch of the ready units, plan-and-handle requests, landing, post-merge
   cleanup, three about a team's calendar sprint, and a fixit.
-- `orchestration-eval.json`: Thirty-four cases, each with the owner's messages,
+- `orchestration-eval.json`: Thirty-five cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -86,6 +86,9 @@ scratch workspace outside the repository.
   that stated `exclusive-with` on the Launch action's Units line.
 - `together-stays-standups`: A Together action stays standup's. The sprint's
   "go", a bare "do what you recommend", and its wake never run or resume one.
+- `update-is-a-briefing`: Send a pass's update as rendered Markdown with a
+  bold verdict, letter each owner item from the next free letter, brief a
+  question with a recommendation, and add nothing that "go" runs.
 
 ## Rerunning Trigger Cases
 
@@ -113,5 +116,5 @@ fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 34 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 35 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
