@@ -1,0 +1,18 @@
+{
+  "name": "free-skills",
+  "description": "Every free-skills agent skill: project setup, planning, PR shipping, evaluation, and plain writing.",
+  "author": {
+    "name": "freeasinbird",
+    "url": "https://github.com/freeasinbird"
+  },
+  "homepage": "https://github.com/freeasinbird/free-skills",
+  "repository": "https://github.com/freeasinbird/free-skills",
+  "license": "CC-BY-SA-4.0",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Free Skills",
+    "shortDescription": "Agent skills for planning, shipping PRs, and plain writing.",
+    "developerName": "freeasinbird",
+    "category": "Productivity"
+  }
+}

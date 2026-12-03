@@ -1,0 +1,18 @@
+{
+  "name": "freeasinbird",
+  "owner": {
+    "name": "freeasinbird",
+    "url": "https://github.com/freeasinbird"
+  },
+  "description": "Free as in Bird agent skills for Claude Code and Codex.",
+  "plugins": [
+    {
+      "name": "free-skills",
+      "source": "./",
+      "description": "Every free-skills agent skill: project setup, planning, PR shipping, evaluation, and plain writing.",
+      "homepage": "https://github.com/freeasinbird/free-skills",
+      "repository": "https://github.com/freeasinbird/free-skills",
+      "license": "CC-BY-SA-4.0"
+    }
+  ]
+}
