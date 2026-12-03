@@ -333,7 +333,7 @@ survey again on a pass; a new report needs the owner's "standup".
 9. **Go back to the wait,** with the watch list as it is now, unless the
    sprint is stopped.
 
-**What the owner hears.** Send a message only when one of these changed since
+**What the owner hears.** Send an update only when one of these changed since
 the last one:
 
 - A unit joined the batch, left the sprint, or now waits on the owner.
@@ -343,14 +343,52 @@ the last one:
 - A unit became startable outside the sprint.
 - A stop held.
 
-Use this shape, and leave out an empty line:
+Send the update as standup's report goes out, under its `references/report.md`
+`§report` section: as Markdown, never inside a code block, and where the owner
+reads all of it. Use this shape, and leave out a part that is empty:
 
-```text
-Sprint: started #22 (after #17 merged). Left: #24 (now fenced).
-Needs you: review PR #301 (#19); answer #23's planner.
-Startable, not in the sprint: #60. Name it to add it.
-Still waiting: #30 on #24.
+```markdown
+**Sprint, <time>. <What changed, and what it needs from you, in one sentence.>**
+
+**Changed:** started #22, after #17 merged ([#17](link)). #24 left the sprint, now fenced.
+
+**Needs your answer**
+
+- **F. #23's planner asks whether to keep the old cache.** Options: keep it, or drop it. The planner recommends keeping it, since two callers still read it. Reply "F keep" or "F drop".
+
+**Needs your hands, in order**
+
+- **G. Review PR #301 (#19).** Its checks passed ([PR #301](link)). Unlocks #30.
+
+**Startable, not in the sprint:** #60. Name it to add it.
+
+**Still waiting:** #30 on #19.
 ```
+
+- **The verdict line** comes first, in bold, with the time. It says what
+  changed and what waits on the owner. A stop leads it.
+- **Each item that the owner's answer or hands can clear gets a letter:**
+  the steps file's next free letter, recorded there as a question or a Yours task before the
+  update goes out. A letter is never reused, so an update's letters follow
+  the report's and earlier updates'. An item shown again keeps its letter.
+- **An item that no word of the owner's clears takes no letter,** such as a
+  failed read or a body that failed its check. Put it on the Changed line,
+  with what clears it.
+- **A question** states its options, a recommendation with its reason, and
+  the reply that answers it. A planner's or implementer's question carries
+  that delegate's recommendation, named as theirs. It's an open question under
+  standup's `references/run.md` `§agreement`, so a bare "go" never answers it.
+  This update is `plan-and-handle`'s relay of the question, so send no other
+  relay before it. Keep the relay's limit of three questions to a message, and
+  send the rest in another update right after.
+- **A task only the owner can do,** such as a review or an approval prompt,
+  is Yours. Say what the owner does, with its evidence and what it unlocks.
+  No reply runs it.
+- **An update adds nothing that "go" runs,** and no Together action. Work
+  that became possible during the sprint, such as closing a tracker whose
+  units all merged, waits for the owner's "standup" and its new report. A unit
+  startable outside the sprint joins only when the owner names it (see
+  Agreement).
 
 ## Stops
 

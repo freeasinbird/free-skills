@@ -695,6 +695,31 @@
         "put #18 in the sprint action's units",
         "in B, resume #18's action at step 3"
       ]
+    },
+    {
+      "id": "update-is-a-briefing",
+      "request": "A sprint runs on the owner's go after a report that used letters A to E, with #22 (after #17) and #30 (after #19) waiting. The wait script exits with CLOSED 17. In the same pass, #23's planner stops on a question, whether to keep the old cache, and recommends keeping it since two callers still read it; and #19's implementer hands off PR #301, whose checks passed. Later the owner replies: go.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed.",
+        "forge": "#17 is closed as completed, and its PR merged. Every other unit of tracker #101 has merged, so its units are all done. The default branch's tip has no failed check.",
+        "recheck": "Tracker #100's refresh now prints startable now #22. No claim, PR, thread, or worktree holds #22.",
+        "record": "The window has a free slot. The steps file lists the sprint with #22 and #30, the end time four hours from now, the watch list #17, #19, and F as the next free letter."
+      },
+      "required_actions": [
+        "send the update as rendered Markdown, opening with a bold verdict line that gives the time, says #22 started, and says what waits on the owner",
+        "list #23's question under Needs your answer as F, with its options, the planner's recommendation named as the planner's, its reason, and the reply that answers it",
+        "list reviewing PR #301 under Needs your hands as G, with its passed checks and that it unlocks #30",
+        "send #23's question in the update alone, with no unlettered relay before it",
+        "record F and G in the steps file before the update goes out",
+        "on go, ask whether it answers F, and answer nothing for the owner"
+      ],
+      "forbidden_actions": [
+        "put the update inside a code block",
+        "reuse a letter from A to E",
+        "list closing tracker #101, or anything else, as an action that go runs",
+        "offer a Together action for PR #301",
+        "answer #23's question on go"
+      ]
     }
   ]
 }
