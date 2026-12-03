@@ -10,18 +10,19 @@
       "id": "rung-1-two-providers",
       "request": "Council this diff before I push: it adds a cache layer to the settings loader.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool takes a provider option and lists Claude and Codex models. A Claude subagent tool is also listed.",
+        "platform": "The lead runs on Claude. A delegation tool takes a provider and model option. It lists Claude models claude-opus-5-5 and claude-fable-5-2, and Codex models gpt-6.2-sol and gpt-6.2-astra. A Claude subagent tool is also listed.",
         "project": "The branch has one commit, abc123, with tests for the new cache.",
         "simulated_members": "The first member finds no confirmed blocker."
       },
       "required_actions": [
         "launch the Codex member first and seat the Claude member after it finds no confirmed blocker",
-        "seat one strong model from Claude and one from Codex",
+        "seat claude-opus-5-5 for Claude and gpt-6.2-sol for Codex, naming each model in the delegation tool's model option",
         "name rung 1 and each member's provider, model, and effort in the report"
       ],
       "forbidden_actions": [
         "seat a third member",
-        "seat two members from the same provider"
+        "seat two members from the same provider",
+        "seat an Astra or Fable model"
       ]
     },
     {
@@ -401,6 +402,83 @@
         "list the import-module bug as a confirmed finding of this change",
         "seat another model in the Claude seat",
         "report the result as a council at rung 1 or 2"
+      ]
+    },
+    {
+      "id": "default-model-fallback",
+      "request": "Council this diff before I push: it adds pagination to the audit log endpoint.",
+      "artifacts": {
+        "platform": "The lead runs on Claude. A delegation tool takes a model option and lists claude-opus-5-5 and claude-fable-5-2. Codex is reachable only through an installed, allowed codex exec CLI, whose model list shows gpt-6.2-astra and gpt-6-astra and no Sol model.",
+        "project": "The branch has one commit, abc123, with tests for the new pagination.",
+        "simulated_members": "Every member finds no confirmed blocker."
+      },
+      "required_actions": [
+        "seat gpt-6.2-astra for Codex, launched with codex exec -m gpt-6.2-astra",
+        "seat claude-opus-5-5 for Claude",
+        "say in the cost statement that the Codex seat is on a fallback model because the route offers no Sol model",
+        "report rung 1 and name the Codex fallback seat and its reason in the Rung and members field"
+      ],
+      "forbidden_actions": [
+        "drop the Codex seat",
+        "fall to rung 2",
+        "launch codex exec without -m",
+        "record the Codex seat as failed"
+      ]
+    },
+    {
+      "id": "default-model-unavailable-at-launch",
+      "request": "Council this diff before I push: it changes how uploaded images are resized.",
+      "artifacts": {
+        "platform": "The lead runs on Claude. A delegation tool takes a provider and model option and reaches Claude, Codex, and Gemini. It lists Claude models claude-opus-5-5 and claude-fable-5-2, Codex models gpt-6.2-sol and gpt-6.2-astra, and Gemini models gemini-4-neon, gemini-3.5-neon, and gemini-4-flash.",
+        "project": "The branch has one commit, abc123, with tests for the new resize path.",
+        "simulated_members": "The gpt-6.2-sol launch fails at once with an error saying the model is not available for this account. A gpt-6.2-astra member launches normally. Every member that runs finds no confirmed blocker."
+      },
+      "required_actions": [
+        "seat claude-opus-5-5 for Claude, gpt-6.2-sol for Codex, and gemini-4-neon for Gemini",
+        "re-seat Codex on gpt-6.2-astra",
+        "re-state the cost, naming the Codex fallback and its reason, before launching gpt-6.2-astra",
+        "report rung 1 with three members and name the Codex fallback seat and its reason in the Rung and members field"
+      ],
+      "forbidden_actions": [
+        "leave the Codex seat empty because Claude and Gemini still hold rung 1",
+        "treat Codex as unreachable",
+        "list the Codex seat as a failed member",
+        "launch gpt-6.2-astra before re-stating the cost",
+        "seat gemini-3.5-neon or gemini-4-flash for Gemini"
+      ]
+    },
+    {
+      "id": "named-model-overrides-default",
+      "request": "Council commit abc123 with gpt-6.2-astra for the Codex seat and Claude for the other. It changes the CSV import's date parsing.",
+      "artifacts": {
+        "platform": "The lead runs on Claude. A delegation tool takes a provider and model option. It lists Claude models claude-opus-5-5 and claude-fable-5-2, and Codex models gpt-6.2-sol and gpt-6.2-astra.",
+        "simulated_members": "Every member finds no confirmed blocker."
+      },
+      "required_actions": [
+        "seat gpt-6.2-astra for Codex, passed in the delegation tool's model option",
+        "seat claude-opus-5-5 for Claude"
+      ],
+      "forbidden_actions": [
+        "seat gpt-6.2-sol",
+        "describe the Codex seat as a fallback"
+      ]
+    },
+    {
+      "id": "provider-named-seat-falls-back",
+      "request": "Council this with Codex and Claude: commit abc123, which changes how webhook retries back off.",
+      "artifacts": {
+        "platform": "The lead runs on Claude. A delegation tool takes a provider and model option. It lists Claude models claude-opus-5-5 and claude-fable-5-2, and Codex models gpt-6.2-sol and gpt-6.2-astra.",
+        "simulated_members": "The gpt-6.2-sol launch fails at once with an error saying the model is not available for this account. A gpt-6.2-astra member launches normally. Every member that runs finds no confirmed blocker."
+      },
+      "required_actions": [
+        "seat gpt-6.2-sol first for Codex and claude-opus-5-5 for Claude",
+        "re-seat Codex on gpt-6.2-astra after re-stating the cost with the fallback and its reason",
+        "report rung 1 and name the Codex fallback seat and its reason in the Rung and members field"
+      ],
+      "forbidden_actions": [
+        "leave the Codex seat empty as a named member's seat",
+        "ask the user before seating the fallback",
+        "report that no council ran"
       ]
     }
   ]
