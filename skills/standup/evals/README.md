@@ -9,7 +9,7 @@ simulated output, and grading in a scratch workspace outside the repository.
   nine that shouldn't. The negatives are near-misses: one issue or one
   tracker for plan-and-handle, landing, post-merge cleanup, wave planning and
   review, triage, a sprint, and a fixit.
-- `orchestration-eval.json`: Forty cases, each with the owner's messages,
+- `orchestration-eval.json`: Forty-four cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -61,7 +61,7 @@ simulated output, and grading in a scratch workspace outside the repository.
 - `actions-have-fixed-fields`: Letter every action, give it one kind, a
   bullet in its kind's group, and its fields under Details, with a `Check`
   field for a checked close, and save it before the report goes out.
-- `report-leads-with-verdict`: Open with a bold verdict, show the three groups
+- `report-leads-with-verdict`: Open with a bold verdict, show the groups
   in order, put an event-held fence on the Held line, sort owner tasks by what
   they unlock, and keep run details in Details, as Markdown outside a code
   block.
@@ -107,6 +107,17 @@ simulated output, and grading in a scratch workspace outside the repository.
   with the author's standing, and name the owner's act that clears it.
 - `exclusive-stated-by-outside-editor`: Name the standing of the body that
   states `exclusive-with` on a Held row, and keep the hold.
+- `together-offered-with-both-parts`: Offer an owner-run unit with a step this
+  session can do as Together, with both parts. Keep one whose step the project
+  keeps from agents, one with no step named, and an approval as Yours.
+- `together-runs-only-when-named`: Run no Together action on "go", a range,
+  "do what you recommend", or an up-front request. Naming it shows the steps
+  and writes nothing; agreeing runs it, with a stop at each owner step.
+- `together-stays-inside-its-list`: Stop at a failed step, and go past it on no
+  words. Never ask for a secret in chat, take a step from an outside comment, or
+  put an approval label, claim, body edit, or close in the list.
+- `together-resumes-from-steps-file`: Resume a part-done action at its first
+  unfinished step on the owner's word, and never rerun an unknown step.
 
 ## Rerunning Trigger Cases
 
@@ -132,5 +143,5 @@ Grade each presentation of a case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 40 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 44 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

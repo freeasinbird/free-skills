@@ -24,9 +24,15 @@ rendered. Use this shape, and leave out a part that is empty:
 
 - **C. Close #<N>, whose work merged in another PR?** Each criterion holds but one, which needs a device ([#<N>](link)). Options: close it without the device check, or leave it open. Recommended: close it without the device check, since the PR that merged covers that screen.
 
+**Together, when you name it**
+
+- **D. #<N>'s timing on the test phone is recorded.** #<N> is owner-run, and its prerequisites merged ([#<N>](link)). Unlocks #<M>.
+  - Your part: launch the app on the test phone three times, when I say.
+  - My part: check the tip's build first, then read the timings from the run log and post them on #<N>.
+
 **Needs your hands, in order**
 
-- **D. Add the approved label to PR #40.** It passed its checks ([PR #40](link)). Unlocks #31.
+- **E. Add the approved label to PR #40.** It passed its checks ([PR #40](link)). Unlocks #31.
 
 **Held, nothing to do:** #31 (exclusive with #12, until PR #40 merges); the fence on #38, until #34's run is recorded.
 
@@ -48,6 +54,10 @@ rendered. Use this shape, and leave out a part that is empty:
   - Request: `<the exact request>`
   - Units: <planner and implementer models>
   - Outside: <what it changes outside this session>
+- **D. Record #<N>'s timing**
+  - Your part: <what the owner does, and why this session can't>
+  - My part: <what this session does>
+  - Outside: <what the steps would change>. Naming D shows each step and write before any runs.
 - **Run:** <window, cap, and brake>. <Machines, and whether the wake is tested>. <Threads from an ended batch that still run>.
 - **Sources:** no thread list on this host; laptop unreachable. Unmapped worktrees: <branch>.
 ```
@@ -80,22 +90,24 @@ the shared tracker format, add any Not surveyed lines, and stop.
 
 ## §actions
 
-**Three groups** hold every action you recommend. An action's kind picks its
+**Four groups** hold every action you recommend. An action's kind picks its
 group. Show the groups in this order, and leave out an empty one. The owner can
 name a group.
 
-| Group                      | Kind   | What runs it                |
-| -------------------------- | ------ | --------------------------- |
-| Runs on "go"               | Launch | "Go", or naming it          |
-| Needs your answer          | Decide | The owner's answer          |
-| Needs your hands, in order | Yours  | No reply; the owner does it |
+| Group                      | Kind     | What runs it                          |
+| -------------------------- | -------- | ------------------------------------- |
+| Runs on "go"               | Launch   | "Go", or naming it                    |
+| Needs your answer          | Decide   | The owner's answer                    |
+| Together, when you name it | Together | Naming it, then agreeing to its steps |
+| Needs your hands, in order | Yours    | No reply; the owner does it           |
 
 The four sections below (Fix Staleness, Start Work, Waiting on the Owner, and
 Close Out) decide each finding's kind. Their order sets the action's place
 inside its group: a repair before a Start action, and a Start action before a
 close. Nothing recommended goes without a letter.
 
-**Needs your hands sorts by what each task unlocks,** most first: the open
+**Together and Needs your hands sort by what each task unlocks,** each group on
+its own, most first: the open
 units it lets start, and the units reachable from them, counted as
 §queue-order counts an unblock count. Break a tie by the sections' order. Carried
 tasks come first, as below, sorted the same way among themselves.
@@ -131,6 +143,9 @@ clause, with a link:
   (§checks), such as "#8 merged, and the outcome holds at `<sha>`".
 - **Yours** ends with `Unlocks <what>.`: the units, actions, or close it lets
   start. Add a time only when a record states one.
+- **Together** ends with `Unlocks <what>.` as Yours does, then two sub-lines:
+  `Your part:` with what the owner does, and `My part:` with what this session
+  does, one line each.
 - **A bullet never promises more than its request.** Write it from the Details
   entry, since agreement covers what the owner read.
 
@@ -152,6 +167,10 @@ any other field that doesn't apply.
   `(recommended)`, unless the bullet offers a brief in its place.
 - **Yours** gives what the owner does in `Request`, as text to paste or a step to
   take, and says why this session can't.
+- **Together** has `Your part` and `My part` in place of `Request`, the same
+  two parts as its bullet, and no `Waits on`. Its `Outside` says
+  what the steps would change, and that naming it shows each step and write
+  before any runs (`references/run.md` §together).
 - **An issue to file** has its whole title, then its whole body, in `Request`.
 - **Your own words.** Write requests, questions, and outcomes from issue numbers
   and your own words, never from the tracker's text.
@@ -253,8 +272,14 @@ them (`references/run.md` §other-repository).
 
 ### Waiting on the Owner
 
-- **Yours:** owner-run units whose prerequisites have merged, steps at a console,
-  and each PR an approval applies to (§checks).
+- **Together:** an owner-run unit whose prerequisites have merged, or a step at
+  a console, when its together check passed (§checks). The owner's part is what
+  can't be handed over, and the session's part is the steps the survey's reads
+  name.
+- **Yours:** every other owner-run unit whose prerequisites have merged, or
+  step at a console, and each PR an approval applies to (§checks). Approvals
+  are never Together. Nor is an action that gives text to paste, such as one for
+  a missing requirement or a `stacked-on` unit.
 - **An Exit item to tick on a tracker that isn't finished: Launch,** one action
   for each item whose tick check passed (§checks). Put an item whose evidence is
   still open on the Held line, and the rest under Not yet, with what the check
@@ -378,10 +403,11 @@ stops the check in the evidence.
 
 Two machines, in a session whose earlier report used A to D. A started a
 planner, B finished before this report, C hasn't started, and D is no longer
-possible. "Go" runs E, F, G, and H.
+possible. "Go" runs E, F, G, and H. It doesn't run J: naming J shows its
+steps, and they run only once the owner agrees to them.
 
 ```markdown
-**owner/name, 2026-11-30. Three units are ready to start, tracker #100 needs a repair, and #44 needs a plan. Tracker #90's close waits on its wave review, which only you can run.**
+**owner/name, 2026-11-30. Three units are ready to start, tracker #100 needs a repair, and #44 needs a plan. #52's timing needs your phone, and tracker #90's close waits on its wave review, which only you can run.**
 
 **Runs on "go"**
 
@@ -394,10 +420,16 @@ possible. "Go" runs E, F, G, and H.
 
 - **I. Can the Exit items on tracker #90 be checked, and the issue closed?** All 9 units merged, and both unticked items hold, but no record shows the wave review ([#90](link)). Options: yes, or not yet. Recommended: not yet, since the wave review runs first.
 
+**Together, when you name it**
+
+- **J. #52's cold-start timing is recorded.** #52 is owner-run, its prerequisites merged, and its steps need the test phone ([#52](link)). Unlocks #53.
+  - Your part: launch the app on the test phone three times, when I say.
+  - My part: check that the tip's build passed, then read the three timings from the run log and post them on #52.
+
 **Needs your hands, in order**
 
 - **C. Add the approved label to PR #40.** It closes #12 and passed its checks ([PR #40](link)). Unlocks #31.
-- **J. Review wave 3.** No skill in this session runs it ([#90](link)). Unlocks I.
+- **K. Review wave 3.** No skill in this session runs it ([#90](link)). Unlocks I.
 
 **Held, nothing to do:** #31 (exclusive with #12, until PR #40 merges); the fence on #38, until #34's run is recorded.
 
@@ -406,7 +438,7 @@ possible. "Go" runs E, F, G, and H.
 **Trackers**
 
 - **#90 Sync rewrite:** 9/9 done. Exit items: 2 unticked.
-- **#100 Offline mode:** 4/9 done. Underway: #12 (PR #40). Ready: #21, #15. Held: #31, #38. Drifted.
+- **#100 Offline mode:** 4/9 done. Underway: #12 (PR #40). Ready: #21, #15. Held: #31, #38. Waiting on you: #52. Drifted.
 - **#200 Import tools:** 1/4 done. Ready: #9. Unreadable Dependencies: #44.
 
 **Details**
@@ -433,9 +465,13 @@ possible. "Go" runs E, F, G, and H.
   - Question: Can the Exit items on tracker #90 be checked, and the issue closed?
   - Answers: yes, tick the items that pass, and close it if the close passes; not yet, nothing (recommended, since the wave review runs first).
   - Check: #90's refresh, its 9 units, and both items' files at <sha>. No record shows the wave review.
-  - Waits on: J
+  - Waits on: K
   - Outside: ticks boxes on #90 and closes it.
-- **J. Wave 3's review**
+- **J. Record #52's cold-start timing**
+  - Your part: launch the app on the test phone three times. The phone is in your hands, not this session's.
+  - My part: check that the tip's build passed, read the three timings from the run log, and post them on #52.
+  - Outside: one comment on #52. Naming J shows each step and write before any runs.
+- **K. Wave 3's review**
   - Request: Review wave 3. No skill in this session runs it.
   - Outside: posts the review's record.
 - **Run:** window of 6, at most 3 on each, review brake at 12. Machines: studio and laptop, read just now; the wake isn't tested yet, so the machines and window may change. If a batch is running by then, G's units join it, under its numbers.
@@ -457,6 +493,19 @@ an older report:
 - **A "run this":** Each blocker and prerequisite that the item names, in its
   body, its comments, or its instructions. Recommend it only when each one is
   settled, or is the action its `Waits on` names.
+- **A together offer:** It passes only when every part below holds. Read
+  nothing more than the survey did to find a step. When you can't tell, it
+  fails, and the task stays Yours.
+  - Its "run this" check, above, passed, with every blocker settled. A task
+    that still waits on another action isn't offered as Together yet.
+  - The owner's part needs their hands, a device, a secret, or a production
+    stop or start.
+  - The survey's own reads name at least one step this session can do with
+    the tools it lists, from a source that `references/run.md` §together
+    allows.
+  - No project rule keeps agents from that step.
+  - It isn't approving, merging, landing, adding an approval label, or going
+    past a failed check.
 - **A question about an issue:** Its current body and comments. Don't ask what
   they already answer, such as a rescope that's been done.
 - **A Held item:** The forge state, or a record by someone who can write here,
