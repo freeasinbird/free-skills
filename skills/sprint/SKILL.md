@@ -95,25 +95,27 @@ listed units.
 
 ## The Sprint Action
 
-List one sprint action, in a group of its own named Sprint, after Start work.
-Its kind is Launch. It's a Start action (item 4 of standup's closed list)
+List one sprint action in standup's Runs on "go" group, under its own letter,
+right after the Start actions, or where they would sit when there are none. Its kind is Launch. It's a Start action (item 4 of standup's closed list)
 whose units each wait on a merge, so it starts unit by unit and is spent unit
 by unit. As with any unit that standup starts once something else finishes,
 its start checks run when its wait clears, not at the agreement. Its units run
 under the shared limit that standup states for Start actions. Give it
-standup's fields, and these lines:
+standup's bullet and Details entry, with these fields in Details:
 
-```text
-<n>. Launch: sprint over <k> units, each started when what it waits on merges
-   Request: <the units in queue order, with #24 already planned>
-   Units: #22 after #17; #24 after #17 and #19; #31 after #12 (exclusive,
-     stated by #31's body, @someone, read, can't write here)
-   Ends: <the end time>, or sooner at a stop (red default branch, a unit
-     that ended without a report, an unclear launch, or your word)
-   Wake: <tested when the batch starts, or what replaces it here>
-   Not in the sprint: #40 (owner-run), #41 (fenced)
-   Outside: planners and implementers for these units, as they start
+```markdown
+- **<letter>. Sprint over <k> units,** each started when what it waits on merges. <one clause of evidence, with a link>.
+
+- **<letter>. Sprint over <k> units**
+  - Request: <the units in queue order, with #24 already planned>
+  - Units: #22 after #17; #24 after #17 and #19; #31 after #12 (exclusive, stated by #31's body, @someone, read, can't write here)
+  - Ends: <the end time>, or sooner at a stop (red default branch, a unit that ended without a report, an unclear launch, or your word)
+  - Wake: <tested when the batch starts, or what replaces it here>
+  - Not in the sprint: #40 (owner-run), #41 (fenced)
+  - Outside: planners and implementers for these units, as they start
 ```
+
+The first bullet sits in Runs on "go", and the second under Details.
 
 **List a unit** when it's open, on a readable surveyed tracker, in the target,
 not underway, and held by nothing but one of these:
@@ -156,10 +158,10 @@ Read the owner's reply under standup's `references/run.md`, in its
 `§agreement` section. For a sprint, add these:
 
 - **"Go" covers the whole sprint action** with the other Launch actions. So
-  does its number, or "the sprint".
+  does its letter, or "the sprint".
 - **A unit or a tracker that the owner names covers only that unit,** or only
   that tracker's listed units. The rest of the list stays unagreed, under the
-  same number.
+  same letter.
 - **"Start what's ready" doesn't cover it,** in a request or in a reply, since
   none of its units is ready.
 - **The owner can narrow it,** as in "go, sprint without #30". Units left out
@@ -414,7 +416,7 @@ stop holds every launch at once:
 2. Stop a wait command that you run yourself.
 3. Record the stop. Show every agreed action that hasn't started as waiting
    on the owner, standup's included, with the sprint action's unstarted units
-   still under its number.
+   still under its letter.
 4. Tell the owner once: the stop, what still runs, and what would restart it.
 5. With no batch, end the sprint now (see End the Sprint).
 
@@ -455,7 +457,7 @@ again, such as "resume the sprint", or "continue the batch" about this one:
 Keep the sprint in standup's steps file, and write each change before you act
 on it:
 
-- **The agreement:** the owner's words, the action's number, and the units as
+- **The agreement:** the owner's words, the action's letter, and the units as
   agreed, each with the issues it waits on and its plan state.
 - **The limits:** the end time, and a stop the owner turned off.
 - **The watch list,** the wake in use, and the wait command's ID while you
