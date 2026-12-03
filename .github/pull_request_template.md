@@ -9,7 +9,8 @@
      the keyword to close several (`Closes #11, closes #12`), since a bare
      list `Closes #11, #12` closes only the first. Reference
      related-but-unfinished issues with a plain `#N` (e.g. `Refs #N`) and
-     leave those for a human. -->
+     leave those for a human. When the issue's author can't write to the
+     repository, say so and name the author. -->
 
 ## Scope
 
