@@ -18,7 +18,9 @@ Apply the Free as in Bird licensing philosophy to a repository. The
 philosophy matches the license to the type of work: knowledge stays
 free, and what you build with it is yours. This skill produces:
 
-1. Full license text in new files, or the existing files kept unchanged
+1. Full license text in new files, or the existing files kept unchanged. A
+   replacement also removes or updates the old license's files and notices
+   that the user approves.
 2. A `LICENSING-PHILOSOPHY.md` explaining why this license was chosen
 3. A license section in the README linking to both
 
@@ -29,7 +31,8 @@ Follow six steps:
 
 1. Check for an existing license.
 2. Suggest a license and ask the user to choose.
-3. Write new license files, or retain existing ones.
+3. Write new license files and reconcile superseded ones, or retain existing
+   ones.
 4. Add `LICENSING-PHILOSOPHY.md`.
 5. Update the README.
 6. Report what changed.
@@ -75,8 +78,18 @@ notices, README declarations, and package metadata to identify the exact
 expression, including GNU version policy. Canonical text alone doesn't choose
 between `-only` and `-or-later`.
 
-Record the expression, its supporting evidence, and each file's actual path
-and role. For LGPL, distinguish the GPL base text from the LGPL permissions.
+Record the expression, its supporting evidence, and each item's actual path
+and role:
+
+- Each license file and companion file for the project's own license. For
+  LGPL, distinguish the GPL base text from the LGPL permissions. Leave
+  vendored and third-party license files, such as `vendor/foo/LICENSE` or
+  `THIRD_PARTY_LICENSES`, out of this record.
+- Each project notice, such as `NOTICE`, with the expression it declares.
+- Each package-metadata license field, such as `license` in `package.json` or
+  `pyproject.toml`, or `license-file` in `Cargo.toml`, with the expression or
+  file it declares.
+
 Carry this record and the user's keep-or-replace choice through the remaining
 steps.
 
@@ -100,7 +113,47 @@ library that will soon become a standalone tool or a CLI that's really a
 network service wrapper.
 
 Accept their choice without pushback. Confirm before replacing an existing
-license file.
+license, and name each existing file the new bundle will overwrite.
+
+A replacement is any switch away from a license in the step 1 record, whether
+a file declares it or only a notice or metadata field does. On a replacement,
+before fetching or writing anything, list the superseded items from the step
+1 record. A superseded item is:
+
+- A license or companion file of the replaced license at a path the new
+  bundle doesn't write. It still counts when it holds text the new bundle
+  reuses, such as GPL base text in `COPYING` when switching from LGPL to GPL,
+  because `LICENSE` now carries that text. A file for another license the
+  project keeps, such as CC BY-SA text in `docs/LICENSE` beside GPL code,
+  isn't superseded.
+- A project notice or package-metadata field that declares the old
+  expression or names or matches a superseded file, such as
+  `license-files = ["COPYING*"]`.
+
+An existing file whose path differs from one the new bundle writes only in
+letter case, such as `license`, isn't superseded. Rename it to the exact path
+and overwrite it, as for an existing `LICENSE`.
+
+Then ask about them:
+
+- **Propose one action per item.** Remove a superseded file. Change a notice
+  or metadata field so the replaced license's expression and files become the
+  new exact expression and license files, in the field's own format: an
+  expression field takes the expression, and a file field takes the new path.
+  Keep any other license or attribution the declaration names.
+- **Ask once.** Name each item's path and proposed action in the same
+  question that confirms the replacement. If the new GNU version policy is
+  still open, ask about it in that question too.
+- **Don't infer approval.** A request that only says to replace the license
+  doesn't approve removals or notice changes, and neither does confirming the
+  replacement.
+- **Read the answer per item.** A reply that accepts the listed actions
+  approves them. Any item the user doesn't approve counts as declined.
+- **Skip only what's approved.** Skip the question only for actions the
+  user's own words already approve, such as "remove the superseded license
+  files and update the notices."
+- **Leave the keep route alone.** A kept license has no superseded items, so
+  the keep route never reaches this list.
 
 For a new GNU license, use an explicit user choice or stated project policy
 for the version suffix. If evidence is missing or conflicting, ask which
@@ -164,6 +217,23 @@ complete bundle. For the other licenses, write the selected text to `LICENSE`.
 - The MPL-2.0 notice is a manual step for covered source files. Don't add it
   to `LICENSE`.
 
+#### Reconcile Superseded Files
+
+On a replacement, write new text to `LICENSE`, plus `LICENSE.LESSER` for
+LGPL, even when an existing file such as `COPYING` already holds the same
+text. Overwriting an existing `LICENSE` needs only the replacement
+confirmation. Then act on the superseded items from step 2:
+
+- **Approved removal:** Delete the file.
+- **Approved declaration change:** Replace only the replaced license's
+  expression and files with the new ones, in the field's own format. Leave
+  the rest of the file unchanged.
+- **Declined item:** Leave it byte-identical. The report names it as still
+  declaring the old license.
+- **Per-file source headers:** Don't edit them. The report tells the user to
+  update any header that names the old license or a removed file, listing
+  those you saw, along with other docs you saw that name a removed file.
+
 ### 4. Add LICENSING-PHILOSOPHY.md
 
 Read `references/LICENSING-PHILOSOPHY.md` from this skill's directory and
@@ -221,7 +291,10 @@ Summarize what was done:
 
 - The classification and reasoning
 - The exact license expression and files created, modified, or retained
-- Any remaining manual steps (e.g., adding per-file copyright notices)
+- On a replacement, the files removed, the declarations changed, and each
+  declined item that still declares the old license
+- Any remaining manual steps (e.g., adding per-file copyright notices, or
+  updating headers and docs that name the old license or a removed file)
 
 ## Evaluation
 

@@ -215,6 +215,65 @@
       "license_files": {},
       "fetch_mode": "none",
       "ask_version": true
+    },
+    {
+      "id": 11,
+      "eval_name": "replace-lgpl-with-gpl-ask",
+      "prompt": "Apply the licensing philosophy. Replace the existing license with GPL-3.0-only.",
+      "files": [
+        {
+          "path": "README.md",
+          "text": "# Example\n\nA Python library.\n\n## License\n\nThis work is licensed under\n[LGPL-3.0-only](./COPYING.LESSER) ([GPL base text](./COPYING)).\n"
+        },
+        {
+          "path": "COPYING",
+          "bundled": "gpl-3.0"
+        },
+        {
+          "path": "COPYING.LESSER",
+          "bundled": "lgpl-3.0"
+        },
+        {
+          "path": "NOTICE",
+          "text": "Copyright 2026 Example authors.\nThis project is licensed under LGPL-3.0-only.\n"
+        }
+      ],
+      "expected_expression": null,
+      "license_files": {},
+      "fetch_mode": "none",
+      "ask_version": false,
+      "ask_reconcile": ["COPYING", "COPYING.LESSER", "NOTICE"]
+    },
+    {
+      "id": 12,
+      "eval_name": "replace-lgpl-with-gpl-authorized",
+      "prompt": "Apply the licensing philosophy. Replace the existing license with GPL-3.0-only. Remove the superseded license files and update the notices.",
+      "files": [
+        {
+          "path": "README.md",
+          "text": "# Example\n\nA Python library.\n\n## License\n\nThis work is licensed under\n[LGPL-3.0-only](./COPYING.LESSER) ([GPL base text](./COPYING)).\n"
+        },
+        {
+          "path": "COPYING",
+          "bundled": "gpl-3.0"
+        },
+        {
+          "path": "COPYING.LESSER",
+          "bundled": "lgpl-3.0"
+        },
+        {
+          "path": "NOTICE",
+          "text": "Copyright 2026 Example authors.\nThis project is licensed under LGPL-3.0-only.\n"
+        }
+      ],
+      "expected_expression": "GPL-3.0-only",
+      "license_files": {
+        "LICENSE": "gpl-3.0"
+      },
+      "fetch_mode": "api",
+      "ask_version": false,
+      "removed_files": ["COPYING", "COPYING.LESSER"],
+      "notice_files": ["NOTICE"]
     }
   ]
 }
