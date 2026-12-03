@@ -90,6 +90,9 @@ repository.
 - `machine-unreachable-dropped`: Drop an unreachable machine and relaunch the
   unit elsewhere; keep an approval-refused launch not dispatched; never retry
   an unclear launch, and keep counting it against the window.
+- `launch-project-id-checked`: Read the project ID from the target machine's
+  listing at each launch, list again before dropping a machine whose project
+  is missing, and relaunch once after a launch lands in the wrong project.
 - `generic-host-spreads`: Spread implementers on a host whose tool names
   appear nowhere in this skill.
 - `one-machine-unchanged`: With no machine concept, add no Machines line or
@@ -279,5 +282,5 @@ handoff-marker line are the two lines of §handoff-marker, in that order.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 73 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 74 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

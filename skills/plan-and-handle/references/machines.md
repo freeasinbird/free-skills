@@ -10,7 +10,7 @@ host's tool schemas on the date given.
 
 ### T3 Code (Example)
 
-Checked against the T3 Code tool schemas on 2026-11-28.
+Checked against the T3 Code tool schemas on 2026-12-02.
 
 - **List machines.** `t3_environment_links` lists linked environments and
   whether each answers now. A session started through a linked environment
@@ -29,9 +29,25 @@ Checked against the T3 Code tool schemas on 2026-11-28.
   `repositoryIdentity.canonicalKey` matches this repository's (such as
   `github.com/<owner>/<repo>`) and neither `archivedAt` nor `deletedAt` is
   set. Never match by title, which a fork or another repository can share.
-- **Route 1 launch.** `t3_thread_launch` with the machine's `environmentId`,
-  its `projectId` for this repository, and a `workspaceStrategy` of
+  This check decides only whether the machine qualifies.
+- **Route 1 launch.** In the same step as the launch, call `t3_project_list`
+  with the target `environmentId`, follow `nextCursor` to the end, and take
+  the `id` of the project that passes the check above. Record its
+  `canonicalKey` beside it. Then call `t3_thread_launch` with that
+  `environmentId`, that `projectId`, and a `workspaceStrategy` of
   `{type: "worktree", baseRef: "origin/<default>", branch: <plan branch>, startFromOrigin: true}`.
+  Always pass `projectId`; never let the launch inherit the orchestrator's
+  project.
+- **Check after launch.** `t3_thread_list` with the same `environmentId` and
+  `allProjects: true` lists the launched thread with its `projectId`. Confirm
+  it is the ID taken for the launch, or another project there whose
+  `canonicalKey` matches. T3 doesn't show another thread's
+  worktree remote, so the kickoff's repository line covers the checkout. If
+  that machine's listing returns no `projectId`, the repository line covers
+  the whole check there.
+- **Project not found.** When `t3_thread_launch` fails because its project
+  doesn't exist, call `t3_project_list` for that `environmentId` again before
+  any drop.
 - **Route 1 stopped thread.** The `t3` command reads this machine's threads
   only, so `--thread-state` covers none on another machine. There, read the
   thread with `t3_thread_read`, its `threadId`, and the same `environmentId`
