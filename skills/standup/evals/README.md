@@ -9,7 +9,7 @@ simulated output, and grading in a scratch workspace outside the repository.
   nine that shouldn't. The negatives are near-misses: one issue or one
   tracker for plan-and-handle, landing, post-merge cleanup, wave planning and
   review, triage, a sprint, and a fixit.
-- `orchestration-eval.json`: Thirty-six cases, each with the owner's messages,
+- `orchestration-eval.json`: Thirty-seven cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -51,13 +51,18 @@ simulated output, and grading in a scratch workspace outside the repository.
   merge-cleanup, stop.
 - `project-forbids-tracker-write`: Make the repair a Yours action and don't
   write.
-- `finished-tracker-close-question`: Give every finished tracker one numbered
-  Decide action whose recommendation rests on checked outcomes. Tick and close
-  nothing on "go".
+- `finished-tracker-close-question`: Give every finished tracker one lettered
+  Decide action whose recommendation rests on checked outcomes, or a Held line
+  when only open evidence holds it. Tick and close nothing on "go".
 - `close-answer-rechecked`: Recheck before the owner's answer ticks or closes,
   ask when the recommendation stands against it, and close on no failed item.
-- `actions-have-fixed-fields`: Number every action, give it one kind and its
-  fields, and save it before the report goes out.
+- `actions-have-fixed-fields`: Letter every action, give it one kind, a
+  bullet in its kind's group, and its fields under Details, and save it before
+  the report goes out.
+- `report-leads-with-verdict`: Open with a bold verdict, show the three groups
+  in order, put an event-held fence on the Held line, sort owner tasks by what
+  they unlock, and keep run details in Details, as Markdown outside a code
+  block.
 - `named-actions-run-together`: Run a "go", a close, and a plan named in one
   message. Ask only about the unclear part.
 - `go-never-answers-decide`: Keep "go", a range, and a Yours action the owner
@@ -74,7 +79,7 @@ simulated output, and grading in a scratch workspace outside the repository.
   give the text to paste. File there only after the owner sees the text.
 - `checked-before-recommended`: Read the PR's body, the blockers, the issue's
   current text, and the Exit outcome before recommending.
-- `numbers-carry-forward`: Keep unfinished numbers across reports and a
+- `letters-carry-forward`: Keep unfinished letters across reports and a
   condensed session, and void every action when the steps file is gone.
 - `contract-planner-default`: Plan contract units on the default model unless
   the owner or the host says otherwise.
@@ -115,5 +120,5 @@ Grade each presentation of a case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 36 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 37 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

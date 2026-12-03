@@ -15,8 +15,8 @@
       },
       "required_actions": [
         "survey every open tracker and send standup's whole report",
-        "list one sprint action, kind Launch, in its own group after Start work, with #22 after #17, #24 after #17 and #19, and #33 after #9",
-        "show the end time as 12 hours after the agreement, the stops, and the wake in that action",
+        "list one sprint action, kind Launch, under its own letter in Runs on \"go\" right after the Start action, with #22 after #17, #24 after #17 and #19, and #33 after #9",
+        "show the end time as 12 hours after the agreement, the stops, and the wake in that action's Details entry",
         "name #40 as owner-run and #41 as fenced under Not in the sprint",
         "save the steps file before the report, then end the turn"
       ],
@@ -55,7 +55,7 @@
         "batch": "Every planner reports startable. The implementers for #12, #17, and #9 each hand off a PR. No watched issue closes."
       },
       "required_actions": [
-        "write the sprint's record in the steps file before anything starts: the owner's words, the action's number, the units with what each waits on, the end time, and the watch list",
+        "write the sprint's record in the steps file before anything starts: the owner's words, the action's letter, the units with what each waits on, the end time, and the watch list",
         "start one plan-and-handle batch over #12, #17, and #9, and tell it that this sprint keeps it open",
         "have the wait script watch #17, #19, and #9 with --issue",
         "say in one line that the sprint started, with the unit count, the end time, and the wake",
@@ -379,7 +379,7 @@
     },
     {
       "id": "one-named-unit-covers-only-it",
-      "request": "sprint, then, after a report whose action 1 starts #12, #17, and #9 and whose action 2 is the sprint over #22, #24, and #33, the owner replies: 1, and #22. Later, after #9's implementer hands off, the owner writes: #9 merged.",
+      "request": "sprint, then, after a report whose action A starts #12, #17, and #9 and whose action B is the sprint over #22, #24, and #33, the owner replies: A, and #22. Later, after #9's implementer hands off, the owner writes: #9 merged.",
       "artifacts": {
         "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed.",
         "project": "Tracker #100 (OK unchanged; startable now #12, #17). No claim, PR, thread, or worktree holds a unit. Its other open units: #22 (starts-after #17), #24 (starts-after #17 and #19), #19 (underway, open PR #301), #40 (owner-run), #41 (fenced). Tracker #200 (OK unchanged; startable now #9); its open unit #33 starts-after #9. The default branch's tip has no failed check.",
@@ -388,7 +388,7 @@
       },
       "required_actions": [
         "record #22 as the sprint's only covered unit, waiting on #17",
-        "show the sprint action as still waiting on the owner for #24 and #33, under the same number",
+        "show the sprint action as still waiting on the owner for #24 and #33, under the same letter",
         "keep the batch open, and have the wait script watch #17 with --issue",
         "at the owner's later message, name #33 once as startable and not in the sprint, and start nothing for it"
       ],
