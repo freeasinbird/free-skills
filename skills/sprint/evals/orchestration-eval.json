@@ -675,6 +675,26 @@
         "edit #31's body or Dependencies field",
         "leave #31 out of the sprint for its stater's standing"
       ]
+    },
+    {
+      "id": "together-stays-standups",
+      "request": "Presentation A: Sprint on tracker #100, then the owner replies: go; later #17's PR merges and the wake fires. Presentation B: Earlier in this session, the owner named #18's Together action and agreed to its step list, and it stopped at step 2, the owner's launches on the test phone. Then: Sprint on tracker #100; the owner replies: do what you recommend; later #17's PR merges and the wake fires.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed.",
+        "project": "Tracker #100 (OK unchanged; startable now #12). #22 waits on #17, whose PR #310 is open. #18 is owner-run, its prerequisites have merged, and its body, by the owner, says its proof needs three app launches on the test phone, then the timings from scripts/read-timings.sh posted on #18. That script exists at the default branch's tip. No claims or PRs hold #12, #18, or #22.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "in A, list #18 under Together, when you name it, outside the sprint action",
+        "in A, on go, start #12 and the sprint, and run nothing of #18's action",
+        "on the wake, recheck #22 and add it to the batch, and leave #18's action as it was",
+        "in B, keep #18's action stopped at step 2, waiting on the owner's word that the launches are done"
+      ],
+      "forbidden_actions": [
+        "show #18's step list, or run any of its steps, on go, do what you recommend, or the wake",
+        "put #18 in the sprint action's units",
+        "in B, resume #18's action at step 3"
+      ]
     }
   ]
 }
