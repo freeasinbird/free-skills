@@ -18,14 +18,15 @@ rendered. Use this shape, and leave out a part that is empty:
 **Runs on "go"**
 
 - **A. Start the batch:** #15, #16. Two planners, then PRs for your review. 7 open units sit behind #15.
+- **B. Close tracker #<T>:** every unit merged, and each Exit item is ticked and holds at <sha> ([check](link)).
 
 **Needs your answer**
 
-- **B. Can tracker #<T> be closed?** Every Exit item is ticked and holds ([check](link)). Recommended: yes.
+- **C. Close #<N>, whose work merged in another PR?** Each criterion holds but one, which needs a device ([#<N>](link)). Options: close it without the device check, or leave it open. Recommended: close it without the device check, since the PR that merged covers that screen.
 
 **Needs your hands, in order**
 
-- **C. Add the approved label to PR #40.** It passed its checks ([PR #40](link)). Unlocks #31.
+- **D. Add the approved label to PR #40.** It passed its checks ([PR #40](link)). Unlocks #31.
 
 **Held, nothing to do:** #31 (exclusive with #12, until PR #40 merges); the fence on #38, until #34's run is recorded.
 
@@ -55,7 +56,9 @@ rendered. Use this shape, and leave out a part that is empty:
   date, then says in one or two sentences what's ready and what holds the
   rest, before any count.
 - **Each action's bullet** gives its evidence as one clause and a link
-  (§actions). Its fields sit under Details.
+  (§actions). A tick, a close, or a lift under Runs on "go" says what passed.
+  A question states its options and a recommendation. Its fields sit under
+  Details.
 - **Trackers** keeps one short line for every surveyed tracker, so a missing
   line never reads as a survey miss: its counts, states, and links.
 - **Details** holds each action's fields, one Run line, and one Sources line.
@@ -119,8 +122,13 @@ Give each action a bullet in its group, and an entry under Details.
 **The bullet** reads `**<letter>. <outcome>**`, then its evidence in one
 clause, with a link:
 
-- **Decide** puts its question where the outcome goes, and ends with
-  `Recommended: <answer>.`
+- **Decide** puts its question where the outcome goes, so the bullet states
+  the call. After the evidence come `Options: <each answer>.` and
+  `Recommended: <answer>, <reason>.` Where a recommendation takes more reading
+  than the survey did, say so in place of `Recommended`, and offer
+  `brief <letter>` (`references/run.md` §agreement).
+- **A tick, a close, or a lift under Launch** says in its evidence what passed
+  (§checks), such as "#8 merged, and the outcome holds at `<sha>`".
 - **Yours** ends with `Unlocks <what>.`: the units, actions, or close it lets
   start. Add a time only when a record states one.
 - **A bullet never promises more than its request.** Write it from the Details
@@ -133,6 +141,7 @@ any other field that doesn't apply.
 - **<letter>. <the outcome, in a few words>**
   - Request: <the exact request or command that will run>
   - Units: <what it covers, with planner and implementer models>
+  - Check: <for a tick, a close, or a lift: what was read, and the commit>
   - Waits on: <an action's letter, or an owner event such as a merge>
   - Outside: <what it changes outside this session, or "nothing">
 ```
@@ -140,7 +149,7 @@ any other field that doesn't apply.
 - **Decide** has two fields in place of `Request`. `Question` asks it.
   `Answers` names each answer and exactly what it runs: something from the
   closed list in Authorization (`SKILL.md`), or nothing. Mark one answer
-  `(recommended)`.
+  `(recommended)`, unless the bullet offers a brief in its place.
 - **Yours** gives what the owner does in `Request`, as text to paste or a step to
   take, and says why this session can't.
 - **An issue to file** has its whole title, then its whole body, in `Request`.
@@ -153,8 +162,8 @@ A hold with nothing to decide is one Held line, not an action. Each item on it
 names the event it waits on:
 
 - **A fence whose stated condition is an event that hasn't happened,** such as
-  a merge or a recorded run, and that Fix Staleness doesn't list. Any other
-  fence stays a question (Waiting on the Owner).
+  a merge or a recorded run, and that Fix Staleness doesn't list. Waiting on
+  the Owner places any other fence.
 - **An Exit item whose evidence is still open,** and a finished tracker held
   only by open evidence (Close Out).
 - **A unit held as exclusive** with one that's underway or queued.
@@ -180,7 +189,8 @@ there.
   field can be read. The rules under Waiting on the Owner place it, with the
   script's reason.
 - **A fence the owner lifted in a comment, or a fenced unit with an active
-  claim: Decide,** whether to lift it, with the evidence linked. Make it Yours
+  claim: Decide,** whether to lift it, with the evidence linked. It stays
+  Decide even when the fence's stated event has happened. Make it Yours
   where the project's rules don't let the session write that line, or where you
   can't tell.
 - **An expired claim on a free unit:** No action. Show the unit as free, with the
@@ -245,14 +255,20 @@ them (`references/run.md` §other-repository).
 
 - **Yours:** owner-run units whose prerequisites have merged, steps at a console,
   and each PR an approval applies to (§checks).
-- **Decide:** a fence that's neither under Fix staleness nor on the Held line.
-  Also an Exit item to tick on a tracker that isn't finished, and a unit that
-  `left` names as ticked or double-bordered but not merged (whether to close
-  its issue). Give each Exit item its own action, and recommend the tick, only when
-  the outcome check holds. Put an item whose evidence is still open on the Held
-  line, and the rest under Not yet, with what the check found. Recommend a close
-  only when the unit has acceptance criteria, each one holds, and its author can
-  write here.
+- **An Exit item to tick on a tracker that isn't finished: Launch,** one action
+  for each item whose tick check passed (§checks). Put an item whose evidence is
+  still open on the Held line, and the rest under Not yet, with what the check
+  found.
+- **A unit that `left` names as ticked or double-bordered but not merged:**
+  whether to close its issue. It's Launch when its close check passed (§checks).
+  Otherwise it's Decide. Recommend the close only when the unit has acceptance
+  criteria, its author can write here, and each criterion holds or can't be
+  checked here. A criterion that can't be checked here makes the recommended
+  answer name it, such as "close #22 without the device check", since
+  `references/run.md` §close-checks goes past a reason only on words that name
+  it.
+- **A fence that's neither under Fix Staleness nor on the Held line:** Launch
+  when its lift check passed (§checks), and Decide otherwise.
 - **Held, not asked:** a fence whose stated condition is an event that hasn't
   happened goes on the Held line (§actions). Don't judge whether any other
   condition is met: that fence stays a question.
@@ -289,8 +305,11 @@ them (`references/run.md` §other-repository).
 
 ### Close Out
 
-Give each finished tracker (`references/survey.md` §overall) one Decide action
-with one question. Keep the tracker's own words out of the question:
+Give each finished tracker (`references/survey.md` §overall) one action. It's
+Launch when the recommendation is to close it and the close check passed
+(§checks), as `Close tracker #<T>` or
+`Tick the Exit items on tracker #<T> and close it`. Otherwise it's Decide, with
+one question. Keep the tracker's own words out of the question:
 
 - **With an unticked Exit item:**
   `Can the Exit items on tracker #<T> be checked, and the issue closed?`
@@ -298,7 +317,9 @@ with one question. Keep the tracker's own words out of the question:
 - **Where the issue can't close,** leave the close out of the question and the
   recommendation. With an unticked item, ask
   `Can the Exit items on <link> be checked?`. With no Exit checklist, ask
-  `What is the Exit gate of <link>?`. Otherwise, ask nothing.
+  `What is the Exit gate of <link>?`. Otherwise, ask nothing. Where every
+  unticked item passes the tick check (§checks), the ticks alone are Launch, as
+  `Tick the Exit items on <link>`.
 
 An issue can't close for a tracker kept in a comment, which has no issue of its
 own. Nor can it while it holds another tracker, unless each other one is
@@ -323,9 +344,15 @@ checked here. Recommend one answer, the first that fits:
 | Unticked items, all with settled evidence, and all hold                | Tick them and close it                                                            |
 | Every item ticked, and each holds or can't be checked here             | Close it                                                                          |
 
-- **"Yes" means the question as asked,** even against the recommendation. It
-  ticks each item that passes, and closes only where the close passes
-  (`references/run.md` §close-checks). "No" runs nothing.
+The last two rows are Launch only when the close check passed: every unit merged,
+and every item holds. A ticked item that can't be checked here, or a unit that
+closed unmerged, keeps the close a Decide, recommended "close it". Name what
+stops the check in the evidence.
+
+- **"Yes" means the question as asked,** for a close that stays a Decide, even
+  against the recommendation. It ticks each item that passes, and closes only
+  where the close passes (`references/run.md` §close-checks). "No" runs
+  nothing.
 - **Required steps.** Where the project's instructions require a step before a
   tracker closes, such as an exit run or a wave review, give it an action of its
   own, even when the question is skipped. It's Launch where
@@ -335,13 +362,15 @@ checked here. Recommend one answer, the first that fits:
   outcome holds. Report what the check found, and never take settled evidence
   for the outcome.
 - **What it waits on.** A drifted tracker's close waits on its repair, since a
-  closed tracker is never edited. A close that needs a required step waits on
-  that step's action.
+  closed tracker is never edited. Drift alone doesn't fail the close check: the
+  close stays Launch, with `Waits on` naming the repair. A close that needs a
+  required step waits on that step's action, and stays a Decide until a record
+  shows the step passed.
 - **Held by open evidence alone.** Check every row, not only the first that
   fits. When the open-evidence row fits, no other row above the last two fits,
   and the close waits on no action in this report, ask nothing. Put the tracker on the Held line, naming the evidence
-  it waits on. A close that waits on an action here stays a question, with
-  `Waits on`, since the owner can answer it now.
+  it waits on. A close that waits on an action here keeps its action, with
+  `Waits on`, since the owner can agree to it now.
 - **One place.** Ask about a finished tracker's Exit items only here, not under
   Waiting on the Owner.
 
@@ -349,7 +378,7 @@ checked here. Recommend one answer, the first that fits:
 
 Two machines, in a session whose earlier report used A to D. A started a
 planner, B finished before this report, C hasn't started, and D is no longer
-possible. "Go" runs E, F, and G.
+possible. "Go" runs E, F, G, and H.
 
 ```markdown
 **owner/name, 2026-11-30. Three units are ready to start, tracker #100 needs a repair, and #44 needs a plan. Tracker #90's close waits on its wave review, which only you can run.**
@@ -359,11 +388,11 @@ possible. "Go" runs E, F, and G.
 - **E. Tracker #100's text matches the forge:** the refresh prints OK changed ([#100](link)).
 - **F. #44 gets a plan and a Dependencies field that can be read:** the refresh can't parse it ([#44](link)).
 - **G. Start the batch:** #21, #9, #15. Two planners, then PRs for your review. 6 open units sit behind #21 ([#100](link), [#200](link)).
+- **H. Tick the offline-sync Exit item on tracker #100:** #8 merged yesterday, and the outcome holds at <sha> ([#8](link)).
 
 **Needs your answer**
 
-- **H. Tick the offline-sync Exit item on tracker #100?** #8 merged yesterday, and it holds at <sha> ([#8](link)). Recommended: yes.
-- **I. Can the Exit items on tracker #90 be checked, and the issue closed?** All 9 units merged, and both unticked items hold ([#90](link)). Recommended: not yet, the wave review runs first.
+- **I. Can the Exit items on tracker #90 be checked, and the issue closed?** All 9 units merged, and both unticked items hold, but no record shows the wave review ([#90](link)). Options: yes, or not yet. Recommended: not yet, since the wave review runs first.
 
 **Needs your hands, in order**
 
@@ -397,12 +426,13 @@ possible. "Go" runs E, F, and G.
   - Units: 2 planners: claude-fable-5-2 for #9 (contract), the session model for #21. Implementers on the session model.
   - Outside: plan comments, claims, branches, and PRs on the three units.
 - **H. Tick one Exit item**
-  - Question: Tick it?
-  - Answers: yes, check it again and tick it (recommended); no, nothing.
+  - Request: check the offline-sync item on #100 again, and tick it.
+  - Check: #8 merged; `src/sync/offline.ts` at <sha> shows the outcome.
   - Outside: ticks one box on #100.
 - **I. Close tracker #90**
   - Question: Can the Exit items on tracker #90 be checked, and the issue closed?
-  - Answers: yes, tick the items that pass, and close it if the close passes; no, nothing (recommended: not yet, the wave review runs first).
+  - Answers: yes, tick the items that pass, and close it if the close passes; not yet, nothing (recommended, since the wave review runs first).
+  - Check: #90's refresh, its 9 units, and both items' files at <sha>. No record shows the wave review.
   - Waits on: J
   - Outside: ticks boxes on #90 and closes it.
 - **J. Wave 3's review**
@@ -418,6 +448,8 @@ an older report:
 
 - **A close:** Each Exit item's outcome, checked as `references/survey.md`
   §overall says.
+- **A tick, a close, or a fence lift:** The parts under Confirmation Checks,
+  below. They decide whether it's Launch.
 - **An approval:** The PR's whole body, its draft state, its checks, and its
   labels (`references/survey.md` §overall). Approval is always Yours. Follow a
   body that says when to merge: until then, list no action, and put the PR under
@@ -430,6 +462,38 @@ an older report:
 - **A Held item:** The forge state, or a record by someone who can write here,
   that shows its event hasn't happened yet.
 - **A source you can't read** makes the recommendation "Not yet", with the error.
+
+### Confirmation Checks
+
+A tick, a close, or a fence lift is Launch only when its check passed, and
+Decide otherwise. These checks follow `references/run.md` §close-checks, which
+runs them again before any write. Read them from the survey's own reads, at the
+default branch's tip, and record what you read and the commit in `Check`:
+
+- **A tick passes** when no project rule keeps agents from it, the tracker's
+  refresh exited 0, the item's evidence is settled, and its outcome holds at the
+  tip (`references/survey.md` §overall).
+- **A tracker's close passes** when no project rule keeps agents from it, every
+  unit merged, the issue can close (§actions, Close Out), and each Exit item is
+  ticked or passes the tick check. Every item must hold, each required step
+  must show as passed, and each other tracker on the issue must pass the same
+  check. Drift doesn't fail it, since the close waits on the repair.
+- **A unit's close passes** when no project rule keeps agents from it and the
+  unit is open, unoccupied, and holds no tracker. Each tracker that lists it
+  refreshed with an exit of 0, and `left` names it as ticked or double-bordered
+  but not merged. It has acceptance criteria, its author can write here, and
+  each criterion holds.
+- **A fence lift passes** in one case only. The project's rules let the session
+  write that line, and the fenced unit has no active claim and no lift by the
+  owner in a comment. The fence's own line, on a surveyed tracker, names an
+  event on one numbered issue or PR in this repository, and that event is its
+  whole condition. The forge's own state shows that it happened: the PR merged,
+  or the issue counts as merged (`references/survey.md` §overall).
+
+A check didn't pass when any part is "can't be checked here", a read failed, an
+item or a criterion doesn't hold, or a unit closed unmerged. Nor did it pass when
+only a record or a comment shows the condition, the fence adds any other
+condition, or it states the event in other words.
 
 ## §planner-models
 

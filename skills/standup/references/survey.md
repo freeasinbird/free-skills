@@ -179,8 +179,8 @@ and never from the tracker's own text, minus these:
 - **Units of an unreadable tracker.**
 - **Units that `left` names as ticked or double-bordered but not merged.** It
   names a double-bordered unit by its chart node's ID. The script still prints
-  them as startable, but their work may be done. Ask the owner whether to close
-  each one.
+  them as startable, but their work may be done. `references/report.md`
+  §actions places each one's close, as Launch or a question.
 - **Units missing from the saved issues,** such as an open PR listed as a unit.
 - **Units in another repository.**
 - **Stacked units.** The script holds every unit with a `stacked-on` target on
