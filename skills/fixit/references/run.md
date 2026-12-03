@@ -165,8 +165,9 @@ this session, after that list went out, agrees to it.
   owner for an answer, or a question is still open in this session, a bare "go",
   "yes", or number gets asked about. A reply that can only mean this list, such as
   "go, fixit top three", runs it.
-- **A bare "go" or "yes" while a standup report in this session has actions
-  left.** Either list could be meant, whichever came last, so ask.
+- **A bare "go", "yes", or "do what you recommend" while a standup report in
+  this session has actions left.** Either list could be meant, whichever came
+  last, so ask.
 - **A letter,** as in "go A". It names a standup action, so fixit runs nothing
   for it. A bare number is a rank here, since no standup action has a number,
   unless that standup report lists the issue with that number: then ask.

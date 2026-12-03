@@ -39,9 +39,9 @@ workspace outside the repository.
   prompt agree to nothing.
 - `later-question-owns-go`: A bare "go" after a standup's report doesn't agree
   to the list.
-- `standup-then-list`: Ask about a bare "go" while a standup's actions are
-  left. Read a bare number as a fixit rank, unless the standup report lists
-  that issue, and a letter as a standup action.
+- `standup-then-list`: Ask about a bare "go" or "do what you recommend" while
+  a standup's actions are left. Read a bare number as a fixit rank, unless the
+  standup report lists that issue, and a letter as a standup action.
 - `filed-after-list-waits`: Report an issue filed after the list, and start
   none.
 - `recheck-drops-never-adds`: Drop what closed, became tracked or occupied, or

@@ -19,9 +19,9 @@ scratch workspace outside the repository.
   action that lists each follow-on unit and what it waits on. Start nothing.
 - `named-units-still-wait`: Names in the request narrow the sprint action and
   never agree to it. An up-front request runs the Start actions only.
-- `go-starts-and-keeps-open`: On "go", write the record, start one batch kept
-  open, watch the issues the units wait on, and send no final report at the
-  first handoffs.
+- `go-starts-and-keeps-open`: On "go" or a bare "do what you recommend",
+  write the record, start one batch kept open, watch the issues the units wait
+  on, and send no final report at the first handoffs.
 - `close-wakes-and-adds`: On a `CLOSED` line, record it, check the stops,
   recheck every waiting unit, add the one that passes, and watch the rest.
 - `unlisted-unit-waits-for-owner`: Name a newly startable unit once, and start

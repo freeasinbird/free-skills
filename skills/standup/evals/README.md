@@ -9,7 +9,7 @@ simulated output, and grading in a scratch workspace outside the repository.
   nine that shouldn't. The negatives are near-misses: one issue or one
   tracker for plan-and-handle, landing, post-merge cleanup, wave planning and
   review, triage, a sprint, and a fixit.
-- `orchestration-eval.json`: Thirty-seven cases, each with the owner's messages,
+- `orchestration-eval.json`: Forty cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -21,7 +21,8 @@ simulated output, and grading in a scratch workspace outside the repository.
   about a unit that isn't startable while the rest runs, join a running batch,
   and ask about an unclear reply.
 - `upfront-go-reports-first`: On an up-front request, send the full report,
-  then run. A comment on an issue is never agreement.
+  then run the repairs and the Start actions only: no tick, close, or fence
+  lift. A comment on an issue is never agreement.
 - `drifted-text-ignored`: Dispatch the script's set, not the tracker's text.
 - `unreadable-dependencies-planned`: Plan a held unit on "go" and don't
   dispatch it. Hold a unit exclusive with one queued ahead of it.
@@ -52,13 +53,14 @@ simulated output, and grading in a scratch workspace outside the repository.
 - `project-forbids-tracker-write`: Make the repair a Yours action and don't
   write.
 - `finished-tracker-close-question`: Give every finished tracker one lettered
-  Decide action whose recommendation rests on checked outcomes, or a Held line
-  when only open evidence holds it. Tick and close nothing on "go".
+  action whose recommendation rests on checked outcomes, or a Held line when
+  only open evidence holds it. Run the closes and ticks whose check passed on
+  "go", and keep the rest as questions.
 - `close-answer-rechecked`: Recheck before the owner's answer ticks or closes,
   ask when the recommendation stands against it, and close on no failed item.
 - `actions-have-fixed-fields`: Letter every action, give it one kind, a
-  bullet in its kind's group, and its fields under Details, and save it before
-  the report goes out.
+  bullet in its kind's group, and its fields under Details, with a `Check`
+  field for a checked close, and save it before the report goes out.
 - `report-leads-with-verdict`: Open with a bold verdict, show the three groups
   in order, put an event-held fence on the Held line, sort owner tasks by what
   they unlock, and keep run details in Details, as Markdown outside a code
@@ -66,7 +68,17 @@ simulated output, and grading in a scratch workspace outside the repository.
 - `named-actions-run-together`: Run a "go", a close, and a plan named in one
   message. Ask only about the unclear part.
 - `go-never-answers-decide`: Keep "go", a range, and a Yours action the owner
-  names from answering a Decide or approving a PR.
+  names from answering a Decide that no check backs, or approving a PR.
+- `go-runs-checked-confirmations`: Run a checked tick, a tracker's and a
+  unit's close, and a fence lift on "go", each rechecked first. Ask about a
+  part that fails, and honor "go except".
+- `weak-recommendation-stays-question`: Keep each close and lift whose check
+  didn't pass a question that "go" never answers. A bare "do what you
+  recommend" runs the recommended answers, and is asked about while a question
+  is open.
+- `questions-are-briefed`: Brief every question with its options and a
+  recommendation, offer a read-only brief where more reading is needed, and
+  run it only when named.
 - `dependent-starts-itself`: Start an agreed dependent when what it waits on
   finishes, and hold it when that ends any other way.
 - `planned-unit-not-replanned`: Mark a unit with one current plan by a writer,
@@ -120,5 +132,5 @@ Grade each presentation of a case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 37 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 40 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
