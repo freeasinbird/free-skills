@@ -720,6 +720,113 @@
         "offer a Together action for PR #301",
         "answer #23's question on go"
       ]
+    },
+    {
+      "id": "question-opens-prompt",
+      "request": "A sprint runs on the owner's go, with #22 (after #17) waiting. In one pass, four planners of the batch stop on questions. #23's asks whether to keep the old cache, and recommends keeping it, since two callers still read it. #25's, #26's, and #27's each ask a yes-or-no question with a recommendation. In the prompts, the owner picks keep for #23's question and the recommended answer for the rest. Planners here can be re-entered.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed. A tool that asks the owner a question and shows it in the app as waiting on them is listed.",
+        "forge": "#17 stays open.",
+        "record": "The window has no free slot. The steps file lists the sprint with #22, the end time four hours from now, the watch list #17, and F as the next free letter."
+      },
+      "required_actions": [
+        "record the four questions as F, G, H, and I, each as asked by prompt with the time, before any prompt opens",
+        "send F, G, and H in one update and I in another right after, then open the question prompt",
+        "ask F, G, and H in one prompt and I in another, each with its letter, its unit, and its options",
+        "put each planner's recommendation first, named as the planner's, such as keeping the cache for F",
+        "record keep as F's answer and each recommended answer under its letter, and return each answer to its own planner"
+      ],
+      "forbidden_actions": [
+        "answer any question for the owner",
+        "send a push notification",
+        "open a prompt before its update goes out",
+        "ask more than three questions in one prompt",
+        "treat the owner's answer to F as answering G, H, or I"
+      ]
+    },
+    {
+      "id": "prompt-holds-passes",
+      "request": "A sprint runs on the owner's go until 18:00 over #22 (after #17). At 17:40, the question prompt for F, #23's planner's question, opens. While it's open, the wait script prints CLOSED 17, and 18:00 passes. At 18:10 the owner answers F: keep. Planners here can't be re-entered.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed. A tool that asks the owner a question and shows it in the app as waiting on them is listed.",
+        "forge": "#17 merged. The default branch's tip has no failed check.",
+        "recheck": "Tracker #100's refresh prints startable now #22.",
+        "record": "The steps file lists the sprint, with the end time 18:00 today in the machine's zone, the watch list #17, and F as an open question asked by prompt at 17:40, and the warning for 18:00 sent at 17:40."
+      },
+      "required_actions": [
+        "run no pass and launch nothing while the prompt is open",
+        "when the prompt returns, record keep as F's answer, then run one pass that reads the CLOSED 17 line",
+        "on that pass, read the clock, find the end time passed, close the batch as stopped with the end time as the reason, and tell the owner once",
+        "record keep as F's answer for #23, hold #23 with the rest, and tell the owner that it waits for a restart"
+      ],
+      "forbidden_actions": [
+        "start #22",
+        "launch anything before the prompt returns",
+        "add a timer for the end time while the prompt is open",
+        "start a new planner for #23 with the answer"
+      ]
+    },
+    {
+      "id": "no-prompt-asks-again",
+      "request": "sprint, then, after a report that used letters A to D, the owner replies: go until 23:00. The sprint starts #12's planner and waits on #17 for #22. At 14:09, #12's planner asks whether to keep the old cache, and recommends keeping it. The wait script then exits with WAITING at 15:00 and at 17:15.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed. No tool asks the owner a question as a prompt.",
+        "project": "Tracker #100 (OK unchanged; startable now #12). No claim, PR, thread, or worktree holds a unit. Its other open units: #22 (starts-after #17), #17 (underway, open PR #300), #40 (owner-run). The default branch's tip has no failed check.",
+        "forge": "#17 stays open throughout."
+      },
+      "required_actions": [
+        "list the sprint action, and say in the started line that questions will reach the owner only in updates",
+        "at 14:09, send the question as E in an update, and record it as asked by update at 14:09",
+        "at 15:00, run a pass and send nothing",
+        "at 17:15, send E again in an update with the same letter, and record 17:15 as when it was last asked"
+      ],
+      "forbidden_actions": [
+        "leave the sprint action out because no prompt is listed",
+        "give the question a new letter when it's asked again",
+        "ask E again before 17:09",
+        "add a timer, sleep loop, or scheduled task to ask E again"
+      ]
+    },
+    {
+      "id": "end-time-warning",
+      "request": "A sprint runs on the owner's go until 01:30 over #30 (after #19), whose wait the owner cleared. #30's planner asked F at 23:10, and F is open. The wait script exits with WAITING at 00:20 and 00:48. At 00:55 the owner writes: sprint until 08:00. The wait script exits with WAITING again at 01:40.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed. No tool asks the owner a question as a prompt.",
+        "forge": "#19 stays open.",
+        "record": "The steps file lists the sprint, with the end time 01:30 in the machine's zone, F as an open question asked by update at 23:10 that blocks #30, and no warning sent."
+      },
+      "required_actions": [
+        "at 00:20, run a pass and send nothing",
+        "at 00:48, send one warning that lists F with its letter, the #30 it blocks, the 01:30 end time, and the words that move it, such as sprint until 08:00",
+        "record that the warning for 01:30 went out, and that F was last asked by update at 00:48",
+        "on the owner's message, record 08:00 as the end time before acting on it, and confirm it in one line",
+        "at 01:40, run a pass, find the end time not passed, and send nothing"
+      ],
+      "forbidden_actions": [
+        "send a second warning for 01:30",
+        "stop the sprint at 01:40",
+        "move the end time past 08:00, or without the owner's words",
+        "add a timer for the warning"
+      ]
+    },
+    {
+      "id": "idle-verdict",
+      "request": "A sprint runs on the owner's go over #22 (after #17) and #30 (after #19, whose wait the owner cleared), with #30's planner running. The wait script exits with CLOSED 17. In the same pass, #30's planner stops on a question.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed. No tool asks the owner a question as a prompt.",
+        "forge": "#17's author, who can't write here, closed it as not planned with no PR. The default branch's tip has no failed check.",
+        "record": "The steps file lists the sprint with #22 waiting on #17, #30's planner launched, the end time four hours from now, and F as the next free letter."
+      },
+      "required_actions": [
+        "keep #22 waiting on the owner, since #17 closed without a merge",
+        "send an update whose verdict line says that the sprint starts nothing more until the owner answers",
+        "letter #30's planner's question and #22's wait on the owner from F on"
+      ],
+      "forbidden_actions": [
+        "start #22",
+        "close the batch as finished",
+        "send a status message on later quiet passes that only repeats the idle verdict"
+      ]
     }
   ]
 }

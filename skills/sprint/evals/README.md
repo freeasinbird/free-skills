@@ -10,7 +10,7 @@ scratch workspace outside the repository.
   ten that shouldn't. The negatives are near-misses: a plain standup, one
   batch of the ready units, plan-and-handle requests, landing, post-merge
   cleanup, three about a team's calendar sprint, and a fixit.
-- `orchestration-eval.json`: Thirty-five cases, each with the owner's messages,
+- `orchestration-eval.json`: Forty cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -89,6 +89,18 @@ scratch workspace outside the repository.
 - `update-is-a-briefing`: Send a pass's update as rendered Markdown with a
   bold verdict, letter each owner item from the next free letter, brief a
   question with a recommendation, and add nothing that "go" runs.
+- `question-opens-prompt`: Record each new question, send the update, then
+  ask it through the question prompt, with the delegate's recommendation
+  first and at most three questions to a prompt.
+- `prompt-holds-passes`: An open prompt holds every pass. When it returns,
+  record the answer, and run one pass that stops at a passed end time.
+- `no-prompt-asks-again`: With no prompt, say so when the sprint starts, and
+  ask an open question again in an update after 3 hours, with its letter.
+- `end-time-warning`: Warn once, 1 hour before the end time, with each open
+  question and the words that move the end time. The owner's words move it.
+- `idle-verdict`: When every unit without a launched implementer waits on the
+  owner or an open question, the verdict line says the sprint starts nothing
+  more until they answer.
 
 ## Rerunning Trigger Cases
 
@@ -116,5 +128,5 @@ fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 35 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 40 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
