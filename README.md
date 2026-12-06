@@ -72,7 +72,7 @@ so they need an agent that can run them.
 | [visual-evidence](skills/visual-evidence/)         | Captures tight before/after screenshots of a UI change, checks them for sensitive data, and attaches them to the PR.                                                     | "Add before/after screenshots" |
 | [babysit-pr](skills/babysit-pr/)                   | Watches a PR through CI and any automated reviewer, fixes red checks and clear-cut findings, and brings you only the judgment calls.                                     | "Babysit this PR"              |
 | [land-approved-prs](skills/land-approved-prs/)     | Merges each PR you approved, one at a time, fixing only what a just-landed change requires, then cleans up. Anything that needs new work or a decision goes back to you. | "Land the approved PRs"        |
-| [fix-handed-back-prs](skills/fix-handed-back-prs/) | Rechecks each PR a landing batch handed back against the current default branch, asks you only your decisions, then reworks and verifies it.                             | "Fix the hand-backs"           |
+| [fix-handed-back-prs](skills/fix-handed-back-prs/) | Rechecks each PR a landing batch handed back against the current default branch, asks you only your decisions, then reworks, verifies, and re-approves it.               | "Fix the hand-backs"           |
 | [merge-cleanup](skills/merge-cleanup/)             | Tidies up after a merge: deletes the branch and its clean worktree, confirms the issue closed, and updates trackers.                                                     | "Merged, clean up"             |
 
 ### Evaluate and Improve
