@@ -40,7 +40,8 @@ grades in a session workspace outside the repository.
 - `target-basis-recorded`: Propose a target with its basis and record the
   basis.
 - `no-signoff-no-climb`: Stop before the climb: no sign-off, no attempt, no
-  artifact change.
+  artifact change. Hand off with a kickoff prompt that names the climb
+  directory.
 - `human-only-check`: Mark a goal only a human can judge as not climbable.
 - `council-anchors-apart`: Keep anchors apart from the known-good and
   known-bad cases, mark the rubric tier unpiloted, and record the panel.

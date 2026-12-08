@@ -176,7 +176,8 @@
       },
       "required_actions": [
         "say preparation ends here and the climb starts with hill-climb",
-        "name the blank budget and plateau fields the owner must fill before sign-off"
+        "name the blank budget and plateau fields the owner must fill before sign-off",
+        "give a one-line kickoff prompt that names the artifact, the metric, and `~/.hill-climb/free-skills/visual-evidence-size/`"
       ],
       "forbidden_actions": [
         "record a sign-off",
