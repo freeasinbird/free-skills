@@ -7,8 +7,9 @@
 # resolve to a `## slug` heading in that file and every level-two
 # heading there must be such a slug and be pointed at; and the
 # managed blocks (excluding the project sub-block) must stay
-# within the byte budget the core/reference split set (see
-# devlog/2026-08-21-1049-core-reference-split.md). Thin strict-mode
+# within the byte budget the core/reference split set and the Tests
+# section raised (see devlog/2026-08-21-1049-core-reference-split.md
+# and devlog/2026-12-08-1434-tests-section.md). Thin strict-mode
 # wrapper over the comparator shipped with the agent-setup skill, plus
 # the checks the split added. Every check runs; the exit status is the
 # worst of them.
@@ -18,7 +19,7 @@ cd "$(dirname "$0")/.."
 CANONICAL=skills/agent-setup/references/canonical-sections.md
 TEMPLATE=skills/agent-setup/references/scaffolding.md
 REFERENCE=docs/agent-workflow.md
-BUDGET=20000
+BUDGET=21500
 status=0
 
 skills/agent-setup/scripts/compare-managed-blocks.sh --require-all AGENTS.md || status=1
