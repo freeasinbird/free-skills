@@ -716,3 +716,78 @@ PR comments and reviews alike.
   rules don't change.
 - **Name an outside source.** When the issue's author can't write here, the
   PR's Why says so and names the author. See §pr-body.
+
+## tests
+
+The Tests block in AGENTS.md sets the bar for adding, keeping, and removing
+a test. This section gives an example of each shape the block names, then
+guidance on speed and pruning. Tool names are examples only; apply each
+principle with the project's own tools.
+
+**Tests that meet the bar:**
+
+- **A realistic failure nothing else catches.** A path parser that must
+  reject a path outside the workspace gets a test that feeds it
+  `../../etc/passwd` and expects a refusal. No type or linter catches that.
+- **One regression test per bug fix, at the lowest layer.** If a date helper
+  drops the last day of a month, test the helper, not the page that shows
+  the date.
+- **A test that carries a comment's point.** When the project keeps the Code
+  Comments and Docs block, a rule or the reason odd code is right moves into
+  a test. Name it for the failure a "fix" would cause, such as
+  `keeps_trailing_slash_in_bucket_prefix`. It names a realistic failure, so
+  it meets the bar.
+
+**Tests to skip:**
+
+- **What something else guarantees.** Don't test that a non-null column
+  rejects null, that a typed field refuses a string, or that the framework
+  routes a request to its declared handler.
+- **Change detectors.** A test that pins a button label, a layout constant,
+  a sentence of prompt prose, or a snapshot of every screen fails on each
+  intended edit and catches nothing else. Keep at most a small smoke set of
+  snapshots.
+- **Tests of test doubles.** A test that sets a fake to return 3 and then
+  asserts that it returns 3 checks only itself.
+- **One rule at several layers.** If a validator rejects empty names, test
+  it there. Don't repeat the case in the handler, the API, and the
+  end-to-end suite.
+- **Matrix rows beyond the distinct states.** A loop over twelve enum values
+  that all take the same branch is one case. Keep one row per distinct
+  behavior, plus the boundaries.
+
+**Gate tests.** A test that checks authority, untrusted input, destructive
+actions, credentials, or data integrity is a gate test. For example: a
+non-admin is refused a delete, a cleanup refuses a path outside its own
+directory, a log line redacts a token, or a migration keeps every row. State
+the reason for removing or weakening one in the commit body or PR. When you
+can't tell whether a test is a gate, treat it as one. A project that needs
+an exact list of gate files can add its own project section.
+
+**Flakes.** A test that sleeps 200 ms and hopes a worker finished fails on a
+loaded CI runner. Wait on a completion signal instead, with no timed poll,
+or use a fake clock the test advances, such as an injected clock or Go's
+`testing/synctest`. Give each test its own temporary directory, port, and
+database so tests can run in parallel. Seed random input and print the seed
+on failure. When a test flakes, fix the cause, or delete the test under the
+gate rule above; don't add retries to get it green.
+
+**Speed:**
+
+- **Share expensive setup.** Build one template fixture, such as a migrated
+  database, once per run, and give each test a cheap copy of it.
+- **Give slow suites their own lane.** Keep the default run fast. Run slow
+  end-to-end or load suites in a separate job or behind an explicit flag.
+- **Measure suite time.** Record the suite's wall time before and after a
+  change that adds a suite, a fixture, or many tests. Name a large increase
+  in the PR.
+
+**Pruning.** Remove non-gate tests that fail the bar without ceremony;
+deleting a redundant test beats rewriting it. If the project has a gate
+coverage check, run it before and after the removal and confirm that gate
+coverage didn't drop. Remove a gate test only under the gate rule above.
+
+**Review requests for a test.** A reviewer's request to add a test faces the
+same two questions as a request for a guard. Can the failure happen through
+inputs the code accepts or a call path that exists? Is the harm real at the
+project's scale? If either answer is no, decline with a one-line reason.

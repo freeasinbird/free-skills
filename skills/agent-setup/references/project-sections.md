@@ -15,12 +15,13 @@ worktree disposables file.
 4. Context Discipline                    (managed: context)
 5. Writing for Humans                    (managed: communication)
 6. Code Comments and Docs                (managed: code-docs)
-7. Build, Test, Run                      (project-specific)
-8. [Other project-specific sections]     (project-specific)
-9. Branches                              (managed: branches)
-10. Pull Requests + Handing Off the PR   (managed: pull-requests)
-11. Commits                              (managed: commits)
-12. Definition of Done for an Increment  (managed: done)
+7. Tests                                 (managed: tests)
+8. Build, Test, Run                      (project-specific)
+9. [Other project-specific sections]     (project-specific)
+10. Branches                             (managed: branches)
+11. Pull Requests + Handing Off the PR   (managed: pull-requests)
+12. Commits                              (managed: commits)
+13. Definition of Done for an Increment  (managed: done)
 ```
 
 ## §guidance

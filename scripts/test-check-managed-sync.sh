@@ -125,7 +125,7 @@ t() {
 pointer='`docs/agent-workflow.md` §reviewing-a-pr'
 
 root=$(repo clean)
-t 0 'unmodified repository passes' "$root" 'ok: pointers \(10 slugs\)'
+t 0 'unmodified repository passes' "$root" 'ok: pointers \(11 slugs\)'
 
 root=$(repo pointer-suffix)
 both "$root" "$pointer" "${pointer}_EXTRA"
@@ -184,27 +184,27 @@ t 1 'managed-block drift is rejected' "$root" '^drift: commits$'
 root=$(repo trailing-punctuation)
 both "$root" "$pointer" "${pointer})."
 t 0 'sentence punctuation may follow a pointer' "$root" \
-  'ok: pointers \(10 slugs\)'
+  'ok: pointers \(11 slugs\)'
 
 root=$(repo no-space-before-sign)
 both "$root" "$pointer" '`docs/agent-workflow.md`§reviewing-a-pr'
 t 0 'a pointer needs no space before the section sign' "$root" \
-  'ok: pointers \(10 slugs\)'
+  'ok: pointers \(11 slugs\)'
 
 root=$(repo wrapped-pointer)
 both "$root" "$pointer" $'`docs/agent-workflow.md`\n§reviewing-a-pr'
 t 0 'a pointer may wrap before the section sign' "$root" \
-  'ok: pointers \(10 slugs\)'
+  'ok: pointers \(11 slugs\)'
 
 root=$(repo tilde-fenced-heading)
 pair "$root" $'~~~markdown\n## example-heading\n~~~'
 t 0 'a heading inside a tilde fence is ignored' "$root" \
-  'ok: pointers \(10 slugs\)'
+  'ok: pointers \(11 slugs\)'
 
 root=$(repo backtick-fenced-heading)
 pair "$root" $'```markdown\n## example-heading\n```'
 t 0 'a heading inside a backtick fence is ignored' "$root" \
-  'ok: pointers \(10 slugs\)'
+  'ok: pointers \(11 slugs\)'
 
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
