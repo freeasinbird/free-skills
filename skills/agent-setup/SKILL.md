@@ -25,7 +25,7 @@ sections, a CLAUDE.md pointer, a PR template, the `docs/agent-workflow.md`
 reference those sections point at, and repo scaffolding. Under the note-keeping
 profiles, also set up a decision-note devlog (see Profiles).
 
-Nine canonical sections encode the owner's workflow conventions and are
+Ten canonical sections encode the owner's workflow conventions and are
 managed across projects. Project-specific sections (build/test/run,
 architecture invariants, conventions) are guided interactively during init and
 left untouched during updates.
@@ -250,7 +250,7 @@ and follow its steps in order.
 ## Managed Section Markers
 
 Each canonical section is wrapped in HTML comment markers. Keys: `devlog`,
-`finish-line`, `context`, `communication`, `code-docs`, `branches`,
+`finish-line`, `context`, `communication`, `code-docs`, `tests`, `branches`,
 `pull-requests`, `commits`, `done`. Before writing or wrapping a block, read
 `references/managed-blocks.md` §markers for the marker format, the opt-out
 rule, and the `communication` section's research basis.

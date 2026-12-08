@@ -125,32 +125,32 @@ t() {
 pointer='`docs/agent-workflow.md` §reviewing-a-pr'
 
 root=$(repo clean)
-t 0 'unmodified repository passes' "$root" 'ok: pointers \(10 slugs\)'
+t 0 'unmodified repository passes' "$root" 'ok: pointers \(11 slugs\)'
 
 root=$(repo pointer-suffix)
 both "$root" "$pointer" "${pointer}_EXTRA"
 t 1 'suffix after a valid pointer slug is rejected' "$root" \
-  'pointer target\(s\) that are not §slugs' '!exceed the 20000 budget'
+  'pointer target\(s\) that are not §slugs' '!exceed the 21500 budget'
 
 root=$(repo pointer-uppercase)
 both "$root" "$pointer" '`docs/agent-workflow.md` §Reviewing-A-PR'
 t 1 'uppercase pointer slug is rejected' "$root" \
-  'pointer target\(s\) that are not §slugs' '!exceed the 20000 budget'
+  'pointer target\(s\) that are not §slugs' '!exceed the 21500 budget'
 
 root=$(repo pointer-mixed-case)
 both "$root" "$pointer" '`docs/agent-workflow.md` §reviewing-A-PR'
 t 1 'mixed-case pointer slug is rejected' "$root" \
-  'pointer target\(s\) that are not §slugs' '!exceed the 20000 budget'
+  'pointer target\(s\) that are not §slugs' '!exceed the 21500 budget'
 
 root=$(repo pointer-space)
 both "$root" "$pointer" '`docs/agent-workflow.md` § reviewing-a-pr'
 t 1 'space after the section sign is rejected' "$root" \
-  'pointer mismatch' '!exceed the 20000 budget'
+  'pointer mismatch' '!exceed the 21500 budget'
 
 root=$(repo pointer-missing-heading)
 both "$root" "$pointer" '`docs/agent-workflow.md` §reviewing-a-prs'
 t 1 'valid pointer slug without a heading is rejected' "$root" \
-  'pointer mismatch' '!exceed the 20000 budget'
+  'pointer mismatch' '!exceed the 21500 budget'
 
 root=$(repo prose-heading)
 pair "$root" $'## Merge safety notes\n\nExample text.'
@@ -167,9 +167,9 @@ commit_rule='- **Keep one concern in each commit'
 root=$(repo byte-budget)
 # Pad beyond the full budget so the fixture holds at any block size.
 both "$root" "$commit_rule" \
-  "$commit_rule $(head -c 20001 /dev/zero | tr '\0' x)"
+  "$commit_rule $(head -c 21501 /dev/zero | tr '\0' x)"
 t 1 'managed blocks over the byte budget are rejected' "$root" \
-  'managed blocks [0-9]+ bytes exceed the 20000 budget'
+  'managed blocks [0-9]+ bytes exceed the 21500 budget'
 
 root=$(repo reference-drift)
 printf '\nReference-only drift.\n' >>"$root/docs/agent-workflow.md"
@@ -184,27 +184,27 @@ t 1 'managed-block drift is rejected' "$root" '^drift: commits$'
 root=$(repo trailing-punctuation)
 both "$root" "$pointer" "${pointer})."
 t 0 'sentence punctuation may follow a pointer' "$root" \
-  'ok: pointers \(10 slugs\)'
+  'ok: pointers \(11 slugs\)'
 
 root=$(repo no-space-before-sign)
 both "$root" "$pointer" '`docs/agent-workflow.md`§reviewing-a-pr'
 t 0 'a pointer needs no space before the section sign' "$root" \
-  'ok: pointers \(10 slugs\)'
+  'ok: pointers \(11 slugs\)'
 
 root=$(repo wrapped-pointer)
 both "$root" "$pointer" $'`docs/agent-workflow.md`\n§reviewing-a-pr'
 t 0 'a pointer may wrap before the section sign' "$root" \
-  'ok: pointers \(10 slugs\)'
+  'ok: pointers \(11 slugs\)'
 
 root=$(repo tilde-fenced-heading)
 pair "$root" $'~~~markdown\n## example-heading\n~~~'
 t 0 'a heading inside a tilde fence is ignored' "$root" \
-  'ok: pointers \(10 slugs\)'
+  'ok: pointers \(11 slugs\)'
 
 root=$(repo backtick-fenced-heading)
 pair "$root" $'```markdown\n## example-heading\n```'
 t 0 'a heading inside a backtick fence is ignored' "$root" \
-  'ok: pointers \(10 slugs\)'
+  'ok: pointers \(11 slugs\)'
 
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

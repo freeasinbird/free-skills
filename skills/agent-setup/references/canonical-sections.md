@@ -13,7 +13,8 @@ have that file.
 Sections: [devlog](#section-devlog),
 [finish-line](#section-finish-line), [context](#section-context),
 [communication](#section-communication),
-[code-docs](#section-code-docs), [branches](#section-branches),
+[code-docs](#section-code-docs), [tests](#section-tests),
+[branches](#section-branches),
 [pull-requests](#section-pull-requests), [commits](#section-commits), and
 [done](#section-done).
 
@@ -232,6 +233,38 @@ unchecked and cost context every read.
   false comment; don't test around it.
 
 <!-- /agents-md:managed:code-docs -->
+
+---
+
+## Section: tests
+
+<!-- agents-md:managed:tests -->
+
+## Tests
+
+Each test costs run time and upkeep. Before adding or pruning tests, read
+`docs/agent-workflow.md` §tests.
+
+- **Add a test only for a realistic failure** that no existing test, type,
+  schema constraint, or linter catches. A bug fix gets one regression test,
+  at the lowest layer that reproduces it.
+- **Skip tests of what something else guarantees:** the compiler, types,
+  database, or framework. Skip change detectors (UI copy, layout constants,
+  prompt prose, snapshots beyond a small smoke set), tests of test doubles,
+  one rule asserted at several layers, and enum or matrix rows beyond the
+  distinct states.
+- **Protect gate tests.** A gate test checks authority, untrusted input,
+  destructive actions, credentials, or data integrity. Removing or
+  weakening one needs a reason in the commit body or PR; an unclear case
+  counts as a gate. Remove a non-gate test that fails this bar without
+  ceremony, but never to make your own change pass.
+- **Keep tests deterministic:** no real-clock sleeps or timed polling;
+  hermetic, parallel-safe tests; seeded randomness. Fix a flaky test or
+  delete it under the rules above; never retry it to green.
+- **Judge a review request for a test on reachability and harm.** Add the
+  test only when the failure is reachable and its harm is real.
+
+<!-- /agents-md:managed:tests -->
 
 ---
 

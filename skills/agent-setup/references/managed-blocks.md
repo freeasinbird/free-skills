@@ -20,7 +20,7 @@ Content...
 ```
 
 Keys: `devlog`, `finish-line`, `context`, `communication`, `code-docs`,
-`branches`, `pull-requests`, `commits`, `done`.
+`tests`, `branches`, `pull-requests`, `commits`, `done`.
 
 The `communication` section's research basis (reading behavior, attention
 limits, warning habituation, AI over-reliance) is summarized in
