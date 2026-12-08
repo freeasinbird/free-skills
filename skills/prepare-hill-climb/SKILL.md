@@ -212,10 +212,16 @@ Report:
 - **Target basis.** Where the proposed target comes from.
 - **Blind spots.** Each one, and which became proposed Constraints.
 - **Owner fields.** The goal file's blanks the owner must fill.
+- **Kickoff.** When the proof record is written, end with a one-line prompt
+  in a code block that starts the climb. Name the artifact, the metric, and
+  the climb directory, so the prompt also works in a fresh session in the
+  repository, such as "Hill-climb visual-evidence's size using the draft
+  goal file and proof record in `~/.hill-climb/free-skills/visual-evidence-size/`".
 
 Then stop. Never sign off a goal file, start an attempt, or change the
-artifact under climb. The owner starts the climb with `hill-climb`, which
-reads the draft goal file and the proof record.
+artifact under climb. The owner starts the climb with the kickoff prompt.
+`hill-climb` then reads the draft goal file and the proof record, and asks
+for the blank owner fields.
 
 ## Platform Gates
 
