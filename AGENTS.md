@@ -181,13 +181,13 @@ Keep code docs to what code, tests, and types can't carry. Comments go stale
 unchecked and cost context every read.
 
 - **Write only these code comments and docstrings:** tool directives, such
-  as lint suppressions; docstrings code or tools read, such as doctests; a
-  doc per module; and what project conventions require.
+  as lint suppressions; docstrings code or tools read, such as doctests; one
+  doc per package; and what project conventions require.
 - **Put a comment's point where something keeps it:**
   - A rule: a test named for the reason, a type, or a lint rule.
   - Why odd code is right: a test that fails if someone "fixes" it, or a
     name carrying the intent.
-  - An external fact no test can check, or how parts fit: the module doc or
+  - An external fact no test can check, or how parts fit: the package doc or
     README.
   - History and issue refs: the commit body.
   - Unfinished work: an issue.
