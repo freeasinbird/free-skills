@@ -12,7 +12,8 @@ have that file.
 
 Sections: [devlog](#section-devlog),
 [finish-line](#section-finish-line), [context](#section-context),
-[communication](#section-communication), [branches](#section-branches),
+[communication](#section-communication),
+[code-docs](#section-code-docs), [branches](#section-branches),
 [pull-requests](#section-pull-requests), [commits](#section-commits), and
 [done](#section-done).
 
@@ -202,6 +203,35 @@ translate agent jargon or search for the conclusion.
   uncertain. Clear writing must not make weak evidence look conclusive.
 
 <!-- /agents-md:managed:communication -->
+
+---
+
+## Section: code-docs
+
+<!-- agents-md:managed:code-docs -->
+
+## Code Comments and Docs
+
+Keep code docs to what code, tests, and types can't carry. Comments go stale
+unchecked and cost context every read.
+
+- **Write only these code comments and docstrings:** tool directives, such
+  as lint suppressions; docstrings code or tools read, such as doctests; a
+  doc per module; and what project conventions require.
+- **Put a comment's point where something keeps it:**
+  - A rule: a test named for the reason, a type, or a lint rule.
+  - Why odd code is right: a test that fails if someone "fixes" it, or a
+    name carrying the intent.
+  - An external fact no test can check, or how parts fit: the module doc or
+    README.
+  - History and issue refs: the commit body.
+  - Unfinished work: an issue.
+  - What the code says: nothing; rename what's unclear.
+- **When you change code, fix the comment on it.** Delete it or move its
+  point, but keep the kinds above. Leave other comments alone. Report a
+  false comment; don't test around it.
+
+<!-- /agents-md:managed:code-docs -->
 
 ---
 

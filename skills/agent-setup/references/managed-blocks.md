@@ -19,8 +19,8 @@ Content...
 <!-- /agents-md:managed:KEY -->
 ```
 
-Keys: `devlog`, `finish-line`, `context`, `communication`, `branches`,
-`pull-requests`, `commits`, `done`.
+Keys: `devlog`, `finish-line`, `context`, `communication`, `code-docs`,
+`branches`, `pull-requests`, `commits`, `done`.
 
 The `communication` section's research basis (reading behavior, attention
 limits, warning habituation, AI over-reliance) is summarized in

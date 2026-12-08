@@ -173,6 +173,31 @@ translate agent jargon or search for the conclusion.
 
 <!-- /agents-md:managed:communication -->
 
+<!-- agents-md:managed:code-docs -->
+
+## Code Comments and Docs
+
+Keep code docs to what code, tests, and types can't carry. Comments go stale
+unchecked and cost context every read.
+
+- **Write only these code comments and docstrings:** tool directives, such
+  as lint suppressions; docstrings code or tools read, such as doctests; a
+  doc per module; and what project conventions require.
+- **Put a comment's point where something keeps it:**
+  - A rule: a test named for the reason, a type, or a lint rule.
+  - Why odd code is right: a test that fails if someone "fixes" it, or a
+    name carrying the intent.
+  - An external fact no test can check, or how parts fit: the module doc or
+    README.
+  - History and issue refs: the commit body.
+  - Unfinished work: an issue.
+  - What the code says: nothing; rename what's unclear.
+- **When you change code, fix the comment on it.** Delete it or move its
+  point, but keep the kinds above. Leave other comments alone. Report a
+  false comment; don't test around it.
+
+<!-- /agents-md:managed:code-docs -->
+
 ## Build, Test, Run
 
 There is no compile or build step.
@@ -303,9 +328,9 @@ date before merging. Before editing workflows or branch protection, read
   the other layers in the same change.
 
   The managed blocks are devlog, finish-line, context, communication,
-  branches, pull-requests, commits, and done. The managed devlog block points
-  to `devlog/README.md` as its authoritative protocol. Managed step links use
-  `docs/agent-workflow.md` §slugs.
+  code-docs, branches, pull-requests, commits, and done. The managed devlog
+  block points to `devlog/README.md` as its authoritative protocol. Managed
+  step links use `docs/agent-workflow.md` §slugs.
 
 - **Preserve project sub-blocks.** A managed block may wrap a project-specific
   block. Keep `project:done-checks` local and never overwrite it from the

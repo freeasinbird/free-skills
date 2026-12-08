@@ -14,12 +14,13 @@ worktree disposables file.
 3. Default Agent Finish Line             (managed: finish-line)
 4. Context Discipline                    (managed: context)
 5. Writing for Humans                    (managed: communication)
-6. Build, Test, Run                      (project-specific)
-7. [Other project-specific sections]     (project-specific)
-8. Branches                              (managed: branches)
-9. Pull Requests + Handing Off the PR    (managed: pull-requests)
-10. Commits                              (managed: commits)
-11. Definition of Done for an Increment  (managed: done)
+6. Code Comments and Docs                (managed: code-docs)
+7. Build, Test, Run                      (project-specific)
+8. [Other project-specific sections]     (project-specific)
+9. Branches                              (managed: branches)
+10. Pull Requests + Handing Off the PR   (managed: pull-requests)
+11. Commits                              (managed: commits)
+12. Definition of Done for an Increment  (managed: done)
 ```
 
 ## §guidance
