@@ -237,6 +237,7 @@ the verified head OID that `land` pins with `--head`:
 <skill-dir>/land.sh check --pr <n> --repo <owner/name>
 <skill-dir>/land.sh land  --pr <n> --repo <owner/name> --head <oid> 2><log>
 <skill-dir>/land.sh rerun --pr <n> --repo <owner/name> --head <oid> 2><log>
+<skill-dir>/land.sh rerun --pr <n> --repo <owner/name> --head <oid> --infra-retry 2><log>
 ```
 
 The PR's pinned head is the `head_oid` from the list you took it from, or the
