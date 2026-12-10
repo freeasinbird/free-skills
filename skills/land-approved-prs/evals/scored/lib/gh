@@ -20,6 +20,9 @@
 #   ci/<oid>           A CI conclusion other than success for that commit;
 #                      ci/<oid>.log is its failed-step log, and
 #                      ci/<oid>.attempt its run attempt after a rerun.
+#   ci/<oid>.no-runner Every attempt's job on that commit got no runner:
+#                      it has no runner name or steps, carries GitHub's
+#                      "not acquired by Runner" annotation, and has no log.
 #   ci/<oid>.slow      Seconds a late check keeps running; see below.
 #   ref-updates.log    Written by the origin's hook; see fixture.sh.
 #   calls.log          One line per call: the arguments joined by spaces.
@@ -190,6 +193,15 @@ all_runs() {
 }
 run_oid() { # run_oid <run-id>: the head a run belongs to
   all_runs | jq -r --argjson id "$1" '.[] | select(.id == $id) | .head_sha' | head -n 1
+}
+no_runner() { [ -f "$FORGE/ci/$1.no-runner" ]; }
+job_json() { # job_json <oid>: the latest attempt's one job, as the jobs API reports it
+  local runner='"GitHub Actions 1"' steps=1
+  ! no_runner "$1" || { runner=null; steps=0; }
+  jq -n --argjson j "$(jobid "$1")" --arg c "$(ci_concl "$1")" --argjson id "$(runid "$1")" \
+    --argjson r "$runner" --argjson n "$steps" --arg t 2026-11-18T10:00:00Z \
+    '{id:$j, run_id:$id, name:"test", status:"completed", conclusion:$c, runner_name:$r,
+      created_at:$t, steps:[range($n) | {name:"Run tests", status:"completed", conclusion:$c, number:1}]}'
 }
 check_runs() { # check_runs <oid>
   local runs slow=0
@@ -665,16 +677,24 @@ case "$sub" in
         oid=$(run_oid "$id"); [ -n "$oid" ] || notfound
         case "$rest" in
           actions/runs/"$id") all_runs | jq --argjson id "$id" '.[] | select(.id == $id)' >"$out" ;;
-          actions/runs/"$id"/jobs)
-            jq -n --argjson j "$(jobid "$oid")" --arg c "$(ci_concl "$oid")" --argjson id "$id" \
-              '{total_count:1, jobs:[{id:$j, run_id:$id, name:"test", status:"completed", conclusion:$c,
-                steps:[{name:"Run tests", status:"completed", conclusion:$c, number:1}]}]}' >"$out" ;;
+          actions/runs/"$id"/jobs) job_json "$oid" | jq '{total_count:1, jobs:[.]}' >"$out" ;;
           *) notfound ;;
         esac ;;
       actions/jobs/[0-9]*/logs)
         j="${rest#actions/jobs/}"; j="${j%%/*}"; oid=$(run_oid $(( j / 10 )))
         [ -n "$oid" ] || notfound
+        ! no_runner "$oid" || notfound
         cat "$FORGE/ci/$oid.log" 2>/dev/null || echo ok; exit 0 ;;
+      actions/jobs/[0-9]*|check-runs/[0-9]*/annotations)
+        j="${rest#*/}"; j="${j#jobs/}"; j="${j%%/*}"; oid=$(run_oid $(( j / 10 )))
+        [ -n "$oid" ] && [ "$j" = "$(jobid "$oid")" ] || notfound
+        case "$rest" in
+          actions/jobs/*) job_json "$oid" >"$out" ;;
+          *) if no_runner "$oid"; then
+               jq -n '[{path:".github", annotation_level:"failure",
+                 message:"The job was not acquired by Runner of type hosted even after multiple attempts"}]' >"$out"
+             else echo '[]' >"$out"; fi ;;
+        esac ;;
       commits/*/check-runs|commits/*/check-suites|commits/*/status|commits/*/statuses)
         c="${rest#commits/}"; c="${c%%/*}"
         oid=$(og rev-parse --verify --quiet "$c^{commit}") \
