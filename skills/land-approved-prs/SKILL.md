@@ -231,11 +231,11 @@ exit status are evidence for your judgment; the script decides nothing.
 
 Invoke the engine by path from the primary checkout. Its header comment
 documents each phase's checks and its options, such as `--head-remote` and
-`--interval`. Run `check` first; it returns
-the verified head OID that `land` pins with `--head`:
+`--interval`. Run `check` first with the PR's pinned head; it returns the
+verified head OID that `land` pins with `--head`:
 
 ```sh
-<skill-dir>/land.sh check --pr <n> --repo <owner/name>
+<skill-dir>/land.sh check --pr <n> --repo <owner/name> --head <oid>
 <skill-dir>/land.sh land  --pr <n> --repo <owner/name> --head <oid> 2><log>
 <skill-dir>/land.sh rerun --pr <n> --repo <owner/name> --head <oid> 2><log>
 <skill-dir>/land.sh rerun --pr <n> --repo <owner/name> --head <oid> --infra-retry 2><log>
@@ -245,6 +245,10 @@ The PR's pinned head is the `head_oid` from the list you took it from, or the
 OID you last recorded with `--pushed`. Land only a `check` that reports the
 pinned head. When it reports another, someone pushed after the list: list
 again and let filter 4 decide.
+
+With `--head`, `check` also creates a missing local head branch at the pinned
+head, or moves a stale one there when no local work would be lost, and reports
+`created_branch` or `synced_from`. Don't move the branch yourself.
 
 `land` merges only when the head contains the base tip, CI is green on that
 exact head, and the base hasn't moved; otherwise it stops. `rerun` runs only
@@ -330,9 +334,9 @@ next PR's preparation still starts on its CI-wait line.
 - **`checks-pending` or `checks-missing`:** Run the same phase again within
   the bound above, then hand back.
 - **`no-local-branch` or `oid-mismatch`:** When the forge head is no longer
-  the pinned head, list again. When it still is, and no worktree has the
-  branch checked out with changes, update the local branch to the pinned head
-  and run `check` again. Otherwise hand back.
+  the pinned head, list again. When `check` ran without `--head`, run it again
+  with `--head`. Otherwise the local branch holds work the pinned head lacks,
+  or the move failed: hand back with the stop's detail.
 - **`pr-closed` or `pr-not-open`:** The PR closed or merged since the list.
   List again.
 - **`dirty-tree`:** When the primary checkout has changes, end the batch as

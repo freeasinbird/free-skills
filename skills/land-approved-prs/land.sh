@@ -10,8 +10,8 @@
 # here re-parses a value through a shell.
 #
 # Usage:
-#   land.sh check   --pr N --repo owner/name
-#   land.sh land    --pr N --repo owner/name --head <40-hex-oid>
+#   land.sh check   --pr N --repo owner/name [--head <40-hex-oid>]
+#   land.sh land   --pr N --repo owner/name --head <40-hex-oid>
 #   land.sh merge   --pr N --repo owner/name --head <40-hex-oid>
 #   land.sh rerun   --pr N --repo owner/name --head <40-hex-oid>
 #                   [--infra-retry]   # allow a second rerun on forge proof
@@ -41,7 +41,18 @@
 #          Prints the verified head OID the later phases pin and the open
 #          PRs stacked on the head branch, which every phase reports
 #          rather than refuses unless the head is cross-repository.
-# land     One round of the landing procedure for a base without branch
+#          With --head, the pinned head, check first brings a same-repository
+#          local head branch to it when that loses nothing: it fetches the
+#          head branch, requires the forge head and the fetched branch to be
+#          --head, and creates a missing local branch there. It moves an
+#          existing one, and its worktree, only when the worktree is clean
+#          with no operation paused there, and merging the local tip into
+#          --head is clean and leaves --head's tree unchanged, as a branch
+#          rebased and pushed from elsewhere leaves it. Anything
+#          else stops oid-mismatch with nothing moved. Every result after a
+#          move carries "synced_from", the old local tip; one after a
+#          creation carries "created_branch".
+# land    One round of the landing procedure for a base without branch
 #          protection: fetch the base. When the head is not on its tip,
 #          rebase it, lease-push it against --head, and STOP rebased with
 #          the new head: its range-diff needs reading before check and land
@@ -152,6 +163,7 @@ set -u
 PHASE="" PR="" REPO="" HEAD_OID="" BASE_REMOTE_OPT="" HEAD_REMOTE_OPT=""
 INTERVAL=10 CAP_MINUTES=15 CI_CAP_MINUTES=30 DRY_RUN=false INFRA_RETRY=false
 ONTO="" PREPARED="" DROP_WT="" HAVE_DROP_WT=false CREATED_BRANCH=false
+SYNCED_FROM=""
 # Set once a --prepared run has pushed, so every later result names the
 # head it pushed and the one it replaced.
 PUSHED_HEAD="" OLD_HEAD=""
@@ -230,6 +242,8 @@ case "$PHASE" in
       echo "land.sh: --head must be the full 40-hex verified head OID" >&2; usage ;;
     esac
     HEAD_OID=$(full_oid --head "$HEAD_OID") || exit 64 ;;
+  check)
+    [ -z "$HEAD_OID" ] || HEAD_OID=$(full_oid --head "$HEAD_OID") || exit 64 ;;
 esac
 if [ "$PHASE" = prepare ]; then
   [ -n "$ONTO" ] || { echo "land.sh: prepare requires --onto, the pushed head it prepares onto" >&2; usage; }
@@ -348,10 +362,12 @@ remote_urls_newline_free() { # remote_urls_newline_free <remote>
 # caller can record it with list-ready.sh --pushed before acting on a stop.
 # After prepare creates a local branch, every later result says so, so the
 # caller can delete the branch when it hands the PR back.
+# After check moves a local branch, every result names the tip it left.
 # After rerun cancels a run, every result names it.
 pushed_fields() {
   [ -z "$PUSHED_HEAD" ] || printf ',"pushed_head":"%s","old_head_oid":"%s"' "$PUSHED_HEAD" "$OLD_HEAD"
   [ "$CREATED_BRANCH" != true ] || printf ',"created_branch":true'
+  [ -z "$SYNCED_FROM" ] || printf ',"synced_from":"%s"' "$SYNCED_FROM"
   [ -z "${CANCELLED_RUNS:-}" ] || printf ',"cancelled_runs":[%s]' "$CANCELLED_RUNS"
 }
 stop() { # stop <guard> <detail>
@@ -1562,6 +1578,18 @@ remote_repo_check() { # remote_repo_check <remote> <role>
   stop remote-repo-mismatch "$role remote $remote does not match PR repository $REPO's authoritative clone endpoints"
 }
 
+base_remote_select() { # sets BASE_REMOTE to a checked remote for $REPO
+  if [ -n "$BASE_REMOTE_OPT" ]; then
+    BASE_REMOTE="$BASE_REMOTE_OPT"
+  else
+    resolve_remote "$REPO"
+    [ -n "$RESOLVED_REMOTE" ] \
+      || stop remote-unresolved "no configured remote's URL matches $REPO; pass --base-remote"
+    BASE_REMOTE="$RESOLVED_REMOTE"
+  fi
+  remote_repo_check "$BASE_REMOTE" base
+}
+
 # --- landing ----------------------------------------------------------------
 
 # Without branch protection nothing stops a merge of a head that was never
@@ -2113,15 +2141,7 @@ phase_prepare() {
   [ "$HAVE_DROP_WT" = false ] || prepare_record
   collision_check
   local head_remote rc=0 wt err conflicts detail prepared tree
-  if [ -n "$BASE_REMOTE_OPT" ]; then
-    BASE_REMOTE="$BASE_REMOTE_OPT"
-  else
-    resolve_remote "$REPO"
-    [ -n "$RESOLVED_REMOTE" ] \
-      || stop remote-unresolved "no configured remote's URL matches $REPO; pass --base-remote"
-    BASE_REMOTE="$RESOLVED_REMOTE"
-  fi
-  remote_repo_check "$BASE_REMOTE" base
+  base_remote_select
   head_remote="${HEAD_REMOTE_OPT:-$BASE_REMOTE}"
   [ "$head_remote" = "$BASE_REMOTE" ] || remote_repo_check "$head_remote" head
   git_fetch -- "$BASE_REMOTE" "+refs/heads/$BASE:refs/remotes/$BASE_REMOTE/$BASE" \
@@ -2345,6 +2365,58 @@ rerun_await_registration() { # rerun_await_registration <job-ids>
   done
 }
 
+# Bring local $BRANCH to the pinned head for check --head, so a branch
+# rebased and pushed from elsewhere, or never fetched here, needs no person.
+# It moves only to the head the readiness list verified as approved, and
+# only when no local content is lost: merging the local tip into the pinned
+# head must be clean and leave the pinned head's tree unchanged. Content,
+# not git cherry, because a patch-id ignores whitespace inside a line.
+check_sync_branch() {
+  local local_tip head_remote tmp_ref="refs/land/sync-$PR" fetched merged rc
+  [ "$FORGE_HEAD_OID" = "$HEAD_OID" ] \
+    || stop oid-mismatch "the forge reports head $FORGE_HEAD_OID but --head pinned $HEAD_OID; something was pushed since the list"
+  local_tip=$(git rev-parse --verify --quiet "refs/heads/$BRANCH^{commit}")
+  [ "$local_tip" != "$HEAD_OID" ] || return 0
+  [ "$IS_FORK" != true ] || return 0
+  base_remote_select
+  head_remote="${HEAD_REMOTE_OPT:-$BASE_REMOTE}"
+  [ "$head_remote" = "$BASE_REMOTE" ] || remote_repo_check "$head_remote" head
+  git_fetch -- "$head_remote" "+refs/heads/$BRANCH:$tmp_ref" \
+    || lookup_failed head-fetch "could not fetch $BRANCH from $head_remote"
+  fetched=$(git rev-parse --verify --quiet "$tmp_ref^{commit}")
+  git update-ref -d "$tmp_ref" >/dev/null 2>&1
+  [ "$fetched" = "$HEAD_OID" ] \
+    || stop oid-mismatch "$head_remote's $BRANCH is ${fetched:-unreadable}, not the pinned head $HEAD_OID; the local branch was not moved"
+  if [ -z "$local_tip" ]; then
+    git update-ref "refs/heads/$BRANCH" "$HEAD_OID" "" >/dev/null 2>&1 \
+      || stop oid-mismatch "could not create local $BRANCH at $HEAD_OID; another run may have created it"
+    CREATED_BRANCH=true
+    echo "land.sh: created local $BRANCH at the pinned head $HEAD_OID" >&2
+    return 0
+  fi
+  rc=0
+  merged=$(git merge-tree --write-tree --no-messages "$HEAD_OID" "$local_tip" 2>/dev/null) || rc=$?
+  [ "$rc" -le 1 ] \
+    || lookup_failed merge-tree "could not merge local $BRANCH at $local_tip with $HEAD_OID to compare their content (git merge-tree --write-tree needs git 2.38)"
+  [ "$rc" -eq 0 ] && [ "$(printf '%s\n' "$merged" | head -n 1)" = "$(git rev-parse "$HEAD_OID^{tree}")" ] \
+    || stop oid-mismatch "local $BRANCH is $local_tip, not the pinned head $HEAD_OID, and holds changes the pinned head lacks, so check did not move it"
+  worktree_scan "refs/heads/$BRANCH"; LAND_WT="$WT_MATCH"
+  if [ -n "$LAND_WT" ]; then
+    [ -z "$(git -C "$LAND_WT" status -uall --porcelain 2>/dev/null || echo unreadable)" ] \
+      || stop dirty-tree "the head worktree at $LAND_WT has uncommitted changes or could not be read; check does not move it from $local_tip to the pinned head $HEAD_OID under them"
+    if op_probe "$LAND_WT"; then
+      stop op-in-progress "$OP_FOUND exists in the head worktree at $LAND_WT"
+    fi
+  fi
+  if ! land_move_branch "$local_tip" "$HEAD_OID"; then
+    [ "$MOVE_IGNORED" = false ] \
+      || stop ignored-clobber "moving the head worktree at $LAND_WT to the pinned head $HEAD_OID would overwrite or remove ignored files, so nothing moved; move them aside, then run check again: $MOVE_ERR"
+    stop oid-mismatch "could not move local $BRANCH from $local_tip to the pinned head $HEAD_OID; it is $(git rev-parse --verify --quiet "refs/heads/$BRANCH" || echo unreadable) now, so inspect it by hand: $MOVE_ERR"
+  fi
+  SYNCED_FROM="$local_tip"
+  echo "land.sh: moved local $BRANCH from $local_tip to the pinned head $HEAD_OID, which already holds all of its content" >&2
+}
+
 # --- phases -----------------------------------------------------------------
 
 phase_check() {
@@ -2354,18 +2426,19 @@ phase_check() {
   layout_check
   consumer_checks
   queue_check
-  # The verified head is the tip this session pushed: the local branch is
-  # primary because a forge-reported head can move with a third party's
-  # push, while nothing moves the local ref but this checkout. The forge
-  # value is the cross-check; disagreement means the branch moved after
-  # the review evidence was collected.
+  # The verified head is the tip this session pushed, or the --head the
+  # readiness list verified as approved: a forge-reported head alone can
+  # move with a third party's push. The forge value is the cross-check;
+  # disagreement means the branch moved after the review evidence was
+  # collected.
+  [ -z "$HEAD_OID" ] || check_sync_branch
   local local_tip
   git show-ref --verify --quiet "refs/heads/$BRANCH" \
     || stop no-local-branch "no local $BRANCH in this repository: the verified head must be the tip this session pushed, so run the phases from the clone that pushed it (any of its worktrees sees the ref)"
   local_tip=$(git rev-parse "refs/heads/$BRANCH")
   [ "$local_tip" = "$FORGE_HEAD_OID" ] \
     || stop oid-mismatch "local $BRANCH is $local_tip but the forge reports $FORGE_HEAD_OID; the branch moved"
-  echo "OK check {\"head_oid\":\"$FORGE_HEAD_OID\",\"head_branch\":\"$(json_escape "$BRANCH")\",\"base_branch\":\"$(json_escape "$BASE")\",\"fork\":$IS_FORK,\"queue\":\"$QUEUE\",\"stacked_prs\":$STACKED_PRS}"
+  echo "OK check {\"head_oid\":\"$FORGE_HEAD_OID\",\"head_branch\":\"$(json_escape "$BRANCH")\",\"base_branch\":\"$(json_escape "$BASE")\",\"fork\":$IS_FORK,\"queue\":\"$QUEUE\",\"stacked_prs\":$STACKED_PRS$(pushed_fields)}"
 }
 
 phase_land() {
@@ -2389,15 +2462,7 @@ phase_land() {
   consumer_checks
   queue_check
 
-  if [ -n "$BASE_REMOTE_OPT" ]; then
-    BASE_REMOTE="$BASE_REMOTE_OPT"
-  else
-    resolve_remote "$REPO"
-    [ -n "$RESOLVED_REMOTE" ] \
-      || stop remote-unresolved "no configured remote's URL matches $REPO; pass --base-remote"
-    BASE_REMOTE="$RESOLVED_REMOTE"
-  fi
-  remote_repo_check "$BASE_REMOTE" base
+  base_remote_select
   # The + lets a base force-pushed to a non-descendant still update the
   # tracking ref, so the checks below judge the base as it is now.
   git_fetch -- "$BASE_REMOTE" "+refs/heads/$BASE:refs/remotes/$BASE_REMOTE/$BASE" \

@@ -49,6 +49,8 @@ t() {
 OID=0123456789abcdef0123456789abcdef01234567
 
 t 4 "valid check reaches the forge read" check --pr 83 --repo owner/name
+t 4 "check with a pinned head reaches the forge read" check --pr 83 --repo owner/name --head "$OID"
+t 64 "check with an abbreviated head" check --pr 83 --repo owner/name --head 0123456
 t 4 "valid merge reaches the forge read" merge --pr 83 --repo owner/name --head "$OID"
 t 4 "valid rerun reaches the forge read" rerun --pr 83 --repo owner/name --head "$OID"
 t 64 "cleanup is no longer a phase" cleanup --pr 83 --repo owner/name --head "$OID"
@@ -934,6 +936,133 @@ G "$WORK" branch -D "$HB"
 run_sm "${CHECK[@]}"
 want_rc 2
 want_out 'STOP no-local-branch'
+
+# check --head: the pinned head the readiness list verified. A branch
+# rebased and pushed from elsewhere leaves this clone's copy at the old
+# commits; check moves it only when that loses no local work.
+CHECK_PIN=(check --pr 83 --repo owner/name --base-remote origin)
+rebase_elsewhere() { # rewrite the remote head with the same patch; sets NEW_OID
+  local c="$SCEN/elsewhere"
+  git clone -q "$BARE" "$c"
+  G "$c" config user.email t@t; G "$c" config user.name t
+  G "$c" checkout "$HB"
+  G "$c" commit --amend -m "B, rebased elsewhere"
+  G "$c" push -f origin "$HB"
+  NEW_OID=$(git -C "$c" rev-parse HEAD)
+  pr_full OPEN "$HB" "$BB" "$NEW_OID" false owner name
+}
+want_local_head() { # want_local_head <oid>
+  local got
+  got=$(git -C "$WORK" rev-parse "refs/heads/$HB")
+  [ "$got" = "$1" ] && ok || bad "local $HB is $got, want $1"
+}
+
+scenario "check --head moves a stale clean head worktree to the pinned head"
+std_setup; std_fixtures; rebase_elsewhere
+G "$WORK" worktree add "$SCEN/featwt" "$HB"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 0
+want_out "OK check {\"head_oid\":\"$NEW_OID\""
+want_out "\"synced_from\":\"$FEAT_OID\""
+want_local_head "$NEW_OID"
+[ "$(git -C "$SCEN/featwt" rev-parse HEAD)" = "$NEW_OID" ] \
+  && [ -z "$(git -C "$SCEN/featwt" status --porcelain)" ] && ok \
+  || bad "the head worktree was not moved cleanly to $NEW_OID"
+
+scenario "check --head moves a stale branch that no worktree holds"
+std_setup; std_fixtures; rebase_elsewhere
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 0
+want_out "\"synced_from\":\"$FEAT_OID\""
+want_local_head "$NEW_OID"
+
+scenario "check --head keeps a local commit the pinned head lacks"
+std_setup; std_fixtures; rebase_elsewhere
+G "$WORK" checkout "$HB"
+echo mine > "$WORK/mine.txt"; G "$WORK" add .; G "$WORK" commit -m C
+LOCAL_OID=$(git -C "$WORK" rev-parse HEAD)
+G "$WORK" checkout "$BB"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 2
+want_out 'STOP oid-mismatch'
+want_out 'holds changes the pinned head lacks'
+want_local_head "$LOCAL_OID"
+
+scenario "check --head keeps a local commit that differs from the pinned head only by spaces"
+std_setup; std_fixtures
+c="$SCEN/elsewhere"
+git clone -q "$BARE" "$c"
+G "$c" config user.email t@t; G "$c" config user.name t
+G "$c" checkout "$HB"
+echo 'say("helloworld")' > "$c/x.txt"; G "$c" add .; G "$c" commit --amend -m "B, rebased elsewhere"
+G "$c" push -f origin "$HB"
+PIN_OID=$(git -C "$c" rev-parse HEAD)
+pr_full OPEN "$HB" "$BB" "$PIN_OID" false owner name
+G "$WORK" checkout "$HB"
+echo 'say("hello world")' > "$WORK/x.txt"; G "$WORK" add .; G "$WORK" commit --amend -m "B, local"
+LOCAL_OID=$(git -C "$WORK" rev-parse HEAD)
+G "$WORK" checkout "$BB"
+run_sm "${CHECK_PIN[@]}" --head "$PIN_OID"
+want_rc 2
+want_out 'STOP oid-mismatch'
+want_local_head "$LOCAL_OID"
+
+scenario "check --head keeps a local merge commit with content the pinned head lacks"
+std_setup; std_fixtures
+c="$SCEN/ahead"
+git clone -q "$BARE" "$c"
+G "$c" config user.email t@t; G "$c" config user.name t
+G "$c" checkout "$HB"
+echo more > "$c/more.txt"; G "$c" add .; G "$c" commit -m E
+G "$c" push origin "$HB"
+PIN_OID=$(git -C "$c" rev-parse HEAD)
+pr_full OPEN "$HB" "$BB" "$PIN_OID" false owner name
+G "$WORK" checkout "$HB"
+echo resolution > "$WORK/merge-only.txt"; G "$WORK" add .
+MERGE_TREE=$(git -C "$WORK" write-tree)
+MERGE_OID=$(git -C "$WORK" commit-tree "$MERGE_TREE" -p "$FEAT_OID" -p "$BASE_PRE" -m M)
+G "$WORK" reset --hard "$MERGE_OID"
+G "$WORK" checkout "$BB"
+run_sm "${CHECK_PIN[@]}" --head "$PIN_OID"
+want_rc 2
+want_out 'STOP oid-mismatch'
+want_out 'holds changes the pinned head lacks'
+want_local_head "$MERGE_OID"
+
+scenario "check --head leaves a head worktree with untracked files"
+std_setup; std_fixtures; rebase_elsewhere
+G "$WORK" worktree add "$SCEN/featwt" "$HB"
+echo scratch > "$SCEN/featwt/notes.txt"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 2
+want_out 'STOP dirty-tree'
+want_local_head "$FEAT_OID"
+[ -f "$SCEN/featwt/notes.txt" ] && ok || bad "the untracked file in the head worktree is gone"
+
+scenario "check --head moves nothing when the forge head is not the pinned head"
+std_setup; std_fixtures; rebase_elsewhere
+run_sm "${CHECK_PIN[@]}" --head 9999999999999999999999999999999999999999
+want_rc 2
+want_out 'STOP oid-mismatch'
+want_local_head "$FEAT_OID"
+
+scenario "check --head moves nothing when the fetched branch is not the pinned head"
+std_setup; std_fixtures; rebase_elsewhere
+G "$SCEN/elsewhere" commit --amend -m "B, pushed again"
+G "$SCEN/elsewhere" push -f origin "$HB"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 2
+want_out 'STOP oid-mismatch'
+want_out 'the local branch was not moved'
+want_local_head "$FEAT_OID"
+
+scenario "check --head creates a missing local branch at the pinned head"
+std_setup; std_fixtures
+G "$WORK" branch -D "$HB"
+run_sm "${CHECK_PIN[@]}" --head "$FEAT_OID"
+want_rc 0
+want_out '"created_branch":true'
+want_local_head "$FEAT_OID"
 
 scenario "a branch in a fork-owned repository can head an upstream PR: stop"
 std_setup; std_fixtures
