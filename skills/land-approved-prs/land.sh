@@ -61,7 +61,14 @@
 #          then run merge. A refusal is a STOP; rerunning land is the retry.
 # merge    Merges pinned to --head with an explicit title-only message,
 #          then polls until the forge reports the PR MERGED (a zero exit
-#          from the merge command proves enqueueing, not merging).
+#          from the merge command proves enqueueing, not merging). A merge
+#          command that fails with a forge server error (an HTTP 5xx,
+#          GraphQL's "Something went wrong", a timeout, or a dropped
+#          connection) is retried up to twice, after 2 s and then 4 s. A PR
+#          the forge then reports MERGED goes on to the poll; otherwise the
+#          PR must still be open, and under land the base tip unchanged,
+#          before each retry. Any other failure, or a third server error,
+#          stops merge-refused.
 # rerun    Reruns the failed jobs of the head's failed GitHub Actions runs
 #          once, after land stopped checks-failed. Waits for every workflow
 #          run on --head to finish (GitHub refuses to rerun a running one),
@@ -653,6 +660,12 @@ GH_GODEBUG=$(printf '%s' "${GODEBUG:-}" | sed -E 's/(^|,)[^,]*http2debug[^,]*//g
 gh_err_permanent() {
   grep -qi 'rate limit' "$GH_ERR" && return 1
   grep -qE '\(HTTP (401|403|404|422)\)|^HTTP (401|403|404|422):|^GraphQL: Could not resolve to ' "$GH_ERR"
+}
+# Did the merge command in GH_ERR fail on the forge's side rather than
+# refuse? An allow-list, because a write retried on a refusal it misread
+# could merge what a person should see first.
+merge_err_server() {
+  grep -qiE 'Something went wrong|HTTP 5[0-9]{2}|timeout|timed out|connection (reset|refused)|no such host|network is unreachable|unexpected EOF|TLS handshake' "$GH_ERR"
 }
 # Run one forge read, keeping its stderr only when it fails, so a warning
 # from a read that worked can't attach to a later failure. GH_DEBUG is set
@@ -2573,18 +2586,40 @@ phase_merge() {
   # other guards ran cannot pass queue_message_check from the stale cache.
   REPO_FACTS_LOADED=""
   queue_message_check
-  local err
-  err=$(mktemp) || lookup_failed merge "mktemp failed"
-  # A write, not a read: one attempt, kept outside gh_read, and its stderr
-  # is quoted in STOP merge-refused, so gh's and Go's debug output stays
-  # off as for every forge read.
-  if ! GH_DEBUG= GODEBUG="$GH_GODEBUG" gh pr merge "$PR" --repo="$REPO" --merge \
+  # A write, kept outside gh_read, and its stderr is quoted in STOP
+  # merge-refused, so gh's and Go's debug output stays off as for every
+  # forge read. Only a server error is retried: --match-head-commit keeps a
+  # retry on the pinned head, and a merge the error hid reads as MERGED.
+  local attempt=1 detail state
+  while ! GH_DEBUG= GODEBUG="$GH_GODEBUG" gh pr merge "$PR" --repo="$REPO" --merge \
       --match-head-commit="$HEAD_OID" \
-      --subject="$title (#$PR)" --body="" 2>"$err"; then
-    local detail; detail=$(tr -d '\0' < "$err" | tail -c 300); rm -f "$err"
-    stop merge-refused "gh pr merge failed: $detail"
-  fi
-  rm -f "$err"
+      --subject="$title (#$PR)" --body="" 2>"$GH_ERR"; do
+    detail=$(tr -d '\0' < "$GH_ERR" | tail -c 300)
+    if ! merge_err_server; then
+      if [ "$attempt" -gt 1 ]; then
+        state=$(gh_read pr view "$PR" --repo="$REPO" --json state,mergedAt --jq .state) \
+          || lookup_failed merge-state "a retried merge was refused after a forge server error, and PR $PR's state could not be read; find out whether it merged before anything else: $detail"
+        [ "$state" != MERGED ] || break
+      fi
+      stop merge-refused "gh pr merge failed: $detail"
+    fi
+    [ "$attempt" -lt 3 ] \
+      || stop merge-refused "gh pr merge failed with a forge server error on all 3 attempts; the last: $detail"
+    echo "land.sh: gh pr merge failed with a forge server error (attempt $attempt of 3): $(printf '%s' "$detail" | head -n 1); retrying in $((attempt * 2))s" >&2
+    sleep "$((attempt * 2))"
+    state=$(gh_read pr view "$PR" --repo="$REPO" --json state,mergedAt --jq .state) \
+      || lookup_failed merge-state "gh pr merge failed with a forge server error, and PR $PR's state could not be read; find out whether it merged before anything else: $detail"
+    [ "$state" != MERGED ] || break
+    [ "$state" = OPEN ] \
+      || stop pr-closed "PR $PR is $state after a failed merge command; nothing merged"
+    if [ -n "$LAND_TIP" ]; then
+      forge_base_tip
+      [ "$FORGE_BASE_TIP" = "$LAND_TIP" ] \
+        || stop base-moved "$BASE moved from $LAND_TIP to $FORGE_BASE_TIP while the merge was retried; $HEAD_OID was not checked against the new tip, so run check and land again"
+    fi
+    attempt=$((attempt + 1))
+  done
+  : > "$GH_ERR"
   # Zero exit proves enqueueing, not merging: on a queued base the command
   # returns once the PR is in the queue. Only the forge saying MERGED with
   # a non-null mergedAt is completion; deleting anything before that can

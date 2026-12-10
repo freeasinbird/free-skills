@@ -352,6 +352,12 @@ next PR's preparation still starts on its CI-wait line.
   `queue-method`, or `queue-message`:** The landing record or a repository
   setting is wrong and would stop every PR alike, so don't hand the PR back.
   End the batch as "Ending Early" says, naming the guard and its detail.
+- **`merge-refused`:** The engine already retried a forge server error twice.
+  When the detail says all 3 attempts failed that way, or names an
+  authentication or network error, the forge or the session is failing, not
+  the PR: end the batch as "Ending Early" says, leaving the PR approved.
+  Otherwise the forge refused the merge for a reason in the PR: hand back with
+  its detail.
 - **`lease-failed`:** Someone else pushed to the branch after approval. Hand
   back and say so.
 - **`ignored-clobber`:** Moving the head worktree would overwrite an ignored
