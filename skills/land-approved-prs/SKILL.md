@@ -180,7 +180,8 @@ acquires it on the first non-empty list, refreshes it on every later list and
 
 - **Stale** means a heartbeat older than the record's stale age, which must
   exceed the longest a live lander goes without listing: the engine's caps
-  times its allowed runs, plus a `rerun` phase, a reviewer wait, and a margin.
+  times its allowed runs, plus two `rerun` phases, a reviewer wait, and a
+  margin.
 - **Never take over.** A lock held by another run stops the list as
   `lock-held`, or `lock-stale` when it is past the stale age. Report its run
   id, machine, and age, and stop.
@@ -302,7 +303,10 @@ next PR's preparation still starts on its CI-wait line.
   Then classify the failure:
 
   - **Infrastructure:** A lost or cancelled runner, a failed setup step, a
-    network or registry failure, or a forge 5xx. Rerun.
+    network or registry failure, or a forge 5xx. Rerun. An entry with
+    `runner_acquired: false` never got a runner: follow
+    `references/runner-outage.md` §runner-outage for `--infra-retry` and the
+    outage rule.
   - **Known flake:** Every failing test is named as flaky in an open issue in
     the project. Rerun, and comment on that issue with the run link.
   - **Suspected flake:** The failure is outside the PR's paths and packages,
@@ -314,9 +318,11 @@ next PR's preparation still starts on its CI-wait line.
     exists. Treat it under the rework rule, or hand back.
 
   To rerun, run `land.sh rerun` on the pinned head, then `land` again on the
-  same head. The engine allows one rerun per pinned head; a rebase onto a new
-  tip gets a fresh one. A second failure on that head hands back, with both
-  runs and the classification in the comment.
+  same head. The engine allows one rerun per pinned head, or two with
+  `--infra-retry` when no runner took a job; a rebase onto a new tip gets a
+  fresh budget. A failure on that head after its last rerun hands back, with
+  the runs and the classification in the comment, unless the outage rule
+  ends the batch first.
 
 - **`nothing-to-rerun`:** The failure cleared, for example after someone
   reran it. Run `land` again on the same head; if it stops `checks-failed`,
@@ -573,6 +579,7 @@ End every batch with a report:
 - What changed beyond a clean rebase, and why.
 - What was handed back, and the reason for each.
 - Each CI rerun: its classification, any flake issue, and the result.
+- Each runner outage: the PRs it held up and their workflow runs.
 - Every excluded PR that still carries the approval label, with its filter
   and detail.
 - The worktrees the end-of-batch sweep removed, by path, and the ones it
