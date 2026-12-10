@@ -371,12 +371,16 @@ next PR's preparation still starts on its CI-wait line.
 `LOOKUP_FAILED` is a read failure, not a guard stop, and the scripts already
 retried transient forge reads and git fetches. Read its `stderr`
 key first. On a timeout, an HTTP 5xx, a rate limit, or no `stderr` key, check
-that the forge and remote are reachable, then rerun the same script once. A
-404, missing branch, permission error, or authentication error won't clear: end
-the batch as "Ending Early" says and quote the error. Never substitute your own
-reading for the script's result. If the rerun fails, end the batch the same
-way. A `prepare` during a CI wait follows `references/prepare-next.md`
-§prepare-next instead: it gets the same one rerun but never ends the batch.
+that the forge and remote are reachable, then rerun the same script once. On
+an authentication error (HTTP 401), run `gh auth status`; when it passes, the
+token failed only for a moment, so rerun the same script once.
+
+A 404, missing branch, permission error, or authentication error that
+`gh auth status` confirms won't clear: end the batch as "Ending Early" says
+and quote the error. Never substitute your own reading for the script's
+result. If the rerun fails, end the batch the same way. A `prepare` during a
+CI wait follows `references/prepare-next.md` §prepare-next instead: it gets
+the same one rerun but never ends the batch.
 
 ### Ending Early
 
@@ -420,9 +424,19 @@ round on a merged head; read whatever posted when the batch ends.
 
 ### Hand-Back
 
-Hand back whenever something needs a person: the rework rule says stop, a
-finding can't be resolved under it, or CI stays red. Comment why, then swap
-the labels the record names:
+Hand back whenever the PR needs a person: the rework rule says stop, a finding
+can't be resolved under it, CI stays red, the PR's own worktree holds its
+owner's work, or the branch holds commits the owner hasn't approved. Hand back
+nothing else. A PR handed back only so the owner can add the label again costs a
+round trip and gains nothing.
+
+A stop that a retry would clear isn't the PR's, and neither is one that comes
+from the forge, this session, or the checkout it runs in. That includes a
+command this session's permissions refused. Act on it as its bullet in "Acting
+on Each Stop" says, or end the batch as "Ending Early" says, and leave the
+labels alone.
+
+To hand back, comment why, then swap the labels the record names:
 
 ```sh
 gh pr comment <n> --repo <owner/name> --body-file <comment-file>
