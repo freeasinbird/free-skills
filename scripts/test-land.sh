@@ -49,6 +49,8 @@ t() {
 OID=0123456789abcdef0123456789abcdef01234567
 
 t 4 "valid check reaches the forge read" check --pr 83 --repo owner/name
+t 4 "check with a pinned head reaches the forge read" check --pr 83 --repo owner/name --head "$OID"
+t 64 "check with an abbreviated head" check --pr 83 --repo owner/name --head 0123456
 t 4 "valid merge reaches the forge read" merge --pr 83 --repo owner/name --head "$OID"
 t 4 "valid rerun reaches the forge read" rerun --pr 83 --repo owner/name --head "$OID"
 t 64 "cleanup is no longer a phase" cleanup --pr 83 --repo owner/name --head "$OID"
@@ -279,10 +281,25 @@ elif [ "$sub" = run ]; then
   fi
   exit 0
 elif [ "$sub" = pr ] && [ "${verb:-}" = merge ]; then
+  # gh pr merge: merge-rc fails every call, merge-fails fails that many
+  # calls first, merge-stderr replaces the refusal text, a success
+  # installs pr-state-after-merge.json as the PR's state, and a failure
+  # installs pr-state-after-refusal.json.
   printf 'GH_DEBUG=%s GODEBUG=%s\n' "${GH_DEBUG-<unset>}" "${GODEBUG-<unset>}" >> "$FIX/merge-env.log"
   rc=0
   [ -f "$FIX/merge-rc" ] && rc=$(cat "$FIX/merge-rc")
-  [ "$rc" -eq 0 ] || echo "merge refused by fixture" >&2
+  if [ -f "$FIX/merge-fails" ] && [ "$(cat "$FIX/merge-fails")" -gt 0 ]; then
+    echo $(( $(cat "$FIX/merge-fails") - 1 )) > "$FIX/merge-fails"
+    rc=1
+  fi
+  if [ "$rc" -ne 0 ]; then
+    if [ -f "$FIX/merge-stderr" ]; then cat "$FIX/merge-stderr" >&2
+    else echo "merge refused by fixture" >&2; fi
+    [ ! -f "$FIX/pr-state-after-refusal.json" ] \
+      || cp "$FIX/pr-state-after-refusal.json" "$FIX/pr-state.json"
+  elif [ -f "$FIX/pr-state-after-merge.json" ]; then
+    cp "$FIX/pr-state-after-merge.json" "$FIX/pr-state.json"
+  fi
   exit "$rc"
 fi
 if [ "$fixture" = "$FIX/pr-full.json" ] && [ -f "$FIX/pr-next-armed" ]; then
@@ -337,7 +354,7 @@ scenario() {
     "$FIX"/pr-next-armed "$FIX"/pr-read-once "$FIX"/gh-stderr "$FIX"/fail-* \
     "$FIX"/runs-read-once "$FIX"/rerun-rc "$FIX"/rerun-env.log \
     "$FIX"/rerun-registers-late "$FIX"/swap-armed "$FIX"/job-*.txt \
-    "$FIX"/git-fetch-*
+    "$FIX"/git-fetch-* "$FIX"/merge-fails "$FIX"/merge-stderr
   SCEN="$TMP/scen-$((pass + fail))"
   mkdir -p "$SCEN"
 }
@@ -935,6 +952,133 @@ run_sm "${CHECK[@]}"
 want_rc 2
 want_out 'STOP no-local-branch'
 
+# check --head: the pinned head the readiness list verified. A branch
+# rebased and pushed from elsewhere leaves this clone's copy at the old
+# commits; check moves it only when that loses no local work.
+CHECK_PIN=(check --pr 83 --repo owner/name --base-remote origin)
+rebase_elsewhere() { # rewrite the remote head with the same patch; sets NEW_OID
+  local c="$SCEN/elsewhere"
+  git clone -q "$BARE" "$c"
+  G "$c" config user.email t@t; G "$c" config user.name t
+  G "$c" checkout "$HB"
+  G "$c" commit --amend -m "B, rebased elsewhere"
+  G "$c" push -f origin "$HB"
+  NEW_OID=$(git -C "$c" rev-parse HEAD)
+  pr_full OPEN "$HB" "$BB" "$NEW_OID" false owner name
+}
+want_local_head() { # want_local_head <oid>
+  local got
+  got=$(git -C "$WORK" rev-parse "refs/heads/$HB")
+  [ "$got" = "$1" ] && ok || bad "local $HB is $got, want $1"
+}
+
+scenario "check --head moves a stale clean head worktree to the pinned head"
+std_setup; std_fixtures; rebase_elsewhere
+G "$WORK" worktree add "$SCEN/featwt" "$HB"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 0
+want_out "OK check {\"head_oid\":\"$NEW_OID\""
+want_out "\"synced_from\":\"$FEAT_OID\""
+want_local_head "$NEW_OID"
+[ "$(git -C "$SCEN/featwt" rev-parse HEAD)" = "$NEW_OID" ] \
+  && [ -z "$(git -C "$SCEN/featwt" status --porcelain)" ] && ok \
+  || bad "the head worktree was not moved cleanly to $NEW_OID"
+
+scenario "check --head moves a stale branch that no worktree holds"
+std_setup; std_fixtures; rebase_elsewhere
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 0
+want_out "\"synced_from\":\"$FEAT_OID\""
+want_local_head "$NEW_OID"
+
+scenario "check --head keeps a local commit the pinned head lacks"
+std_setup; std_fixtures; rebase_elsewhere
+G "$WORK" checkout "$HB"
+echo mine > "$WORK/mine.txt"; G "$WORK" add .; G "$WORK" commit -m C
+LOCAL_OID=$(git -C "$WORK" rev-parse HEAD)
+G "$WORK" checkout "$BB"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 2
+want_out 'STOP oid-mismatch'
+want_out 'holds changes the pinned head lacks'
+want_local_head "$LOCAL_OID"
+
+scenario "check --head keeps a local commit that differs from the pinned head only by spaces"
+std_setup; std_fixtures
+c="$SCEN/elsewhere"
+git clone -q "$BARE" "$c"
+G "$c" config user.email t@t; G "$c" config user.name t
+G "$c" checkout "$HB"
+echo 'say("helloworld")' > "$c/x.txt"; G "$c" add .; G "$c" commit --amend -m "B, rebased elsewhere"
+G "$c" push -f origin "$HB"
+PIN_OID=$(git -C "$c" rev-parse HEAD)
+pr_full OPEN "$HB" "$BB" "$PIN_OID" false owner name
+G "$WORK" checkout "$HB"
+echo 'say("hello world")' > "$WORK/x.txt"; G "$WORK" add .; G "$WORK" commit --amend -m "B, local"
+LOCAL_OID=$(git -C "$WORK" rev-parse HEAD)
+G "$WORK" checkout "$BB"
+run_sm "${CHECK_PIN[@]}" --head "$PIN_OID"
+want_rc 2
+want_out 'STOP oid-mismatch'
+want_local_head "$LOCAL_OID"
+
+scenario "check --head keeps a local merge commit with content the pinned head lacks"
+std_setup; std_fixtures
+c="$SCEN/ahead"
+git clone -q "$BARE" "$c"
+G "$c" config user.email t@t; G "$c" config user.name t
+G "$c" checkout "$HB"
+echo more > "$c/more.txt"; G "$c" add .; G "$c" commit -m E
+G "$c" push origin "$HB"
+PIN_OID=$(git -C "$c" rev-parse HEAD)
+pr_full OPEN "$HB" "$BB" "$PIN_OID" false owner name
+G "$WORK" checkout "$HB"
+echo resolution > "$WORK/merge-only.txt"; G "$WORK" add .
+MERGE_TREE=$(git -C "$WORK" write-tree)
+MERGE_OID=$(git -C "$WORK" commit-tree "$MERGE_TREE" -p "$FEAT_OID" -p "$BASE_PRE" -m M)
+G "$WORK" reset --hard "$MERGE_OID"
+G "$WORK" checkout "$BB"
+run_sm "${CHECK_PIN[@]}" --head "$PIN_OID"
+want_rc 2
+want_out 'STOP oid-mismatch'
+want_out 'holds changes the pinned head lacks'
+want_local_head "$MERGE_OID"
+
+scenario "check --head leaves a head worktree with untracked files"
+std_setup; std_fixtures; rebase_elsewhere
+G "$WORK" worktree add "$SCEN/featwt" "$HB"
+echo scratch > "$SCEN/featwt/notes.txt"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 2
+want_out 'STOP dirty-tree'
+want_local_head "$FEAT_OID"
+[ -f "$SCEN/featwt/notes.txt" ] && ok || bad "the untracked file in the head worktree is gone"
+
+scenario "check --head moves nothing when the forge head is not the pinned head"
+std_setup; std_fixtures; rebase_elsewhere
+run_sm "${CHECK_PIN[@]}" --head 9999999999999999999999999999999999999999
+want_rc 2
+want_out 'STOP oid-mismatch'
+want_local_head "$FEAT_OID"
+
+scenario "check --head moves nothing when the fetched branch is not the pinned head"
+std_setup; std_fixtures; rebase_elsewhere
+G "$SCEN/elsewhere" commit --amend -m "B, pushed again"
+G "$SCEN/elsewhere" push -f origin "$HB"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 2
+want_out 'STOP oid-mismatch'
+want_out 'the local branch was not moved'
+want_local_head "$FEAT_OID"
+
+scenario "check --head creates a missing local branch at the pinned head"
+std_setup; std_fixtures
+G "$WORK" branch -D "$HB"
+run_sm "${CHECK_PIN[@]}" --head "$FEAT_OID"
+want_rc 0
+want_out '"created_branch":true'
+want_local_head "$FEAT_OID"
+
 scenario "a branch in a fork-owned repository can head an upstream PR: stop"
 std_setup; std_fixtures
 repo_fx "$BB" upstream/name
@@ -1031,6 +1175,89 @@ echo 1 > "$FIX/merge-rc"
 run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID"
 want_rc 2
 want_out 'STOP merge-refused'
+want_calls 1 'pr merge'
+
+# A merge that fails on the forge's side is retried; NOSLEEP records each
+# backoff instead of waiting it out.
+NOSLEEP="$TMP/nosleep"
+mkdir -p "$NOSLEEP"
+printf '#!/bin/sh\necho "$1" >> %q\n' "$FIX/sleeps" > "$NOSLEEP/sleep"
+chmod +x "$NOSLEEP/sleep"
+GRAPHQL_500='GraphQL: Something went wrong while executing your query. Please include `CC0D:86D40` when reporting this issue.'
+merge_open_fx() {
+  printf '{"title":"T"}' > "$FIX/title.json"
+  printf '{"state":"OPEN","mergedAt":null}' > "$FIX/pr-state.json"
+  printf '{"state":"MERGED","mergedAt":"2026-12-10T17:30:00Z"}' > "$FIX/pr-state-after-merge.json"
+  rm -f "$FIX/sleeps"
+}
+
+scenario "a merge that fails with a server error is retried and lands"
+std_setup; std_fixtures; merge_open_fx
+echo 1 > "$FIX/merge-fails"
+printf '%s\n' "$GRAPHQL_500" > "$FIX/merge-stderr"
+run_sm_with_git_shim "$NOSLEEP" merge --pr 83 --repo owner/name --head "$FEAT_OID" --interval 1
+want_rc 0
+want_out 'OK merge'
+want_calls 2 'pr merge'
+want_err 'gh pr merge failed with a forge server error (attempt 1 of 3)'
+[ "$(cat "$FIX/sleeps" 2>/dev/null | head -n 1)" = 2 ] && ok || bad "the first backoff was not 2 s"
+
+scenario "a merge a server error hid is not merged again"
+std_setup; std_fixtures
+printf '{"title":"T"}' > "$FIX/title.json"
+echo 1 > "$FIX/merge-fails"
+echo 'HTTP 502: Bad Gateway (https://api.github.invalid/graphql)' > "$FIX/merge-stderr"
+run_sm_with_git_shim "$NOSLEEP" merge --pr 83 --repo owner/name --head "$FEAT_OID" --interval 1
+want_rc 0
+want_out 'OK merge'
+want_calls 1 'pr merge'
+
+scenario "three server errors in a row stop merge-refused"
+std_setup; std_fixtures; merge_open_fx
+echo 5 > "$FIX/merge-fails"
+printf '%s\n' "$GRAPHQL_500" > "$FIX/merge-stderr"
+run_sm_with_git_shim "$NOSLEEP" merge --pr 83 --repo owner/name --head "$FEAT_OID" --interval 1
+want_rc 2
+want_out 'STOP merge-refused'
+want_out 'all 3 attempts'
+want_calls 3 'pr merge'
+
+scenario "a refusal that is not a server error is never retried"
+std_setup; std_fixtures; merge_open_fx
+echo 1 > "$FIX/merge-fails"
+echo 'GraphQL: Pull Request is not mergeable (mergePullRequest)' > "$FIX/merge-stderr"
+run_sm_with_git_shim "$NOSLEEP" merge --pr 83 --repo owner/name --head "$FEAT_OID" --interval 1
+want_rc 2
+want_out 'STOP merge-refused'
+want_out 'not mergeable'
+want_calls 1 'pr merge'
+
+scenario "a retry refused because the first merge completed reads MERGED"
+std_setup; std_fixtures; merge_open_fx
+SETTLE="$TMP/settle"
+mkdir -p "$SETTLE"
+{
+  printf '#!/bin/sh\n'
+  printf 'echo "Pull Request is not mergeable" > %q\n' "$FIX/merge-stderr"
+  printf 'cp %q %q\n' "$FIX/pr-state-after-merge.json" "$FIX/pr-state-after-refusal.json"
+} > "$SETTLE/sleep"
+chmod +x "$SETTLE/sleep"
+echo 2 > "$FIX/merge-fails"
+printf '%s\n' "$GRAPHQL_500" > "$FIX/merge-stderr"
+run_sm_with_git_shim "$SETTLE" merge --pr 83 --repo owner/name --head "$FEAT_OID" --interval 1
+want_rc 0
+want_out 'OK merge'
+want_calls 2 'pr merge'
+
+scenario "a PR closed after a server error is not merged again"
+std_setup; std_fixtures; merge_open_fx
+printf '{"state":"CLOSED","mergedAt":null}' > "$FIX/pr-state.json"
+echo 1 > "$FIX/merge-fails"
+printf '%s\n' "$GRAPHQL_500" > "$FIX/merge-stderr"
+run_sm_with_git_shim "$NOSLEEP" merge --pr 83 --repo owner/name --head "$FEAT_OID" --interval 1
+want_rc 2
+want_out 'STOP pr-closed'
+want_calls 1 'pr merge'
 
 # STOP merge-refused quotes gh pr merge's stderr tail, so it gets the
 # same debug suppression as gh_read and phase_rerun across every debug
@@ -1774,6 +2001,25 @@ want_rc 0
 want_out 'OK land'
 want_calls 4 "commits/$FEAT_OID/check-runs"
 want_err 'land.sh: CI poll failed (1 of 3 in a row)'
+
+scenario "land never retries a merge after the base moved during the backoff"
+land_setup; land_fixtures; merge_open_fx
+echo 1 > "$FIX/merge-fails"
+printf '%s\n' "$GRAPHQL_500" > "$FIX/merge-stderr"
+MOVING="$SCEN/moving-base"
+mkdir -p "$MOVING"
+{
+  echo '#!/bin/sh'
+  printf '[ "$1" != 2 ] || printf %q > %q\n' \
+    '{"object":{"sha":"9999999999999999999999999999999999999999","type":"commit"}}' \
+    "$FIX/base-ref.json"
+} > "$MOVING/sleep"
+chmod +x "$MOVING/sleep"
+run_sm_with_git_shim "$MOVING" "${LAND[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP base-moved'
+want_out 'while the merge was retried'
+want_calls 1 'pr merge'
 
 scenario "a commit-status read that fails once is polled again"
 land_setup; land_fixtures

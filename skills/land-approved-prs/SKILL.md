@@ -231,11 +231,11 @@ exit status are evidence for your judgment; the script decides nothing.
 
 Invoke the engine by path from the primary checkout. Its header comment
 documents each phase's checks and its options, such as `--head-remote` and
-`--interval`. Run `check` first; it returns
-the verified head OID that `land` pins with `--head`:
+`--interval`. Run `check` first with the PR's pinned head; it returns the
+verified head OID that `land` pins with `--head`:
 
 ```sh
-<skill-dir>/land.sh check --pr <n> --repo <owner/name>
+<skill-dir>/land.sh check --pr <n> --repo <owner/name> --head <oid>
 <skill-dir>/land.sh land  --pr <n> --repo <owner/name> --head <oid> 2><log>
 <skill-dir>/land.sh rerun --pr <n> --repo <owner/name> --head <oid> 2><log>
 <skill-dir>/land.sh rerun --pr <n> --repo <owner/name> --head <oid> --infra-retry 2><log>
@@ -245,6 +245,10 @@ The PR's pinned head is the `head_oid` from the list you took it from, or the
 OID you last recorded with `--pushed`. Land only a `check` that reports the
 pinned head. When it reports another, someone pushed after the list: list
 again and let filter 4 decide.
+
+With `--head`, `check` also creates a missing local head branch at the pinned
+head, or moves a stale one there when no local work would be lost, and reports
+`created_branch` or `synced_from`. Don't move the branch yourself.
 
 `land` merges only when the head contains the base tip, CI is green on that
 exact head, and the base hasn't moved; otherwise it stops. `rerun` runs only
@@ -330,9 +334,9 @@ next PR's preparation still starts on its CI-wait line.
 - **`checks-pending` or `checks-missing`:** Run the same phase again within
   the bound above, then hand back.
 - **`no-local-branch` or `oid-mismatch`:** When the forge head is no longer
-  the pinned head, list again. When it still is, and no worktree has the
-  branch checked out with changes, update the local branch to the pinned head
-  and run `check` again. Otherwise hand back.
+  the pinned head, list again. When `check` ran without `--head`, run it again
+  with `--head`. Otherwise the local branch holds work the pinned head lacks,
+  or the move failed: hand back with the stop's detail.
 - **`pr-closed` or `pr-not-open`:** The PR closed or merged since the list.
   List again.
 - **`dirty-tree`:** When the primary checkout has changes, end the batch as
@@ -348,6 +352,12 @@ next PR's preparation still starts on its CI-wait line.
   `queue-method`, or `queue-message`:** The landing record or a repository
   setting is wrong and would stop every PR alike, so don't hand the PR back.
   End the batch as "Ending Early" says, naming the guard and its detail.
+- **`merge-refused`:** The engine already retried a forge server error twice.
+  When the detail says all 3 attempts failed that way, or names an
+  authentication or network error, the forge or the session is failing, not
+  the PR: end the batch as "Ending Early" says, leaving the PR approved.
+  Otherwise the forge refused the merge for a reason in the PR: hand back with
+  its detail.
 - **`lease-failed`:** Someone else pushed to the branch after approval. Hand
   back and say so.
 - **`ignored-clobber`:** Moving the head worktree would overwrite an ignored
@@ -361,12 +371,16 @@ next PR's preparation still starts on its CI-wait line.
 `LOOKUP_FAILED` is a read failure, not a guard stop, and the scripts already
 retried transient forge reads and git fetches. Read its `stderr`
 key first. On a timeout, an HTTP 5xx, a rate limit, or no `stderr` key, check
-that the forge and remote are reachable, then rerun the same script once. A
-404, missing branch, permission error, or authentication error won't clear: end
-the batch as "Ending Early" says and quote the error. Never substitute your own
-reading for the script's result. If the rerun fails, end the batch the same
-way. A `prepare` during a CI wait follows `references/prepare-next.md`
-§prepare-next instead: it gets the same one rerun but never ends the batch.
+that the forge and remote are reachable, then rerun the same script once. On
+an authentication error (HTTP 401), run `gh auth status`; when it passes, the
+token failed only for a moment, so rerun the same script once.
+
+A 404, missing branch, permission error, or authentication error that
+`gh auth status` confirms won't clear: end the batch as "Ending Early" says
+and quote the error. Never substitute your own reading for the script's
+result. If the rerun fails, end the batch the same way. A `prepare` during a
+CI wait follows `references/prepare-next.md` §prepare-next instead: it gets
+the same one rerun but never ends the batch.
 
 ### Ending Early
 
@@ -410,9 +424,19 @@ round on a merged head; read whatever posted when the batch ends.
 
 ### Hand-Back
 
-Hand back whenever something needs a person: the rework rule says stop, a
-finding can't be resolved under it, or CI stays red. Comment why, then swap
-the labels the record names:
+Hand back whenever the PR needs a person: the rework rule says stop, a finding
+can't be resolved under it, CI stays red, the PR's own worktree holds its
+owner's work, or the branch holds commits the owner hasn't approved. Hand back
+nothing else. A PR handed back only so the owner can add the label again costs a
+round trip and gains nothing.
+
+A stop that a retry would clear isn't the PR's, and neither is one that comes
+from the forge, this session, or the checkout it runs in. That includes a
+command this session's permissions refused. Act on it as its bullet in "Acting
+on Each Stop" says, or end the batch as "Ending Early" says, and leave the
+labels alone.
+
+To hand back, comment why, then swap the labels the record names:
 
 ```sh
 gh pr comment <n> --repo <owner/name> --body-file <comment-file>
