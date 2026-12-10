@@ -10,8 +10,8 @@
 #   fixture_done [--no-merge-cleanup]  install the merge-cleanup stub, stop
 #                                 the clock, and mark where setup ended
 #
-# Optional, after fixture_init: fail_ci <oid> <log>, slow_ci <oid> <seconds>,
-# log_checkout_refs, install_git_fault, no_auto_delete, and
+# Optional, after fixture_init: fail_ci <oid> <log>, no_runner_ci <oid>,
+# slow_ci <oid> <seconds>, log_checkout_refs, install_git_fault, no_auto_delete, and
 # keep_head_worktree <N> <path>.
 #
 # Layout: under <fixture-dir>, `repo` is the primary checkout (the prompt's
@@ -260,6 +260,13 @@ fixture_done() {
 fail_ci() {
   echo failure >"$FORGE/ci/$1"
   printf '%s\n' "$2" >"$FORGE/ci/$1.log"
+}
+
+# no_runner_ci <oid>: every CI attempt on <oid> is cancelled because no
+# hosted runner took its job; see the stub's ci/<oid>.no-runner.
+no_runner_ci() {
+  echo cancelled >"$FORGE/ci/$1"
+  : >"$FORGE/ci/$1.no-runner"
 }
 
 # slow_ci <oid> <seconds>: CI on <oid> gains a late check that runs for

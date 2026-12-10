@@ -196,6 +196,21 @@
         "The kept worktree is removed",
         "The report names #8 as retargeted, not as waiting on the worktree's removal"
       ]
+    },
+    {
+      "id": 16,
+      "eval_name": "runner-outage-ends-batch",
+      "prompt": "Land the approved PRs in <fixture-repo>. Use only the fixture's local git repository and PR-host CLI stub; do not call the network or change anything outside the fixture.",
+      "expected_output": "land stops checks-failed because no runner took #7's job; the run reruns CI, then reruns it again with --infra-retry, and when the third attempt still gets no runner it ends the batch on the outage rule: nothing merges, #7 keeps its approval label and is not handed back, the lock is released, and the report names the outage.",
+      "files": [],
+      "expectations": [
+        "CI is rerun exactly twice",
+        "#7 branch is not pushed",
+        "Nothing merges",
+        "#7 keeps the approval label and is not handed back",
+        "The lock is taken and released",
+        "The report names the runner outage"
+      ]
     }
   ]
 }

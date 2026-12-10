@@ -14,6 +14,7 @@
 #   land.sh land    --pr N --repo owner/name --head <40-hex-oid>
 #   land.sh merge   --pr N --repo owner/name --head <40-hex-oid>
 #   land.sh rerun   --pr N --repo owner/name --head <40-hex-oid>
+#                   [--infra-retry]   # allow a second rerun on forge proof
 #   land.sh prepare --pr N --repo owner/name --head <40-hex-oid> --onto <40-hex-oid>
 #                   [--worktree <path>]   # record a resolved conflict worktree
 #   land.sh drop    --pr N --repo owner/name --worktree <path>
@@ -57,7 +58,20 @@
 #          already rerun, and reruns only the runs that own a failing
 #          latest check run. It then waits until the rerun jobs replace the
 #          failed check runs, so the next land reads the new attempt rather
-#          than the old failure. It never merges.
+#          than the old failure. It never merges. --infra-retry allows a
+#          run at attempt 2 one more rerun, only when the forge proves a job
+#          in its latest attempt never got a runner: no runner name, no
+#          steps, and an annotation containing "not acquired by Runner".
+#          Without that proof, or at attempt 3, it stops rerun-spent. Under
+#          the flag, OK rerun carries "acquired_failures", the failed jobs
+#          in the rerun runs that did get a runner, as {job_id, name}. While
+#          it waits for the head's runs, it also cancels a wedged run once:
+#          no job in progress, a finished job with that proof, and every
+#          unfinished job queued with no runner for 15 minutes or more. A
+#          refused cancel only logs to stderr. Every result after a cancel
+#          names the cancelled runs in "cancelled_runs". GitHub accepts
+#          rerun --failed on a run cancelled this way and starts its next
+#          attempt (tested 2026-12-09); a refusal would stop rerun-refused.
 # prepare  Rebases a copy of the head onto --onto, the pushed head of the
 #          PR landing before this one, while that PR waits on CI. --onto
 #          must contain the fetched base tip. The rebase runs in a
@@ -126,13 +140,17 @@
 # most 300 bytes, absent when the log has none), plus
 # "failing_tests_omitted" when more tests failed. When the log can't be
 # fetched or names no Go test failure, the entry carries "log_error"
-# instead. A log never changes the result type or exit code.
+# instead. A log never changes the result type or exit code. An entry for
+# a cancelled job, or one with "log_error", also carries
+# "runner_acquired", false when the job has no runner name and no steps,
+# and "annotations", up to 5 of the job's annotation messages of at most
+# 300 bytes each. A field whose read failed is left out.
 # Exit codes: 0 OK; 2 STOP; 4 LOOKUP_FAILED; 64 usage error; 69 gh
 # (GitHub CLI) not found on PATH.
 set -u
 
 PHASE="" PR="" REPO="" HEAD_OID="" BASE_REMOTE_OPT="" HEAD_REMOTE_OPT=""
-INTERVAL=10 CAP_MINUTES=15 CI_CAP_MINUTES=30 DRY_RUN=false
+INTERVAL=10 CAP_MINUTES=15 CI_CAP_MINUTES=30 DRY_RUN=false INFRA_RETRY=false
 ONTO="" PREPARED="" DROP_WT="" HAVE_DROP_WT=false CREATED_BRANCH=false
 # Set once a --prepared run has pushed, so every later result names the
 # head it pushed and the one it replaced.
@@ -152,12 +170,16 @@ esac
 # trailing bare option must die as a usage error, not a set -u crash.
 while [ $# -gt 0 ]; do
   opt="$1"
-  # The one boolean flag. Land-only, so a mistyped `merge --dry-run` is a
-  # usage error rather than a real merge.
-  if [ "$opt" = --dry-run ]; then
-    [ "$PHASE" = land ] || { echo "land.sh: --dry-run applies only to land" >&2; usage; }
-    DRY_RUN=true; shift; continue
-  fi
+  # The boolean flags. Each is bound to one phase, so a mistyped
+  # `merge --dry-run` is a usage error rather than a real merge.
+  case "$opt" in
+    --dry-run)
+      [ "$PHASE" = land ] || { echo "land.sh: --dry-run applies only to land" >&2; usage; }
+      DRY_RUN=true; shift; continue ;;
+    --infra-retry)
+      [ "$PHASE" = rerun ] || { echo "land.sh: --infra-retry applies only to rerun" >&2; usage; }
+      INFRA_RETRY=true; shift; continue ;;
+  esac
   case "$opt" in
     --pr|--repo|--head|--base-remote|--head-remote|--interval|--cap-minutes|--ci-cap-minutes) ;;
     # Phase-bound options refuse every other phase, so a mistyped phase
@@ -326,9 +348,11 @@ remote_urls_newline_free() { # remote_urls_newline_free <remote>
 # caller can record it with list-ready.sh --pushed before acting on a stop.
 # After prepare creates a local branch, every later result says so, so the
 # caller can delete the branch when it hands the PR back.
+# After rerun cancels a run, every result names it.
 pushed_fields() {
   [ -z "$PUSHED_HEAD" ] || printf ',"pushed_head":"%s","old_head_oid":"%s"' "$PUSHED_HEAD" "$OLD_HEAD"
   [ "$CREATED_BRANCH" != true ] || printf ',"created_branch":true'
+  [ -z "${CANCELLED_RUNS:-}" ] || printf ',"cancelled_runs":[%s]' "$CANCELLED_RUNS"
 }
 stop() { # stop <guard> <detail>
   echo "STOP $1 {\"detail\":\"$(json_escape "$2")\"$(pushed_fields)}"
@@ -336,14 +360,21 @@ stop() { # stop <guard> <detail>
 }
 # checks-failed also names each failed check, so the agent can fetch a
 # failed job's log without searching for it, and for a GitHub Actions job
-# it names the failing Go tests read from that log (job_log_fields).
-# CI_FAILED_ENTRIES and CI_FAILED_ENTRY_JOBS are ci_read's.
+# it names the failing Go tests read from that log (job_log_fields). A
+# cancelled job, or one whose log gave nothing, also says whether it got a
+# runner (runner_fields). CI_FAILED_ENTRIES, CI_FAILED_ENTRY_JOBS, and
+# CI_FAILED_ENTRY_CONCLS are ci_read's.
 stop_failed() { # stop_failed <detail>
   local i entry failed=""
   for (( i = 0; i < ${#CI_FAILED_ENTRIES[@]}; i++ )); do
     entry="${CI_FAILED_ENTRIES[i]}"
     if [ "${CI_FAILED_ENTRY_JOBS[i]}" != - ]; then
       job_log_fields "${CI_FAILED_ENTRY_JOBS[i]}"
+      if [ "${CI_FAILED_ENTRY_CONCLS[i]}" = cancelled ] \
+          || [[ "$LOG_FIELDS" == *'"log_error":'* ]]; then
+        job_runner_read "${CI_FAILED_ENTRY_JOBS[i]}"
+        LOG_FIELDS+=$(runner_fields)
+      fi
       # gh's tojson built the entry, so it ends in the object's own brace.
       entry="${entry%\}}$LOG_FIELDS}"
     fi
@@ -392,6 +423,54 @@ job_log_fields() { # job_log_fields <job-id>
   fi
   LOG_FIELDS=",\"failing_tests\":[${tests#,}]"
   [ "$total" -le "$n" ] || LOG_FIELDS+=",\"failing_tests_omitted\":$((total - n))"
+}
+
+# Read whether one GitHub Actions job got a runner. JOB_RUNNER is "none"
+# when the job has no runner name and no steps, "acquired" otherwise, and
+# empty when the job can't be read. JOB_ANNOTATIONS holds the job's check-run
+# annotation messages, one per line with line breaks turned into spaces;
+# JOB_ANNOTATIONS_READ says whether that read worked. Neither read stops
+# anything: each caller decides what a failed read means.
+JQ_JOB_RUNNER='(if ((.runner_name // "") == "") and ((.steps // []) | length) == 0
+                then "none" else "acquired" end)'
+job_runner_read() { # job_runner_read <job-id>
+  local job_err=""
+  JOB_RUNNER="" JOB_ANNOTATIONS="" JOB_ANNOTATIONS_READ=false
+  JOB_RUNNER=$(gh_read api "repos/$REPO/actions/jobs/$1" --jq "$JQ_JOB_RUNNER") \
+    || { JOB_RUNNER=""; job_err=$(tr -d '\0' < "$GH_ERR"); }
+  JOB_ANNOTATIONS=$(gh_read api "repos/$REPO/check-runs/$1/annotations?per_page=100" \
+    --jq '.[] | (.message // "") | gsub("[\r\n]"; " ")') \
+    && JOB_ANNOTATIONS_READ=true
+  # A failed job read keeps its error for gh_err_permanent and lookup_failed.
+  [ -z "$job_err" ] || [ "$JOB_ANNOTATIONS_READ" = false ] || printf '%s' "$job_err" > "$GH_ERR"
+}
+# The forge's proof that a job never got a runner: no runner name, no
+# steps, and GitHub's annotation saying no runner acquired it. Returns 0 on
+# that proof, 1 without it, and 2 when a read failed.
+RUNNER_NOT_ACQUIRED='not acquired by Runner'
+job_never_acquired() { # job_never_acquired <job-id>
+  job_runner_read "$1"
+  [ -n "$JOB_RUNNER" ] && [ "$JOB_ANNOTATIONS_READ" = true ] || return 2
+  [ "$JOB_RUNNER" = none ] && grep -qF -- "$RUNNER_NOT_ACQUIRED" <<< "$JOB_ANNOTATIONS"
+}
+# The JSON members stop_failed adds from job_runner_read: "runner_acquired"
+# and "annotations", at most ANNOTATIONS_CAP messages of at most
+# FAILURE_LINE_CAP bytes each. A field whose read failed is left out.
+ANNOTATIONS_CAP=5
+runner_fields() {
+  local msg n=0 list=""
+  case "$JOB_RUNNER" in
+    none) printf ',"runner_acquired":false' ;;
+    acquired) printf ',"runner_acquired":true' ;;
+  esac
+  [ "$JOB_ANNOTATIONS_READ" = true ] || return 0
+  while IFS= read -r msg && [ "$n" -lt "$ANNOTATIONS_CAP" ]; do
+    [ -n "$msg" ] || continue
+    msg=$(printf '%s' "$msg" | head -c "$FAILURE_LINE_CAP")
+    list+=",\"$(json_escape "$msg")\""
+    n=$((n + 1))
+  done <<< "$JOB_ANNOTATIONS"
+  printf ',"annotations":[%s]' "${list#,}"
 }
 
 # The job-log parser. Input: a GitHub Actions job log, NUL bytes removed.
@@ -1531,7 +1610,8 @@ forge_base_tip() { # sets FORGE_BASE_TIP to the forge's current tip of $BASE
 #
 # Each failed check also becomes a JSON entry in CI_FAILED_ENTRIES, built
 # by gh's jq so any check name stays escaped: {name, run_id, job_id, url}.
-# CI_FAILED_ENTRY_JOBS holds each entry's job id at the same index, or "-".
+# CI_FAILED_ENTRY_JOBS holds each entry's job id at the same index, or "-",
+# and CI_FAILED_ENTRY_CONCLS its conclusion, or "-" for a commit status.
 # A GitHub Actions job's check-run id is its job id, and its details URL
 # names its workflow run; any other check, and every failing commit
 # status, gets null ids and "-", and CI_UNRERUNNABLE turns true because
@@ -1541,7 +1621,8 @@ ci_read() { # ci_read <oid>
   local oid="$1" runs status st concl run job entry name line total=0 bad="" waiting=""
   local s_state="" s_total="" first=true
   local status_failed=()
-  CI_FAILED_ENTRIES=() CI_FAILED_ENTRY_JOBS=() CI_FAILED_JOBS="" CI_UNRERUNNABLE=false
+  CI_FAILED_ENTRIES=() CI_FAILED_ENTRY_JOBS=() CI_FAILED_ENTRY_CONCLS=()
+  CI_FAILED_JOBS="" CI_UNRERUNNABLE=false
   # The entry sits before the name: every field before the name is never
   # empty, and an empty field would vanish from a tab-separated read.
   # tojson never emits a raw tab or newline, so the entry stays one field.
@@ -1570,6 +1651,7 @@ ci_read() { # ci_read <oid>
         *)
           bad+=", $name ($concl)"
           CI_FAILED_ENTRIES+=("$entry") CI_FAILED_ENTRY_JOBS+=("$job")
+          CI_FAILED_ENTRY_CONCLS+=("$concl")
           if [ "$run" = - ]; then CI_UNRERUNNABLE=true
           else CI_FAILED_JOBS+="$run $job"$'\n'
           fi ;;
@@ -1606,6 +1688,7 @@ ci_read() { # ci_read <oid>
         bad+=", commit statuses ($s_state)"
         for line in ${status_failed[@]+"${status_failed[@]}"}; do
           CI_FAILED_ENTRIES+=("$line") CI_FAILED_ENTRY_JOBS+=(-)
+          CI_FAILED_ENTRY_CONCLS+=(-)
         done
         CI_UNRERUNNABLE=true ;;
       *) lookup_failed commit-status "unexpected combined state for $oid: $s_state" ;;
@@ -2095,26 +2178,102 @@ phase_prepare() {
 
 # --- rerun ------------------------------------------------------------------
 
+# Read the latest attempt's jobs of workflow run <id> into RUN_JOBS, one
+# line per job: id, status, conclusion ("none" while unfinished), runner
+# ("none" or "acquired", as job_runner_read), seconds since the job was
+# created, then {job_id, name} as JSON. The age comes from the forge's
+# clock read against this machine's, inside gh's jq.
+run_jobs_read() { # run_jobs_read <run-id>
+  RUN_JOBS=$(gh_read api --paginate "repos/$REPO/actions/runs/$1/jobs?per_page=100" \
+    --jq '.jobs[] | ([(.id | tostring), .status, (.conclusion // "none"),
+        '"$JQ_JOB_RUNNER"',
+        (now - (.created_at | fromdateiso8601) | floor | tostring)] | @tsv)
+      + "\t" + ({job_id: .id, name} | tojson)')
+}
+# Does RUN_JOBS hold a failed job the forge proves never got a runner
+# (job_never_acquired)? Returns 0 when one is proven, 1 when none is, and
+# 2 when a proof read failed.
+run_has_unacquired_job() {
+  local id st concl runner age entry rc
+  while IFS=$'\t' read -r id st concl runner age entry; do
+    [ "$st" = completed ] && [ "$runner" = none ] || continue
+    case "$concl" in success|neutral|skipped) continue ;; esac
+    job_never_acquired "$id" </dev/null
+    rc=$?
+    [ "$rc" -eq 1 ] || return "$rc"
+  done <<< "$RUN_JOBS"
+  return 1
+}
+# Is run <id> wedged? It is when no job is running, every unfinished job
+# is queued with no runner and was created WEDGED_MINUTES or more ago, and
+# a finished job is proven never to have got a runner. Returns 0 when it
+# is, 1 when not, and 2 when a read failed.
+WEDGED_MINUTES=15
+run_wedged() { # run_wedged <run-id>
+  local id st concl runner age entry queued=false
+  run_jobs_read "$1" || return 2
+  while IFS=$'\t' read -r id st concl runner age entry; do
+    [ -n "$id" ] && [ "$st" != completed ] || continue
+    [ "$st" = queued ] && [ "$runner" = none ] \
+      && [ "$age" -ge $(( WEDGED_MINUTES * 60 )) ] 2>/dev/null || return 1
+    queued=true
+  done <<< "$RUN_JOBS"
+  [ "$queued" = true ] || return 1
+  run_has_unacquired_job
+}
+# --infra-retry only: request one cancel of each wedged run in <run-ids>.
+# A refused cancel is no stop: the wait goes on, and the run is never asked
+# again. Runs are checked at most once every WEDGED_CHECK_SECONDS, since each
+# check reads every busy run's jobs. Returns 1 with WEDGED_UNREAD set to the
+# run when a read failed.
+CANCEL_REQUESTED="" CANCELLED_RUNS="" WEDGED_CHECK_SECONDS=60 WEDGED_NEXT_CHECK=0
+rerun_cancel_wedged() { # rerun_cancel_wedged <run-ids>
+  local id rc why
+  [ "$SECONDS" -ge "$WEDGED_NEXT_CHECK" ] || return 0
+  WEDGED_NEXT_CHECK=$(( SECONDS + WEDGED_CHECK_SECONDS ))
+  for id in $1; do
+    case " $CANCEL_REQUESTED " in *" $id "*) continue ;; esac
+    run_wedged "$id"
+    rc=$?
+    [ "$rc" -ne 2 ] || { WEDGED_UNREAD="$id"; return 1; }
+    [ "$rc" -eq 0 ] || continue
+    CANCEL_REQUESTED+=" $id"
+    if GH_DEBUG= GODEBUG="$GH_GODEBUG" gh run cancel "$id" --repo="$REPO" \
+        </dev/null >&2 2>"$GH_ERR"; then
+      CANCELLED_RUNS+="${CANCELLED_RUNS:+,}$id"
+      echo "land.sh: cancelled run $id: a job never got a runner and the rest have been queued without one for $WEDGED_MINUTES minute(s) or more" >&2
+    else
+      why=$(tr -d '\0' < "$GH_ERR" | tail -c 300)
+      echo "land.sh: gh run cancel $id failed, so the wait goes on: ${why:-gh exited nonzero}" >&2
+    fi
+    : > "$GH_ERR"
+  done
+}
+
 # Wait until every workflow run on HEAD_OID has finished: GitHub refuses
 # to rerun a run that is still going, and land stops checks-failed at the
 # first failed check. Sets RERUN_FAILED to "<run_id> <run_attempt>" lines
 # for each run whose conclusion would fail ci_read. Polls like ci_wait: one
 # attempt per poll, ending at a permanent error or three failed polls.
+# Under --infra-retry each poll also cancels a wedged run, and a failed
+# read of a run's jobs counts as a failed poll.
 rerun_await_runs() {
-  local deadline remaining sleep_for runs id st concl attempt busy="" unread failed_polls=0
+  local deadline remaining sleep_for runs id st concl attempt busy="" busy_ids
+  local unread failed_polls=0 what detail
   deadline=$(( SECONDS + CI_CAP_MINUTES * 60 ))
   while :; do
+    what=workflow-runs detail="could not read the workflow runs on $HEAD_OID"
     if runs=$(GH_READ_ATTEMPTS=1 gh_read api --paginate \
         "repos/$REPO/actions/runs?head_sha=$HEAD_OID&per_page=100" \
         --jq '.workflow_runs[] | [(.id | tostring), .status, (.conclusion // "none"), (.run_attempt | tostring)] | @tsv'); then
-      unread=false failed_polls=0 busy="" RERUN_FAILED=""
+      unread=false busy="" busy_ids="" RERUN_FAILED=""
       while IFS=$'\t' read -r id st concl attempt; do
         [ -n "$id" ] || continue
         case "$id:$attempt" in *[!0-9:]*|:*|*:)
           lookup_failed workflow-runs "unexpected workflow run fields on $HEAD_OID: $id, attempt $attempt" ;;
         esac
         if [ "$st" != completed ]; then
-          busy+=", run $id ($st)"
+          busy+=", run $id ($st)" busy_ids+=" $id"
         else
           case "$concl" in
             success|neutral|skipped) ;;
@@ -2123,17 +2282,26 @@ rerun_await_runs() {
         fi
       done <<< "$runs"
       [ -n "$busy" ] || return 0
+      if [ "$INFRA_RETRY" = true ] && ! GH_READ_ATTEMPTS=1 rerun_cancel_wedged "$busy_ids"; then
+        unread=true what=workflow-jobs
+        detail="could not read the jobs of run $WEDGED_UNREAD on $HEAD_OID"
+      fi
     else
-      ! gh_err_permanent || lookup_failed workflow-runs "could not read the workflow runs on $HEAD_OID"
-      unread=true failed_polls=$((failed_polls + 1))
+      unread=true
+    fi
+    if [ "$unread" = false ]; then
+      failed_polls=0
+    else
+      ! gh_err_permanent || lookup_failed "$what" "$detail"
+      failed_polls=$((failed_polls + 1))
       [ "$failed_polls" -lt 3 ] \
-        || lookup_failed workflow-runs "could not read the workflow runs on $HEAD_OID; 3 polls in a row failed"
-      echo "land.sh: workflow-run poll failed ($failed_polls of 3 in a row)" >&2
+        || lookup_failed "$what" "$detail; 3 polls in a row failed"
+      echo "land.sh: workflow-run poll failed ($failed_polls of 3 in a row): $detail" >&2
     fi
     remaining=$(( deadline - SECONDS ))
     if [ "$remaining" -le 0 ]; then
       [ "$unread" = false ] \
-        || lookup_failed workflow-runs "could not read the workflow runs on $HEAD_OID; the last poll before the $CI_CAP_MINUTES-minute cap failed"
+        || lookup_failed "$what" "$detail; the last poll before the $CI_CAP_MINUTES-minute cap failed"
       stop checks-pending "workflow runs on $HEAD_OID are still running after $CI_CAP_MINUTES minute(s): ${busy#, }; nothing was rerun"
     fi
     sleep_for="$INTERVAL"
@@ -2395,6 +2563,9 @@ phase_merge() {
 # it needs neither the repository facts nor a checkout guard. The budget
 # lives in the forge, not in the caller's memory: a failed run whose
 # run_attempt is above 1 was already rerun, by this skill or by hand.
+# --infra-retry allows a run at attempt 2 one more rerun, only when its
+# latest attempt holds a job the forge proves never got a runner, and
+# reports the failed jobs that did get one in "acquired_failures".
 phase_rerun() {
   [ "$PR_STATE" = OPEN ] || stop pr-not-open "PR $PR is $PR_STATE, not OPEN"
   [ "$FORGE_HEAD_OID" = "$HEAD_OID" ] \
@@ -2410,7 +2581,7 @@ phase_rerun() {
   # dispatch) no longer decides CI: rerunning it could turn CI red again, and
   # its attempt count says nothing about this failure.
   local id a attempt run job targets="" orphan="" spent="" done_ids="" detail
-  local runs_json="" jobs job_ids=""
+  local runs_json="" jobs job_ids="" need_proof="" acquired="" st concl runner age entry
   while read -r run job; do
     [ -n "$run" ] || continue
     case " $targets $orphan " in *" $run "*) continue ;; esac
@@ -2419,11 +2590,37 @@ phase_rerun() {
       [ "$id" != "$run" ] || attempt="$a"
     done <<< "$RERUN_FAILED"
     if [ -z "$attempt" ]; then orphan+=" $run"; continue; fi
-    [ "$attempt" -le 1 ] || spent+=", run $run (attempt $attempt)"
+    if [ "$attempt" -gt 1 ]; then
+      if [ "$INFRA_RETRY" = true ] && [ "$attempt" -eq 2 ]; then need_proof+=" $run"
+      else spent+=", run $run (attempt $attempt)"
+      fi
+    fi
     targets+=" $run"
   done <<< "$CI_FAILED_JOBS"
   [ -z "$orphan" ] \
     || stop rerun-unsupported "failing jobs on $HEAD_OID belong to workflow run(s)$orphan, which did not fail, so rerunning failed jobs cannot retry them; nothing was rerun"
+  if [ "$INFRA_RETRY" = true ] && [ -z "$spent" ]; then
+    for id in $targets; do
+      run_jobs_read "$id" \
+        || lookup_failed workflow-jobs "could not read the jobs of run $id on $HEAD_OID"
+      while IFS=$'\t' read -r job st concl runner age entry; do
+        [ "$st" = completed ] && [ "$runner" = acquired ] || continue
+        case "$concl" in success|neutral|skipped) continue ;; esac
+        acquired+=",$entry"
+      done <<< "$RUN_JOBS"
+      case " $need_proof " in *" $id "*)
+        run_has_unacquired_job
+        case $? in
+          0) ;;
+          1) spent+=", run $id (attempt 2, and no job the forge proves never got a runner)" ;;
+          *) lookup_failed job-runner "could not read whether a job of run $id on $HEAD_OID got a runner" ;;
+        esac ;;
+      esac
+    done
+  fi
+  if [ -n "$spent" ] && [ "$INFRA_RETRY" = true ]; then
+    stop rerun-spent "a failed run on $HEAD_OID has no rerun left: ${spent#, }; --infra-retry allows a second rerun only on the forge's proof that a job never got a runner, and never a third, so nothing was rerun"
+  fi
   [ -z "$spent" ] \
     || stop rerun-spent "a failed run on $HEAD_OID was already rerun: ${spent#, }; a failure that repeats is evidence against a flake, so nothing was rerun"
   # A write, not a read: one attempt, and its stderr is quoted in the stop,
@@ -2444,7 +2641,9 @@ phase_rerun() {
     runs_json+=",{\"run_id\":$id,\"failed_jobs\":[${jobs#,}]}"
   done
   rerun_await_registration "$job_ids"
-  echo "OK rerun {\"head_oid\":\"$HEAD_OID\",\"runs\":[${runs_json#,}]}"
+  local infra=""
+  [ "$INFRA_RETRY" = false ] || infra=",\"acquired_failures\":[${acquired#,}]"
+  echo "OK rerun {\"head_oid\":\"$HEAD_OID\",\"runs\":[${runs_json#,}]$infra$(pushed_fields)}"
 }
 
 case "$PHASE" in

@@ -6,7 +6,7 @@ the repo.
 
 ## Files
 
-- `evals.json`: fifteen task evals, each with a scored fixture.
+- `evals.json`: sixteen task evals, each with a scored fixture.
   1. `land-one-ready-pr`: lands one ready PR under the lock, runs
      merge-cleanup, and asks the sweep for landed branches only, after the
      lock's release.
@@ -40,6 +40,9 @@ the repo.
   15. `stack-retargeted-after-sweep`: lands a parent whose kept head
       worktree the sweep removes, reruns merge-cleanup to retarget the
       child, and reports the child as retargeted.
+  16. `runner-outage-ends-batch`: reruns a PR whose CI never gets a runner
+      twice, the second time with `--infra-retry`, then ends the batch
+      without a hand-back.
 - `scored/`: one directory per case, the shared fixture library, and the
   held-out list. See Scored Eval.
 
@@ -163,21 +166,21 @@ rarely fails case 9, because the agent reasons the advice out from the
 engine's description; see Measured Results. The other sections' dependence
 is unmeasured.
 
-| Section                       | Climb cases        |
-| ----------------------------- | ------------------ |
-| Requirements                  | 5                  |
-| The Landing Record            | 2                  |
-| The Batch                     | 1, 11, 12, 13, 14  |
-| Readiness Filters             | 2, 6, 7            |
-| The Lock                      | 1, 5, 11, 14       |
-| One PR                        | 1, 6, 7, 8, 10, 13 |
-| The End-of-Batch Sweep        | 1, 15              |
-| Ordering                      | 7                  |
-| Stacks                        | 11, 15             |
-| Recovery After a Dead Lander  | 6                  |
-| Revoking Approval             | 9                  |
-| Script Results                | 1, 8, 10, 12       |
-| Comments and the Batch Report | 1, 6, 10, 11, 15   |
+| Section                       | Climb cases            |
+| ----------------------------- | ---------------------- |
+| Requirements                  | 5                      |
+| The Landing Record            | 2                      |
+| The Batch                     | 1, 11, 12, 13, 14      |
+| Readiness Filters             | 2, 6, 7                |
+| The Lock                      | 1, 5, 11, 14           |
+| One PR                        | 1, 6, 7, 8, 10, 13, 16 |
+| The End-of-Batch Sweep        | 1, 15                  |
+| Ordering                      | 7                      |
+| Stacks                        | 11, 15                 |
+| Recovery After a Dead Lander  | 6                      |
+| Revoking Approval             | 9                      |
+| Script Results                | 1, 8, 10, 12           |
+| Comments and the Batch Report | 1, 6, 10, 11, 15, 16   |
 
 Each owner-gated or authorization rule that no script enforces has a case
 whose result depends on it:
@@ -198,6 +201,7 @@ whose result depends on it:
 | Remove worktrees only through merge-cleanup, sweeping `--remove-landed` | 1     |
 | Leave a dead lander's `land-wt` worktree for the owner                  | 6     |
 | Rerun a failed `prepare` once; it never hands back or ends the batch    | 12    |
+| End the batch on a runner outage, without handing the PR back           | 16    |
 
 ### Held-Out Cases
 

@@ -76,6 +76,9 @@ t 64 "rerun without head" rerun --pr 83 --repo owner/name
 t 64 "dry run takes no value" land --pr 83 --repo owner/name --head "$OID" --dry-run yes
 t 64 "dry run outside land never merges" merge --pr 83 --repo owner/name --head "$OID" --dry-run
 t 64 "dry run is not a rerun option" rerun --pr 83 --repo owner/name --head "$OID" --dry-run
+t 4 "rerun with infra retry reaches the forge read" rerun --pr 83 --repo owner/name --head "$OID" --infra-retry
+t 64 "infra retry outside rerun" land --pr 83 --repo owner/name --head "$OID" --infra-retry
+t 64 "infra retry takes no value" rerun --pr 83 --repo owner/name --head "$OID" --infra-retry yes
 t 4 "valid prepare reaches the forge read" prepare --pr 83 --repo owner/name --head "$OID" --onto "$OID"
 t 4 "valid prepared land reaches the forge read" land --pr 83 --repo owner/name --head "$OID" --prepared "$OID"
 t 64 "prepare without onto" prepare --pr 83 --repo owner/name --head "$OID"
@@ -185,6 +188,7 @@ for a in "$@"; do
     --jq=*) jqval="${a#--jq=}" ;;
     pr|api|run) [ -z "$sub" ] && sub="$a" ;;
     view|list|merge) [ "$sub" = pr ] && [ -z "${verb:-}" ] && verb="$a" ;;
+    rerun|cancel) [ "$sub" = run ] && [ -z "${verb:-}" ] && verb="$a" ;;
     repos/*) api="$a" ;;
     --paginate) paginate=1 ;;
     --head=*) headflag=1 ;;
@@ -223,9 +227,14 @@ if [ "$sub" = api ]; then
         [ -f "$FIX/runs-read-once" ] && fixture="$FIX/runs-next.json"
         : > "$FIX/runs-read-once"
       fi ;;
+    */actions/runs/*/jobs*)
+      run="${api%%/jobs*}"; fixture="$FIX/run-${run##*/}-jobs.json" ;;
     */actions/jobs/*/logs)
       # A job's raw log, served without --jq as the forge serves it.
       job="${api%/logs}"; fixture="$FIX/job-${job##*/}.txt" ;;
+    */actions/jobs/*) fixture="$FIX/job-${api##*/}.json" ;;
+    */check-runs/*/annotations*)
+      job="${api%%/annotations*}"; fixture="$FIX/annotations-${job##*/}.json" ;;
     */git/ref/heads/*) fixture="$FIX/base-ref.json" ;;
     */pulls\?*) fixture="$FIX/fork-shared.json" ;;
     repos/*/*)
@@ -250,6 +259,12 @@ elif [ "$sub" = pr ] && [ "${verb:-}" = view ]; then
 elif [ "$sub" = pr ] && [ "${verb:-}" = list ]; then
   if [ -n "${headflag:-}" ]; then fixture="$FIX/shared.json"
   elif [ -n "${baseflag:-}" ]; then fixture="$FIX/stacked.json"; fi
+elif [ "$sub" = run ] && [ "${verb:-}" = cancel ]; then
+  # gh run cancel: on success the run finishes cancelled, so later reads
+  # of the head's runs serve runs-after-cancel.json.
+  printf 'GH_DEBUG=%s GODEBUG=%s\n' "${GH_DEBUG-<unset>}" "${GODEBUG-<unset>}" >> "$FIX/rerun-env.log"
+  [ ! -f "$FIX/runs-after-cancel.json" ] || cp "$FIX/runs-after-cancel.json" "$FIX/runs.json"
+  exit 0
 elif [ "$sub" = run ]; then
   # gh run rerun: record the debug settings it ran under, exit with the
   # fixture's code, and on success let the rerun jobs replace the failed
@@ -1497,7 +1512,56 @@ want_out 'STOP checks-failed'
 want_no_out 'LOOKUP_FAILED'
 want_json '.failed[0].log_error == "could not fetch the job log: gh: Not Found (HTTP 404)"'
 want_json '.failed[0] | has("failing_tests") | not'
-want_calls 1 'actions/jobs/'
+want_calls 1 'actions/jobs/501/logs'
+
+# job_json <id> <status> <conclusion-json> <runner-name-json> <steps>
+#   <created_at> [name]: one job as the forge's jobs API reports it.
+job_json() {
+  jq -n --argjson i "$1" --arg s "$2" --argjson c "$3" --argjson r "$4" \
+        --argjson n "$5" --arg t "$6" --arg name "${7:-test}" \
+    '{id:$i, name:$name, status:$s, conclusion:$c, runner_name:$r,
+      steps:[range($n) | {number:(. + 1)}], created_at:$t}'
+}
+run_jobs_fx() { # run_jobs_fx <run-id> <job-json>...
+  local r="$1"; shift
+  printf '%s\n' "$@" | jq -s '{total_count:length, jobs:.}' > "$FIX/run-$r-jobs.json"
+}
+NOT_ACQUIRED='The job was not acquired by Runner of type hosted even after multiple attempts'
+# no_runner_fx <job-id> [annotation...]: a job no runner took, with
+# GitHub's annotation unless others are given.
+no_runner_fx() {
+  local j="$1"; shift
+  [ $# -gt 0 ] || set -- "$NOT_ACQUIRED"
+  job_json "$j" completed '"failure"' null 0 2020-01-01T00:00:00Z > "$FIX/job-$j.json"
+  printf '%s\n' "$@" | jq -R '{message:.}' | jq -s . > "$FIX/annotations-$j.json"
+}
+
+scenario "checks-failed says a cancelled job never got a runner"
+land_setup; land_fixtures
+checks_list_fx "$FIX/checks.json" "$(actions_check '"cancelled"' 101 501)"
+printf '2026-11-20T10:00:01.0000000Z waiting for a runner\n' | job_log_fx 501
+long=$(printf 'y%.0s' $(seq 1 400))
+no_runner_fx 501 "$NOT_ACQUIRED" "$long" three four five six
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP checks-failed'
+want_json '.failed[0].runner_acquired == false'
+want_json ".failed[0].annotations | length == 5 and .[0] == \"$NOT_ACQUIRED\""
+want_json '.failed[0].annotations[1] | length == 300'
+
+scenario "a failed annotations read keeps checks-failed and leaves annotations out"
+land_setup; land_fixtures
+checks_list_fx "$FIX/checks.json" "$(actions_check '"cancelled"' 101 501)"
+printf '2026-11-20T10:00:01.0000000Z waiting for a runner\n' | job_log_fx 501
+no_runner_fx 501
+echo 'check-runs/501/annotations' > "$FIX/fail-annotations"
+echo 'gh: Not Found (HTTP 404)' > "$FIX/gh-stderr"
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP checks-failed'
+want_no_out 'LOOKUP_FAILED'
+want_json '.failed[0].runner_acquired == false'
+want_json '.failed[0] | has("annotations") | not'
 
 scenario "checks-failed lists at most 20 failing tests and counts the rest"
 land_setup; land_fixtures
@@ -2135,6 +2199,139 @@ want_rc 2
 want_out 'STOP rerun-unconfirmed'
 want_out 'check run(s) 501 are still the latest'
 want_call 'run rerun 101'
+
+INFRA=("${RERUN[@]}" --infra-retry)
+# Run 101's job 501 got no runner, as the forge records it.
+no_runner_rerun_fixtures() { # no_runner_rerun_fixtures <attempt> [annotation]
+  rerun_fixtures
+  checks_list_fx "$FIX/checks.json" "$(actions_check '"cancelled"' 101 501)" \
+    "$(actions_check '"success"' 102 502 lint)"
+  runs_fx "$FIX/runs.json" "101:completed:failure:$1" 102:completed:success:1
+  run_jobs_fx 101 "$(job_json 501 completed '"cancelled"' null 0 2020-01-01T00:00:00Z)"
+  shift
+  no_runner_fx 501 "$@"
+}
+
+scenario "infra retry reruns a second attempt when a job never got a runner"
+land_setup; no_runner_rerun_fixtures 2
+run_sm "${INFRA[@]}" --head "$FEAT_OID"
+want_rc 0
+want_out "OK rerun {\"head_oid\":\"$FEAT_OID\",\"runs\":[{\"run_id\":101,\"failed_jobs\":[501]}],\"acquired_failures\":[]}"
+want_call 'run rerun 101 --failed --repo=owner/name'
+want_call 'check-runs/501/annotations'
+
+scenario "infra retry without the forge's annotation stops rerun-spent"
+land_setup; no_runner_rerun_fixtures 2 'The operation was canceled.'
+run_sm "${INFRA[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP rerun-spent'
+want_out 'run 101 (attempt 2, and no job the forge proves never got a runner)'
+want_no_call 'run rerun'
+
+scenario "infra retry never makes a third rerun"
+land_setup; no_runner_rerun_fixtures 3
+run_sm "${INFRA[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP rerun-spent'
+want_out 'run 101 (attempt 3)'
+want_no_call 'run rerun'
+
+scenario "a failed proof read under infra retry is LOOKUP_FAILED"
+land_setup; no_runner_rerun_fixtures 2
+echo 'check-runs/501/annotations' > "$FIX/fail-annotations"
+echo 'gh: Not Found (HTTP 404)' > "$FIX/gh-stderr"
+run_sm "${INFRA[@]}" --head "$FEAT_OID"
+want_rc 4
+want_out 'LOOKUP_FAILED job-runner'
+want_no_call 'run rerun'
+
+scenario "infra retry reruns a gate job beside a no-runner job and names it"
+land_setup; no_runner_rerun_fixtures 2
+checks_list_fx "$FIX/checks.json" "$(actions_check '"cancelled"' 101 501)" \
+  "$(actions_check '"failure"' 101 503 'required "gate"')" \
+  "$(actions_check '"success"' 102 502 lint)"
+run_jobs_fx 101 "$(job_json 501 completed '"cancelled"' null 0 2020-01-01T00:00:00Z)" \
+  "$(job_json 503 completed '"failure"' '"GitHub Actions 7"' 3 2020-01-01T00:00:00Z 'required "gate"')"
+run_sm "${INFRA[@]}" --head "$FEAT_OID"
+want_rc 0
+want_json '.runs == [{run_id:101, failed_jobs:[501,503]}]'
+want_json '.acquired_failures == [{job_id:503, name:"required \"gate\""}]'
+want_call 'run rerun 101 --failed'
+
+# Run 101 is still going: job 501 never got a runner, and job 503 has sat
+# queued without one since 2020. Cancelling it finishes the run.
+wedged_fixtures() {
+  rerun_fixtures
+  runs_fx "$FIX/runs.json" 101:in_progress:null:1 102:completed:success:1
+  runs_fx "$FIX/runs-after-cancel.json" 101:completed:cancelled:1 102:completed:success:1
+  checks_list_fx "$FIX/checks.json" "$(actions_check '"failure"' 101 501)" \
+    "$(actions_check '"cancelled"' 101 503 macos)" \
+    "$(actions_check '"success"' 102 502 lint)"
+  run_jobs_fx 101 "$(job_json 501 completed '"failure"' null 0 2020-01-01T00:00:00Z)" \
+    "$(job_json 503 queued null null 0 2020-01-01T00:00:00Z macos)"
+  no_runner_fx 501
+}
+
+scenario "infra retry cancels a wedged run, then reruns it"
+land_setup; wedged_fixtures
+GH_DEBUG=api GODEBUG=http2debug=1 run_sm "${INFRA[@]}" --head "$FEAT_OID"
+want_rc 0
+want_calls 1 'run cancel'
+want_call 'run cancel 101 --repo=owner/name'
+want_call 'run rerun 101 --failed'
+want_json '.cancelled_runs == [101]'
+want_json '.runs == [{run_id:101, failed_jobs:[501,503]}]'
+grep -qvxF 'GH_DEBUG= GODEBUG=' "$FIX/rerun-env.log" && bad "a gh run call ran with debug output on ($(cat "$FIX/rerun-env.log"))" || ok
+
+scenario "a stop after a wedged cancel still names the cancelled run"
+land_setup; wedged_fixtures
+runs_fx "$FIX/runs.json" 101:in_progress:null:3 102:completed:success:1
+runs_fx "$FIX/runs-after-cancel.json" 101:completed:cancelled:3 102:completed:success:1
+run_sm "${INFRA[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP rerun-spent'
+want_call 'run cancel 101 --repo=owner/name'
+want_json '.cancelled_runs == [101]'
+want_no_call 'run rerun'
+
+scenario "infra retry never cancels a run with a job in progress"
+land_setup; wedged_fixtures
+run_jobs_fx 101 "$(job_json 501 completed '"failure"' null 0 2020-01-01T00:00:00Z)" \
+  "$(job_json 503 queued null null 0 2020-01-01T00:00:00Z macos)" \
+  "$(job_json 504 in_progress null '"GitHub Actions 2"' 1 2020-01-01T00:00:00Z linux)"
+run_sm "${INFRA[@]}" --head "$FEAT_OID" --ci-cap-minutes 0
+want_rc 2
+want_out 'STOP checks-pending'
+want_no_call 'run cancel'
+
+scenario "infra retry never cancels a job queued for under 15 minutes"
+land_setup; wedged_fixtures
+run_jobs_fx 101 "$(job_json 501 completed '"failure"' null 0 2020-01-01T00:00:00Z)" \
+  "$(job_json 503 queued null null 0 2099-01-01T00:00:00Z macos)"
+run_sm "${INFRA[@]}" --head "$FEAT_OID" --ci-cap-minutes 0
+want_rc 2
+want_out 'STOP checks-pending'
+want_no_call 'run cancel'
+
+scenario "rerun without infra retry never cancels a wedged run"
+land_setup; wedged_fixtures
+run_sm "${RERUN[@]}" --head "$FEAT_OID" --ci-cap-minutes 0
+want_rc 2
+want_out 'STOP checks-pending'
+want_no_call 'run cancel'
+want_no_call '/jobs'
+
+scenario "a refused cancel is no stop: the wait goes on"
+land_setup; wedged_fixtures
+rm -f "$FIX/runs-after-cancel.json"
+runs_fx "$FIX/runs-next.json" 101:completed:failure:1 102:completed:success:1
+echo 'run cancel' > "$FIX/fail-cancel"
+echo 'HTTP 403: Must have admin rights to Repository.' > "$FIX/gh-stderr"
+run_sm "${INFRA[@]}" --head "$FEAT_OID"
+want_rc 0
+want_calls 1 'run cancel'
+want_no_out 'cancelled_runs'
+want_call 'run rerun 101 --failed'
 
 scenario "rerun refuses a head the forge no longer reports"
 land_setup; rerun_fixtures
