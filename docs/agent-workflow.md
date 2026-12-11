@@ -465,15 +465,24 @@ reviewer when there is none, however many files it touches.
   platform can reach a provider other than the author's (the one whose model
   wrote the change), choose that one reviewer from it, if the next bullet
   allows it. Follow the user's or project's reviewer order when there is one,
-  skipping the author's provider. With no order, any other allowed provider
-  will do. For any reviewer of risky work, set the model and effort explicitly
+  skipping the author's provider. With no order, use the default pairing
+  below; when it names no allowed reviewer, any other allowed provider will
+  do. For any reviewer of risky work, set the model and effort explicitly
   where the route offers them, since the host's defaults can be low.
 - **Follow that preference only where instructions allow.** The user's or
   project's instructions must allow sending the change to that provider. A
-  reviewer order that names the provider or one of its models counts. Silence
-  isn't permission, a reachable provider isn't permission, and this rule
-  grants none. If the user or project forbids a provider, don't use it, even
-  when an order names it.
+  reviewer order that names the provider or one of its models counts; the
+  default pairing doesn't. Silence isn't permission, a reachable provider
+  isn't permission, and this rule grants none. If the user or project
+  forbids a provider, don't use it, even when an order names it.
+- **Use the default pairing when no order is set.** It names model families;
+  pick the highest version the route lists, or that provider's strongest
+  listed model when the family isn't listed. It chooses the reviewer but
+  grants no permission, so the bullet above still applies.
+
+  - **Gemini Neon wrote the change:** Claude Opus reviews.
+  - **Claude Opus or Fable wrote the change:** Gemini Neon reviews.
+
 - **Replace an unavailable reviewer; never add one.** For risky work, a
   reviewer is unavailable when it can't be reached or launched, needs
   permission you don't have, or returns no review within a bounded wait. Stop
