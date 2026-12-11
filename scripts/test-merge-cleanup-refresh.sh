@@ -934,6 +934,15 @@ dep13 hold "stacked-on line beside an unparseable one" $'### Dependencies\n\n- s
 want_err "#13 held: cannot parse a Dependencies entry of #13: starts after #10"
 dep13 hold "stacked-on target in an unparseable lead" $'**Dependencies.** starts-after #10 or #12, stacked-on PR #14.\n'
 want_err "#13 held: cannot parse the Dependencies field of #13"
+dep13 hold "soft entry naming a prerequisite" $'### Dependencies\n\n- soft: #12; starts-after #11\n'
+dep13 hold "additive overlap naming a prerequisite" $'### Dependencies\n\n- expected additive overlap on `docs/a.md` with #12, starts-after #11\n'
+dep13 hold "lead soft naming a prerequisite" $'**Dependencies.** soft: #12. starts-after #11.\n'
+dep13 hold "soft entry with an unhyphenated prerequisite" $'### Dependencies\n\n- soft: #12; starts after #11\n'
+dep13 hold "soft entry with a Blocker" $'### Dependencies\n\n- soft: #12; Blocker, not yet filed: auth design\n'
+dep13 hold "prose opening with soft" $'### Dependencies\n\nSoft dependency on #11, which must merge before this starts.\n'
+dep13 hold "lead soft prose" $'**Dependencies.** Soft: waits on #11 to merge first.\n'
+dep13 hold "additive overlap with a reference for a path" $'### Dependencies\n\n- expected additive overlap on starts-after:#11 with #12\n'
+dep13 block "soft entry beside a prerequisite" $'### Dependencies\n\n- soft: #12\n- starts-after #11\n'
 free13() { # free13 <desc> <body>: #13 is startable and not held
   CASE="Dependencies shape ($1)"
   body d13 "$2"
@@ -974,6 +983,9 @@ free13 "none item wrapped before merges-after, stacked-on empty" $'### Dependenc
 free13 "lead none wrapped before another relation" $'**Dependencies.** none. No exclusive-with,\nmerges-after, or stacked-on relation.\n'
 free13 "entry naming a branch that contains stacked-on" $'### Dependencies\n\n- exclusive-with #525 (fix/stacked-on-hold)\n'
 free13 "none item wrapped before stacked-on n/a" $'### Dependencies\n\n- none (merges-after n/a,\n  stacked-on n/a).\n'
+free13 "soft entry on an open unit" $'### Dependencies\n\n- soft: #11\n'
+free13 "soft entry with additive overlap" $'### Dependencies\n\n- soft: #11\n- expected additive overlap on `docs/a.md` with #11\n'
+free13 "lead soft entry" $'**Dependencies.** soft: #11.\n'
 
 CASE="a stacked unit is held while a merge lands, with no read of its base"
 body d13 $'### Dependencies\n\n- stacked-on PR #14: feat/x\n'

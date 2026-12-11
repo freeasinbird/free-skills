@@ -33,8 +33,8 @@
 #   - A unit is startable when its issue is open, its node is in neither the
 #     `fenced` nor the `owner` class, its Dependencies field parses and has
 #     no `Blocker` line and no `stacked-on` target, and every `starts-after`
-#     prerequisite is merged. `merges-after` and `exclusive-with` do not gate
-#     a start.
+#     prerequisite is merged. `merges-after`, `exclusive-with`, `soft`, and
+#     `expected additive overlap` do not gate a start.
 #   - An open unit whose Dependencies field stacks it on a pull request, an
 #     issue, or a branch is held the same way as the cases below, since this
 #     command does not read the base pull request. It is a valid field, not
@@ -580,6 +580,19 @@ function blocker_line(t) {
   return tolower(t) ~ /^blocker([^a-z]|$)/
 }
 
+# ungated: whether lowercase t, with its blanks collapsed, is exactly an entry
+# for a relation that never gates a start: `soft` and references joined with
+# `,` or `and`, or `expected additive overlap on <path> with <reference>`,
+# each optionally ending in a period. The path holds no `#`, so it can't be
+# a reference. Any other text fails, so a soft line can't carry an unread
+# prerequisite or Blocker past the parse.
+function ungated(t,   ref) {
+  ref = "([a-z0-9_.-]+/[a-z0-9_.-]+)?#[0-9]+"
+  sub(/ $/, "", t)
+  return t ~ ("^soft:? " ref "((,| and|, and) " ref ")*\\.?$") ||
+    t ~ ("^expected additive overlap on [^ #]+ with " ref "\\.?$")
+}
+
 # names_entry: whether lowercase t names a relation followed at once by a
 # reference, the shape of a typed entry.
 function names_entry(t) {
@@ -729,7 +742,11 @@ function open_comment(t) { return last_index(t, "<!--") > last_index(t, "-->") }
 # like an entry contradicts it and fails. A field that is
 # absent, or a section with neither an entry nor `none`, fails, since this
 # runs only for an open unit and its prerequisites cannot be known. A failure
-# holds the unit. A line whose first word is `Blocker`, such as Freeside's
+# holds the unit. A list item, or a lead's whole paragraph, that is exactly a
+# `soft` or `expected additive overlap` entry by ungated, as Straylight's
+# Dependencies vocabulary writes them, states a relation that gates nothing
+# and counts as a stated entry; any other such line parses as before. A line
+# whose first word is `Blocker`, such as Freeside's
 # `Blocker, not yet filed: ...`, says a prerequisite is unfiled: it holds the
 # unit as a stated field, and it fails like an entry if it names a relation
 # followed by a reference.
@@ -794,6 +811,7 @@ function parse_deps(   i, lvl, t, lt, item, para, seen, nonef, stated, blk, c, h
         if (!reverse_only(t)) hold("cannot parse a Dependencies entry of " unit ": " t)
         continue
       }
+      if (item && ungated(lt)) { stated = 1; continue }
       if (!nonef) {
         dep_text(t, item)
         if (lt ~ /^(starts-after|merges-after|stacked-on|exclusive-with)/) stated = 1
@@ -837,6 +855,7 @@ function parse_deps(   i, lvl, t, lt, item, para, seen, nonef, stated, blk, c, h
   }
   # The lead's paragraph is the field's value, never a note.
   if (lt ~ /^(starts-after|merges-after|stacked-on|exclusive-with)/ && (parse_entry(para) || lt !~ /starts-after/)) return
+  if (ungated(lt)) return
   hold("cannot parse the Dependencies field of " unit ": " para)
 }
 
