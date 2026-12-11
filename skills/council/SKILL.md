@@ -1,8 +1,9 @@
 ---
 name: council
 description: >-
-  Convene a panel of independent reviewers drawn from as many model providers
-  as the platform can reach, then report how independent the panel was. In
+  Convene a panel of independent reviewers, by default the two of Opus, Fable,
+  and Neon that the lead isn't running on, then report how independent the
+  panel was. In
   findings mode it reviews a change at a fixed revision and keeps only
   confirmed findings; in scoring mode it scores blinded candidates against a
   rubric. Use when the user says "council", "council this", or "multi-model
@@ -15,8 +16,8 @@ description: >-
 
 # Council
 
-Council seats independent reviewers, preferably from different model
-providers, so that one model's blind spots don't decide a review. Each member
+Council seats independent reviewers on models other than the lead's, so that
+one model's blind spots don't decide a review. Each member
 costs a high-effort run, so council is an escalation, never a default.
 
 ## When to Run
@@ -42,14 +43,14 @@ tests. Use the project's own list instead when it defines one.
 
 ## Check the Platform
 
-Before choosing a panel, find which providers the host can reach. A provider
-counts as reachable through either of these:
+Before choosing a panel, find which models the host can reach. A model counts
+as reachable through either of these:
 
 - **A delegation tool that starts a fresh context.** For example, a host
   delegation tool with a provider or model option, or a plain subagent tool,
   which reaches the lead's own provider.
-- **An installed CLI the session may run.** For example, `codex exec` or
-  `claude -p`. The CLI must be on the path, authenticated, and allowed by the
+- **An installed CLI the session may run.** For example, `codex exec`,
+  `claude -p`, or `gemini -p`. The CLI must be on the path, authenticated, and allowed by the
   session's permissions. A denied or prompting command that the user declines
   doesn't count; never route around it.
 
@@ -58,32 +59,45 @@ don't spend a run probing it beforehand. A member can fail for quota, a rate
 limit, or exhausted usage on the account, at launch or partway. Unless a
 retry under When a Member Fails clears it, that provider is unreachable for
 the rest of this run. Any other failure, such as a model the route doesn't
-offer or a timeout, costs that seat, not the provider. A default seat whose
-preferred model isn't offered gets the fallback under Default models instead.
+offer or a timeout, costs that seat, not the provider.
 
-The number of reachable providers sets the rung below; each provider lost,
-before or during the run, moves the panel toward a lower rung. The tools named
-here are examples, never requirements.
+The tools named here are examples, never requirements.
 
-## Choose the Rung
+## Choose the Panel
 
-| Rung | Platform                                        | Panel                                                                                                       |
-| ---- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| 1    | Two or more providers reachable                 | One strong model per reachable provider; see Default models                                                 |
-| 2    | One provider reachable through fresh contexts   | Two fresh contexts with different focuses, such as correctness and security, on different models if offered |
-| 3    | No way to start a fresh context on any provider | No council                                                                                                  |
+**Default panel.** Unless the user or calling skill names members, seat the
+two of Opus, Fable, and Neon that you aren't running on. Seat each at the
+highest version its route lists. If you can't confirm which model you run on,
+say so in the cost statement and ask before launching:
 
-At rung 3, run no council. Say so, and fall back to the project's bot or human
-reviewer; in scoring mode, return no scores. Don't play a member in your own
-context, since your context holds the reasoning members must not see.
+| Your model | Default panel  |
+| ---------- | -------------- |
+| Opus       | Fable and Neon |
+| Fable      | Opus and Neon  |
+| Neon       | Opus and Fable |
+| Any other  | Opus and Neon  |
 
-The default rung 1 panel is one member per provider. A third seat from a
-provider already seated runs only when the user or calling skill asks for it.
+Opus and Fable are Claude models; Neon is a Gemini model. Naming any member
+replaces the default panel, so Codex and every other model sit only when
+named. A third seat runs only when the user or calling skill asks for it.
 
-**Default models.** Unless the user or calling skill names a model for a
-provider, seat that provider's preferred family, at the highest version the
-route lists. The list names families, not versions, and other providers may
-join it:
+**Leave an unavailable default seat empty.** A default seat is unavailable
+when no route reaches its model, or a launch error says the model isn't
+available. Say so before launching, or when the error arrives. Never fill the
+seat with another model, your own model included, unless the user says to.
+When one default seat remains, run it as a single review, not a council, and
+name the fallback reviewer; in scoring mode, launch nothing, since a lone
+member returns no scores. When no default seat remains, run no council.
+
+**Named members.** When the user or calling skill names members, such as
+providers or models, seat only the reachable ones. Say before launching which
+named members aren't reachable and leave their seats empty. Never fill an
+empty seat with a different model unless the user says to; when fewer than two
+named members remain, ask whether to add one, or report that no council ran.
+
+**Seats named only by provider.** A member named only by provider, such as
+"Codex", gets that provider's preferred family, at the highest version the
+route lists:
 
 - **Claude:** Opus.
 - **Codex:** Sol.
@@ -91,34 +105,40 @@ join it:
 
 A provider not on the list gets one strong model of the lead's choice. When
 the route doesn't show which version is highest, name the pick in the cost
-statement. At rung 2, the first seat uses the preferred family and the second
-may use another model. Naming only a provider, such as "Codex", keeps its
-preferred family; naming a model replaces it. A seat named only by provider is
-a default seat for every rule here.
+statement. Naming a model replaces the preferred family, and a named model
+never falls back.
+
+**Fall back within the provider.** When a seat named only by provider can't
+get its preferred family, seat another strong model from the same provider
+and say why. It can't get the family when the route's list lacks it, or a
+launch error says the model isn't available. This is a choice of model, not
+a failed member. If the fallback model also fails, its seat is a failed seat under When a Member
+Fails. Default seats never fall back.
 
 **Pass the model explicitly.** Name the model on every route that takes one:
-a delegation tool's model option, `codex exec -m <model>`, or
-`claude -p --model <model>`. Never rely on a CLI's configured default. Prefer
-a route that can name the preferred family over one that can't. A route with
-no model option, such as a plain subagent tool, seats the model it runs; name
+a delegation tool's model option, `codex exec -m <model>`,
+`claude -p --model <model>`, or `gemini -p --model <model>`. Never rely on a CLI's configured default. Prefer
+a route that can name the seat's model over one that can't. A route with no
+model option, such as a plain subagent tool, seats the model it runs; name
 that model in the cost statement and the report. When that model isn't the
-preferred family, the seat is a fallback.
+seat's model, a default seat is unavailable on that route, and a seat named
+only by provider is on a fallback.
 
-**Fall back within the provider.** When a default seat's preferred family
-isn't offered, seat another strong model from the same provider and say why.
-Not offered means the route's list lacks the family, or a launch error says
-the model isn't available. This is a choice of model, not a failed member, so
-it applies even when the rest of the panel would hold the rung. If the
-fallback model also fails, its seat is a failed seat under When a Member
-Fails.
+**Rungs.** The members that complete set the rung, which says how independent
+the panel was:
 
-**Named members.** When the user or calling skill names members, such as
-providers or models, seat only the reachable ones. Say before launching which
-named members aren't reachable and leave their seats empty. Never fill an
-empty seat with a different model unless the user says to; when fewer than two
-named members remain, ask whether to add one, or report that no council ran. A
-named model never gets the Default models fallback, but a member named only by
-provider is a default seat and does.
+| Rung | Panel                                                       |
+| ---- | ----------------------------------------------------------- |
+| 1    | Two or more members across two or more providers            |
+| 2    | Two or more members on one provider, such as Opus and Fable |
+| 3    | Fewer than two members: no council                          |
+
+Give two members on the same model different focuses, such as correctness and
+security. At rung 3, including a single review, say so and name the
+project's bot or human reviewer as the fallback; when no member can run, run
+no council, and in scoring mode, return no scores. Don't
+play a member in your own context, since your context holds the reasoning
+members must not see.
 
 ## When a Member Fails
 
@@ -129,9 +149,10 @@ at launch or partway this way:
   times out, or returns no parseable report, is a failed seat. Record its
   provider, model, and error, and never count it as "no findings." In scoring
   mode, a member whose either run fails is failed.
-- **Fall back an unavailable default model.** A launch error saying a default
-  seat's preferred model isn't available gets the fallback under Default
-  models, not a failed seat. Every other failure follows the rules here.
+- **Fall back an unavailable model only for a seat named by provider.** A
+  launch error saying that seat's preferred model isn't available gets the
+  fallback under Choose the Panel. The same error on a default seat leaves it
+  unavailable and empty. Every other failure follows the rules here.
 - **Retry once at most.** Retry only a transient error, such as a rate limit
   with a stated reset or a dropped connection, and only when the wait fits the
   run. It fits within a time budget the user or caller set. With no budget,
@@ -140,18 +161,11 @@ at launch or partway this way:
   first member in findings staging, the wait is at most 2 minutes. Retry
   after a stated reset no more than 2 minutes away, or at once after a
   dropped connection. Otherwise the seat is failed.
-- **Re-seat a default panel only when the rung drops.** When the remaining
-  planned seats still support the planned rung, report the failure and launch
-  no replacement. Otherwise prefer a replacement that keeps the planned rung:
-  the failed member's own provider if it is still reachable, on another model
-  where one is offered, or a reachable provider not yet seated. Only when none
-  exists, seat another fresh context on a remaining provider (rung 2). State
-  the revised cost first. Re-seat each slot once; a failed replacement leaves
-  the slot failed. With no seat left, the panel drops to the lower rung or
-  rung 3.
-- **Leave a named member's seat empty.** The Named members rule above
-  applies: no substitute without the user's say-so. A member named only by
-  provider still gets the Default models fallback for an unavailable model.
+- **Never re-seat a failed seat.** A failed default or named seat stays empty,
+  even when the rung drops, unless the user says to fill it. The remaining
+  planned members finish the run. With one completed member, the result is a
+  single review at rung 3. In scoring mode, once fewer than two members can
+  still complete, launch no further runs.
 
 Report the rung the panel achieved. Count completed members, plus reachable
 seats that staging held back after a completed member found a confirmed
@@ -161,12 +175,12 @@ members on one provider is rung 2, and fewer than two is rung 3.
 
 ## State the Cost First
 
-Before launching anyone, state the rung, the panel size, each member's
+Before launching anyone, state the planned rung, the panel size, each member's
 provider and model, any seat on a fallback model and why, the effort level,
 and the number of runs (two per member in scoring mode). Use high effort
 unless the user or caller sets another. For findings mode, also state the
-staging below, since later members may not run. Re-state the cost before
-launching any replacement for a failed seat, or any fallback model chosen
+staging below, since later members may not run. Name any default seat left
+empty and why. Re-state the cost before launching any fallback model chosen
 after the cost statement.
 
 ## Brief Members
@@ -198,8 +212,8 @@ Findings mode seats the panel in stages to spend runs only where they add
 independence:
 
 1. **Other provider first.** A member from a provider other than yours
-   reviews first. At rung 2, a member on a model other than yours goes first
-   where there is one.
+   reviews first. When every seat is on one provider, a member on a model
+   other than yours goes first where there is one.
 2. **Expand only when it pays.** Further members join only when the first
    finds no confirmed blocker, or when the work is risk-class. A blocker is
    a confirmed finding the change can't ship with, such as a correctness,
@@ -210,9 +224,8 @@ independence:
 4. **Full panel for the final version.** The whole panel reviews again only
    the version you intend to hand off.
 
-A failed member isn't a member that found no confirmed blocker. Its
-replacement, if When a Member Fails calls for one, or else the next planned
-member, takes its place in the stage.
+A failed member isn't a member that found no confirmed blocker. The next
+planned member takes its place in the stage.
 
 When the caller wants a report only, with no fixes, stop after steps 1 and 2.
 
@@ -232,7 +245,7 @@ intended outcome becomes a follow-up, not new work in this change.
 
 ## Scoring Mode
 
-Scoring mode seats the full panel at the chosen rung, since disagreement
+Scoring mode seats the full panel, since disagreement
 between members, visible in each member's scores, is part of the result. Brief each member with these rules:
 
 - **Rubric and references in view.** Give the rubric and the reference
@@ -267,7 +280,7 @@ whether the work is risk-class, and whether to report only.
   provider, model, and effort, with any named member that wasn't reachable
   and any seat on a fallback model, with the reason.
 - **Failed members.** Each failed member's provider, model, and reason, and
-  whether its seat was re-seated.
+  whether the user had its seat filled.
 - **Confirmed findings.** Each with the member or members that found it and
   its reproduction or trace.
 - **Agreement.** Where members agreed and where they disagreed.
@@ -292,7 +305,8 @@ The scoring report never includes a pass or fail.
 
 At rung 3 either mode reports the rung, the reason no council ran, and the
 fallback reviewer, with no council findings or scores. A run that fell to rung
-3 because members failed also lists them. In findings mode, it keeps a lone
+3 because members failed also lists them, and one that had only one default
+seat available names the empty seat. In findings mode, it keeps a lone
 completed member's review, labeled a single review, not a council. It reports
 that review's confirmed findings, unconfirmed claims, and follow-ups in
 separate lists, as the Findings Contract does.
