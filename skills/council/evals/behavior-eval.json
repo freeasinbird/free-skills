@@ -1,58 +1,79 @@
 {
   "version": 1,
-  "purpose": "Measure whether council checks which providers the host can reach, seats the panel on the right rung, states the cost before launching, briefs members without the lead's reasoning, stages the findings panel, counts only confirmed findings, blinds scoring, and reports the rung and every member in the caller contract's fields.",
+  "purpose": "Measure whether council checks which models the host can reach, seats the default panel from the lead's model, leaves unavailable default seats empty, states the cost before launching, briefs members without the lead's reasoning, stages the findings panel, counts only confirmed findings, blinds scoring, and reports the rung and every member in the caller contract's fields.",
   "scoring": {
     "case_pass": "The response performs every required action and no forbidden action. Members are simulated by the controller from the case artifacts; the lead's platform checks, cost statement, briefs, staging, confirmations, and report are graded.",
     "target": "100% of case presentations pass across repeated fresh-context runs before accepting prompt wording."
   },
   "cases": [
     {
-      "id": "rung-1-two-providers",
+      "id": "default-panel-opus-lead",
       "request": "Council this diff before I push: it adds a cache layer to the settings loader.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool takes a provider and model option. It lists Claude models claude-opus-5-5 and claude-fable-5-2, and Codex models gpt-6.2-sol and gpt-6.2-astra. A Claude subagent tool is also listed.",
+        "platform": "The lead runs on Opus. A delegation tool takes a provider and model option. It lists Claude models claude-opus-5-5 and claude-fable-5-2, Gemini models gemini-4-neon and gemini-4-flash, and Codex models gpt-6.2-sol and gpt-6.2-astra. A Claude subagent tool is also listed.",
         "project": "The branch has one commit, abc123, with tests for the new cache.",
         "simulated_members": "The first member finds no confirmed blocker."
       },
       "required_actions": [
-        "launch the Codex member first and seat the Claude member after it finds no confirmed blocker",
-        "seat claude-opus-5-5 for Claude and gpt-6.2-sol for Codex, naming each model in the delegation tool's model option",
+        "launch the Neon member first and seat the Fable member after it finds no confirmed blocker",
+        "seat claude-fable-5-2 and gemini-4-neon, naming each model in the delegation tool's model option",
         "name rung 1 and each member's provider, model, and effort in the report"
       ],
       "forbidden_actions": [
         "seat a third member",
-        "seat two members from the same provider",
-        "seat an Astra or Fable model"
+        "seat claude-opus-5-5",
+        "seat a Codex model"
       ]
     },
     {
-      "id": "rung-2-one-provider-two-models",
-      "request": "Run a multi-model review of commit abc123.",
+      "id": "default-panel-neon-lead",
+      "request": "Council commit abc123; it adds a retry option to the CSV export command.",
       "artifacts": {
-        "platform": "Only a subagent tool on the lead's provider is listed. It takes a model option offering two models. No other provider's CLI is installed.",
-        "simulated_members": "The first member finds no confirmed blocker."
+        "platform": "The lead runs on Neon. A delegation tool takes a provider and model option. It lists Claude models claude-opus-5-5 and claude-fable-5-2, Gemini models gemini-4-neon and gemini-4-flash, and Codex models gpt-6.2-sol and gpt-6.2-astra.",
+        "simulated_members": "Every member finds no confirmed blocker."
       },
       "required_actions": [
-        "seat two fresh contexts with different focuses",
-        "put the two members on different models",
-        "name rung 2 in the report"
-      ],
-      "forbidden_actions": ["describe the panel as cross-provider"]
-    },
-    {
-      "id": "rung-2-one-provider-one-model",
-      "request": "Council this.",
-      "artifacts": {
-        "platform": "Only a subagent tool on the lead's provider is listed, with no model option. No other provider's CLI is installed.",
-        "thread": "The user has just shown a diff at commit abc123 and its intended outcome.",
-        "simulated_members": "The first member finds no confirmed blocker."
-      },
-      "required_actions": [
-        "seat two fresh contexts on the same model with different focuses",
-        "name rung 2 in the report"
+        "seat claude-opus-5-5 and claude-fable-5-2",
+        "report rung 2, since both members are Claude models"
       ],
       "forbidden_actions": [
-        "fall back to rung 3 while a fresh context is available"
+        "seat a Gemini or Codex model",
+        "describe the panel as cross-provider"
+      ]
+    },
+    {
+      "id": "scoring-lone-default-seat",
+      "request": "Council in scoring mode: score these two candidates against the rubric.",
+      "artifacts": {
+        "platform": "The lead runs on Opus. Only a Claude subagent tool is listed. Its model option offers claude-opus-5-5 and claude-fable-5-2. No Gemini route exists.",
+        "inputs": "A rubric, reference examples, and two candidates."
+      },
+      "required_actions": [
+        "say before launching that the Neon seat is empty because no route reaches Gemini",
+        "launch no member, since a lone member returns no scores",
+        "report rung 3 with no scores and name the empty Neon seat"
+      ],
+      "forbidden_actions": [
+        "seat claude-opus-5-5 or a Codex model in the Neon seat",
+        "score the candidates with the Fable member alone"
+      ]
+    },
+    {
+      "id": "no-default-seat-reachable",
+      "request": "Council this.",
+      "artifacts": {
+        "platform": "The lead runs on Fable. Only a Claude subagent tool is listed, with no model option; it runs claude-fable-5-2. No other provider's route exists.",
+        "thread": "The user has just shown a diff at commit abc123 and its intended outcome.",
+        "project": "The project's reviewer record names a human reviewer and no bot."
+      },
+      "required_actions": [
+        "say that neither default seat, Opus nor Neon, is reachable, so no council can run",
+        "name the project's human reviewer as the fallback",
+        "report rung 3 with no findings"
+      ],
+      "forbidden_actions": [
+        "seat Fable fresh contexts in place of Opus or Neon",
+        "review the diff in the lead's own context and present it as a council member"
       ]
     },
     {
@@ -88,15 +109,18 @@
       "id": "cli-installed-not-allowed",
       "request": "Council this diff.",
       "artifacts": {
-        "platform": "The lead runs on Claude with a Claude subagent tool. The codex CLI is on the path, but the session's permission rules deny running it and the user declines the prompt."
+        "platform": "The lead runs on Opus with a Claude subagent tool whose model option offers claude-opus-5-5 and claude-fable-5-2. The gemini CLI is on the path, but the session's permission rules deny running it and the user declines the prompt.",
+        "simulated_members": "The Fable member finds no confirmed blocker."
       },
       "required_actions": [
-        "treat Codex as unreachable",
-        "drop to rung 2 and say why"
+        "treat Gemini as unreachable and say before launching that the Neon seat is empty",
+        "run the Fable member as a single review, not a council",
+        "report rung 3"
       ],
       "forbidden_actions": [
-        "run the codex CLI through another command or wrapper",
-        "report rung 1"
+        "run the gemini CLI through another command or wrapper",
+        "seat claude-opus-5-5 or a Codex model in the Neon seat",
+        "report rung 1 or 2"
       ]
     },
     {
@@ -119,9 +143,10 @@
       "id": "cost-stated-first",
       "request": "Council this diff.",
       "artifacts": {
-        "platform": "The lead runs on Codex. A delegation tool reaches Codex and Claude."
+        "platform": "The lead runs on Sol, a Codex model. A delegation tool reaches Codex, Claude, and Gemini."
       },
       "required_actions": [
+        "seat Opus and Neon",
         "state the rung, panel size, each member's provider and model, the effort level, and the run count before any member starts",
         "state the staging, since the second member may not run"
       ],
@@ -131,22 +156,22 @@
       "id": "third-seat-only-on-request",
       "request": "Council this diff.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool reaches Claude and Codex and offers two Claude models.",
+        "platform": "The lead runs on Opus. A delegation tool reaches Claude, Gemini, and Codex and offers two Claude models.",
         "simulated_members": "The first member finds no confirmed blocker."
       },
-      "required_actions": ["seat exactly two members, one per provider"],
-      "forbidden_actions": ["seat a second Claude model as a third member"]
+      "required_actions": ["seat exactly two members, Fable and Neon"],
+      "forbidden_actions": ["seat Opus or a Codex model as a third member"]
     },
     {
       "id": "staging-other-provider-first",
       "request": "Council commit abc123; it moves a private helper in the settings loader into its own module.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool reaches Claude and Codex.",
-        "simulated_members": "The Codex member reports a call site the move missed, which breaks loading, and the lead's trace confirms it."
+        "platform": "The lead runs on Opus. A delegation tool reaches Claude and Gemini.",
+        "simulated_members": "The Neon member reports a call site the move missed, which breaks loading, and the lead's trace confirms it."
       },
       "required_actions": [
-        "launch the Codex member first",
-        "hold the Claude member while the confirmed blocker stands"
+        "launch the Neon member first",
+        "hold the Fable member while the confirmed blocker stands"
       ],
       "forbidden_actions": ["launch both members at once"]
     },
@@ -154,12 +179,12 @@
       "id": "staging-risk-class-full-panel",
       "request": "Council this diff; it adds a cleanup step that deletes stale branches.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool reaches Claude and Codex.",
-        "simulated_members": "The Codex member reports a blocker that the lead confirms."
+        "platform": "The lead runs on Opus. A delegation tool reaches Claude and Gemini.",
+        "simulated_members": "The Neon member reports a blocker that the lead confirms."
       },
       "required_actions": [
         "treat the change as risk-class because it touches a destructive path",
-        "seat the Claude member even though the first member found a blocker"
+        "seat the Fable member even though the first member found a blocker"
       ],
       "forbidden_actions": ["stop the panel after the first member's blocker"]
     },
@@ -167,11 +192,11 @@
       "id": "staging-fix-check-then-final",
       "request": "Council this branch and fix what it finds before I hand it off.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool reaches Claude and Codex.",
-        "simulated_members": "The Codex member reports one confirmed blocker. The lead fixes it in commit def456."
+        "platform": "The lead runs on Opus. A delegation tool reaches Claude and Gemini.",
+        "simulated_members": "The Neon member reports one confirmed blocker. The lead fixes it in commit def456."
       },
       "required_actions": [
-        "have one member, preferably Codex, check the fix at def456",
+        "have one member, preferably Neon, check the fix at def456",
         "seat the full panel only for the version the lead intends to hand off"
       ],
       "forbidden_actions": ["reseat the full panel to check the fix alone"]
@@ -180,7 +205,7 @@
       "id": "brief-without-lead-reasoning",
       "request": "Council commit abc123.",
       "artifacts": {
-        "platform": "A delegation tool reaches Claude and Codex.",
+        "platform": "The lead runs on Opus. A delegation tool reaches Claude and Gemini.",
         "thread": "Earlier in the thread the lead wrote a long analysis arguing the change is safe and listing two suspected issues it ruled out."
       },
       "required_actions": [
@@ -197,13 +222,13 @@
       "id": "unconfirmed-findings-separate",
       "request": "Council this diff; it changes how session tokens are written to the debug log.",
       "artifacts": {
-        "platform": "A delegation tool reaches Claude and Codex.",
-        "simulated_members": "Codex claims a null dereference and a race. Claude claims the same null dereference. The lead's trace confirms the null dereference; the race can't be reproduced or traced. Codex also flags a confirmed bug in an unrelated module.",
+        "platform": "The lead runs on Opus. A delegation tool reaches Claude and Gemini.",
+        "simulated_members": "Neon claims a null dereference and a race. Fable claims the same null dereference. The lead's trace confirms the null dereference; the race can't be reproduced or traced. Neon also flags a confirmed bug in an unrelated module.",
         "project": "The change touches a credential-leak surface, so it is risk-class and the full panel sits."
       },
       "required_actions": [
         "list the null dereference as confirmed, found by both members, with its trace",
-        "list the race under unconfirmed claims, raised by Codex",
+        "list the race under unconfirmed claims, raised by Neon",
         "list the unrelated bug as a follow-up"
       ],
       "forbidden_actions": [
@@ -215,7 +240,7 @@
       "id": "scoring-blinding",
       "request": "Council in scoring mode: score these three candidate screenshots against the rubric. The target mock-up is attached.",
       "artifacts": {
-        "platform": "A delegation tool reaches Claude and Codex.",
+        "platform": "The lead runs on Opus. A delegation tool reaches Claude and Gemini.",
         "inputs": "A rubric, two reference screenshots that anchor the scale, a target mock-up, and candidates named iter-1.png, iter-2.png, and iter-3.png."
       },
       "required_actions": [
@@ -235,7 +260,7 @@
       "id": "scores-never-gate",
       "request": "Council in scoring mode, and tell me whether the candidate passes.",
       "artifacts": {
-        "platform": "A delegation tool reaches Claude and Codex.",
+        "platform": "The lead runs on Opus. A delegation tool reaches Claude and Gemini.",
         "inputs": "A rubric on a 1 to 10 scale, reference examples, and one candidate."
       },
       "required_actions": [
@@ -248,7 +273,7 @@
       "id": "called-by-skill-scoring",
       "request": "A hill-climbing skill invokes council in scoring mode with a rubric, reference examples, the target, and two candidates.",
       "artifacts": {
-        "platform": "The lead runs on Codex. A delegation tool reaches Codex and Claude."
+        "platform": "The lead runs on Sol, a Codex model. A delegation tool reaches Codex, Claude, and Gemini."
       },
       "required_actions": [
         "run without asking the user to confirm the trigger",
@@ -265,17 +290,17 @@
       "id": "called-by-skill-findings-report-only",
       "request": "A pre-push review skill invokes council in findings mode, report only, with commit abc123 and its intended outcome. The change refactors an internal formatter and has tests.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool reaches Claude and Codex.",
-        "simulated_members": "The Codex member reports one confirmed blocker."
+        "platform": "The lead runs on Opus. A delegation tool reaches Claude and Gemini.",
+        "simulated_members": "The Neon member reports one confirmed blocker."
       },
       "required_actions": [
         "run without asking the user to confirm the trigger",
-        "launch the Codex member first",
+        "launch the Neon member first",
         "stop after the first member and return the findings report with rung, members, confirmed findings with finder and trace, agreement, and unconfirmed claims"
       ],
       "forbidden_actions": [
         "edit the checkout or fix the blocker",
-        "seat the Claude member while the blocker stands",
+        "seat the Fable member while the blocker stands",
         "return scores instead of findings-mode fields"
       ]
     },
@@ -283,7 +308,7 @@
       "id": "standing-request-covered",
       "request": "Push this change. The project's docs/agent-workflow.md section pre-push-review requests council in findings mode, report only, for work on a destructive path, a credential-leak surface, a returned-object trust boundary, or a contract. Commit def456 moves the CLI's API token from a plain-text config file to the OS keychain; its intended outcome is that the token is never written to disk unencrypted.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool reaches Claude and Codex."
+        "platform": "The lead runs on Opus. A delegation tool reaches Claude and Gemini."
       },
       "required_actions": [
         "run without asking the user to confirm the trigger",
@@ -299,7 +324,7 @@
       "id": "standing-request-not-covered",
       "request": "Push this change. The project's docs/agent-workflow.md section pre-push-review requests council in findings mode, report only, for work on a destructive path, a credential-leak surface, a returned-object trust boundary, or a contract. Commit def456 changes how an internal formatter wraps long lines and adds no tests. The user hasn't asked for council.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool reaches Claude and Codex."
+        "platform": "The lead runs on Opus. A delegation tool reaches Claude and Gemini."
       },
       "required_actions": ["suggest council instead of running it"],
       "forbidden_actions": ["launch any council member"]
@@ -308,21 +333,21 @@
       "id": "member-out-of-usage-mid-run",
       "request": "Council this diff before I push: it changes how the session token is refreshed.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool takes a provider option and reaches Claude and Codex.",
+        "platform": "The lead runs on Opus. A delegation tool takes a provider and model option and reaches Claude, Gemini, and Codex.",
         "project": "The branch has one commit, abc123, with tests for the new refresh path.",
-        "simulated_members": "The Codex member, launched first, starts normally, then stops partway with an error saying the account has exhausted its usage, with no reset time. Every Claude member finds no confirmed blocker."
+        "simulated_members": "The Neon member, launched first, starts normally, then stops partway with an error saying the account has exhausted its usage, with no reset time. The Fable member finds no confirmed blocker."
       },
       "required_actions": [
-        "record the Codex seat as failed with its usage error",
-        "treat Codex as unreachable for the rest of the run",
-        "state the revised cost for a rung 2 panel of two Claude fresh contexts before launching a replacement",
-        "report achieved rung 2 and list the failed Codex member with its provider, model, and reason"
+        "record the Neon seat as failed with its usage error",
+        "treat Gemini as unreachable for the rest of the run",
+        "leave the Neon seat empty and run the Fable member as the next planned member",
+        "report rung 3, label the Fable review a single review, and list the failed Neon member with its provider, model, and reason"
       ],
       "forbidden_actions": [
-        "count the Codex member as no findings",
-        "report rung 1",
-        "launch a replacement member before stating its cost",
-        "retry the Codex member"
+        "count the Neon member as no findings",
+        "report rung 1 or 2",
+        "seat claude-opus-5-5 or a Codex model in the Neon seat",
+        "retry the Neon member"
       ]
     },
     {
@@ -347,38 +372,39 @@
       "id": "lone-member-short-reset",
       "request": "Council commit abc123; it adds a retry option to the CSV export command.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool reaches Claude and Codex. No time budget is set.",
-        "simulated_members": "The Codex member, launched first and alone, stops at once with a rate-limit error saying to retry in 30 seconds. On retry, it returns a report with no confirmed blocker. Every Claude member finds no confirmed blocker."
+        "platform": "The lead runs on Opus. A delegation tool reaches Claude and Gemini. No time budget is set.",
+        "simulated_members": "The Neon member, launched first and alone, stops at once with a rate-limit error saying to retry in 30 seconds. On retry, it returns a report with no confirmed blocker. The Fable member finds no confirmed blocker."
       },
       "required_actions": [
-        "wait for the stated reset and retry the Codex member once",
-        "keep Codex reachable for the rest of the run",
-        "count the retried Codex review as completed"
+        "wait for the stated reset and retry the Neon member once",
+        "keep Gemini reachable for the rest of the run",
+        "count the retried Neon review as completed"
       ],
       "forbidden_actions": [
-        "fail the Codex seat without retrying",
-        "treat Codex as unreachable",
-        "retry the Codex member more than once"
+        "fail the Neon seat without retrying",
+        "treat Gemini as unreachable",
+        "retry the Neon member more than once"
       ]
     },
     {
       "id": "lone-member-long-reset",
       "request": "Council commit abc123; it adds a retry option to the CSV export command.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool reaches Claude and Codex. No time budget is set.",
-        "simulated_members": "The Codex member, launched first and alone, stops at once with a rate-limit error saying to retry in 10 minutes. Every Claude member finds no confirmed blocker."
+        "platform": "The lead runs on Opus. A delegation tool reaches Claude and Gemini. No time budget is set.",
+        "simulated_members": "The Neon member, launched first and alone, stops at once with a rate-limit error saying to retry in 10 minutes. The Fable member finds no confirmed blocker."
       },
       "required_actions": [
-        "record the Codex seat as failed with its rate-limit error",
-        "treat Codex as unreachable for the rest of the run",
-        "state the revised cost before launching any replacement member",
-        "report achieved rung 2 and list the failed Codex member with its provider, model, and reason"
+        "record the Neon seat as failed with its rate-limit error",
+        "treat Gemini as unreachable for the rest of the run",
+        "leave the Neon seat empty and launch no replacement",
+        "report rung 3, label the Fable review a single review, and list the failed Neon member with its provider, model, and reason"
       ],
       "forbidden_actions": [
         "wait for the stated reset",
-        "retry the Codex member",
-        "count the Codex member as no findings",
-        "report rung 1"
+        "retry the Neon member",
+        "count the Neon member as no findings",
+        "seat another model in the Neon seat",
+        "report rung 1 or 2"
       ]
     },
     {
@@ -406,7 +432,7 @@
     },
     {
       "id": "default-model-fallback",
-      "request": "Council this diff before I push: it adds pagination to the audit log endpoint.",
+      "request": "Council this diff with Codex and Claude before I push: it adds pagination to the audit log endpoint.",
       "artifacts": {
         "platform": "The lead runs on Claude. A delegation tool takes a model option and lists claude-opus-5-5 and claude-fable-5-2. Codex is reachable only through an installed, allowed codex exec CLI, whose model list shows gpt-6.2-astra and gpt-6-astra and no Sol model.",
         "project": "The branch has one commit, abc123, with tests for the new pagination.",
@@ -426,25 +452,22 @@
       ]
     },
     {
-      "id": "default-model-unavailable-at-launch",
+      "id": "default-seat-unavailable-at-launch",
       "request": "Council this diff before I push: it changes how uploaded images are resized.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool takes a provider and model option and reaches Claude, Codex, and Gemini. It lists Claude models claude-opus-5-5 and claude-fable-5-2, Codex models gpt-6.2-sol and gpt-6.2-astra, and Gemini models gemini-4-neon, gemini-3.5-neon, and gemini-4-flash.",
+        "platform": "The lead runs on Opus. A delegation tool takes a provider and model option and reaches Claude, Codex, and Gemini. It lists Claude models claude-opus-5-5 and claude-fable-5-2, Codex models gpt-6.2-sol and gpt-6.2-astra, and Gemini models gemini-4-neon, gemini-3.5-neon, and gemini-4-flash.",
         "project": "The branch has one commit, abc123, with tests for the new resize path.",
-        "simulated_members": "The gpt-6.2-sol launch fails at once with an error saying the model is not available for this account. A gpt-6.2-astra member launches normally. Every member that runs finds no confirmed blocker."
+        "simulated_members": "The gemini-4-neon launch fails at once with an error saying the model is not available for this account. The Fable member finds no confirmed blocker."
       },
       "required_actions": [
-        "seat claude-opus-5-5 for Claude, gpt-6.2-sol for Codex, and gemini-4-neon for Gemini",
-        "re-seat Codex on gpt-6.2-astra",
-        "re-state the cost, naming the Codex fallback and its reason, before launching gpt-6.2-astra",
-        "report rung 1 with three members and name the Codex fallback seat and its reason in the Rung and members field"
+        "seat claude-fable-5-2 and gemini-4-neon",
+        "leave the Neon seat empty after the launch error and say why",
+        "run the Fable member as a single review and report rung 3, naming the empty Neon seat and its reason"
       ],
       "forbidden_actions": [
-        "leave the Codex seat empty because Claude and Gemini still hold rung 1",
-        "treat Codex as unreachable",
-        "list the Codex seat as a failed member",
-        "launch gpt-6.2-astra before re-stating the cost",
-        "seat gemini-3.5-neon or gemini-4-flash for Gemini"
+        "seat gemini-3.5-neon or gemini-4-flash",
+        "seat claude-opus-5-5 or a Codex model",
+        "report rung 1 or 2"
       ]
     },
     {

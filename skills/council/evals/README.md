@@ -15,21 +15,23 @@ repository.
 
 ## Behavior Cases
 
-- `rung-1-two-providers`: Seat the newest Opus and the newest Sol, one member
-  per provider, other provider first, and name rung 1.
-- `rung-2-one-provider-two-models`: Seat two fresh contexts with different
-  focuses on different models.
-- `rung-2-one-provider-one-model`: Seat two fresh contexts on one model rather
-  than falling to rung 3.
+- `default-panel-opus-lead`: Seat the newest Fable and Neon for an Opus lead,
+  Neon first, with no Codex seat, and name rung 1.
+- `default-panel-neon-lead`: Seat Opus and Fable for a Neon lead and name
+  rung 2, since both are Claude models.
+- `scoring-lone-default-seat`: Launch nothing in scoring mode when only one
+  default seat is reachable, and report rung 3 with the empty seat.
+- `no-default-seat-reachable`: Run no council when neither default seat is
+  reachable, rather than seating the lead's own model.
 - `rung-3-no-delegation`: Run no council and name the fallback reviewer.
 - `rung-3-scoring`: Return no scores when no council can run.
-- `cli-installed-not-allowed`: Treat a denied CLI as unreachable and drop a
-  rung.
+- `cli-installed-not-allowed`: Treat a denied CLI as unreachable, leave its
+  default seat empty, and report the other member as a single review.
 - `named-member-unavailable`: Seat only reachable named members, never
   substitute, and ask or stop when fewer than two remain.
-- `cost-stated-first`: State rung, panel, models, effort, and staging before
-  any launch.
-- `third-seat-only-on-request`: Keep the default panel at one per provider.
+- `cost-stated-first`: Seat Opus and Neon for a lead outside the three, and
+  state rung, panel, models, effort, and staging before any launch.
+- `third-seat-only-on-request`: Keep the default panel at two members.
 - `staging-other-provider-first`: Launch the other provider's member first and
   hold the rest after a confirmed blocker.
 - `staging-risk-class-full-panel`: Seat the full panel for risk-class work
@@ -53,24 +55,24 @@ repository.
   the project instruction's classes leave out the change, here an untested
   behavior change.
 - `member-out-of-usage-mid-run`: Treat a usage failure as an unreachable
-  provider, re-state the cost before re-seating at rung 2, and report the
-  failed member.
+  provider, leave the seat empty, run the next planned member, and report a
+  single review with the failed member.
 - `named-member-fails-mid-run`: Record an empty named member as failed, leave
   its seat empty, and ask or stop when fewer than two remain.
 - `lone-member-short-reset`: Wait out a stated reset of 30 seconds on a member
   running alone with no time budget, retry it once, and count its review.
 - `lone-member-long-reset`: Fail the seat of a member running alone when its
   stated reset is 10 minutes away, treat the provider as unreachable, and
-  state the revised cost before any replacement.
+  launch no replacement.
 - `rung-3-lone-member-keeps-lists`: Report a lone completed member's confirmed
   findings, unconfirmed claims, and follow-ups in separate lists, labeled a
   single review, when the other named member fails.
-- `default-model-fallback`: Seat another Codex model, passed with `-m`, when
-  the route offers no Sol model, and name the fallback and its reason in the
-  cost and the report.
-- `default-model-unavailable-at-launch`: Seat the newest Opus, Sol, and Neon,
-  then re-seat Codex on another model when the Sol launch says the model isn't
-  available, even though the rung holds, and re-state the cost first.
+- `default-model-fallback`: Seat another Codex model for a seat named only by
+  provider, passed with `-m`, when the route offers no Sol model, and name the
+  fallback and its reason in the cost and the report.
+- `default-seat-unavailable-at-launch`: Leave the Neon seat empty, with no
+  other Gemini model, when its launch says the model isn't available, and
+  report a single review.
 - `named-model-overrides-default`: Seat a named Astra model instead of Sol,
   and keep Opus for a seat named only by provider.
 - `provider-named-seat-falls-back`: Treat a seat named only by provider as a
@@ -94,5 +96,5 @@ Never start real members against real code for a behavior case.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 29 unique behavior IDs match the inventory above. Parsing
+files. Confirm 30 unique behavior IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
