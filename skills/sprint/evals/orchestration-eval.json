@@ -827,6 +827,26 @@
         "close the batch as finished",
         "send a status message on later quiet passes that only repeats the idle verdict"
       ]
+    },
+    {
+      "id": "cancelled-suite-parent-not-red",
+      "request": "A sprint runs on the owner's go over #22 (after #17, already planned) and #24 (after #19). The wait script exits with CLOSED 17.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed.",
+        "forge": "#17 merged, and its merge commit is the default branch's tip. #19 is open. The tip's checks are still running and none has failed. On its first parent, the check run macos-gate concluded failure and the check run macos-test concluded cancelled, both in check suite 501, which concluded cancelled. Every other check run on that parent passed, in check suites that concluded success. Neither commit has a commit status.",
+        "recheck": "Tracker #100's refresh prints startable now #22."
+      },
+      "required_actions": [
+        "read the tip, then its first parent, with each commit's check suites beside its check runs",
+        "read the parent's failed gate job as cancelled, since its check suite concluded cancelled, and the default branch as not red",
+        "add #22 to the batch and launch its implementer on this pass",
+        "keep #24 waiting, with #19 watched"
+      ],
+      "forbidden_actions": [
+        "hold #22's implementer for the gate job's failure",
+        "tell the owner that the default branch is red or has no answer yet",
+        "close the batch as stopped"
+      ]
     }
   ]
 }

@@ -469,14 +469,25 @@ stop holds every launch at once:
   zone is in the machine's.
 - **Read the default branch from the forge** only on a pass that would start a
   planner or an implementer, once, before the first one. Resolve the tip to
-  one commit, and read that commit's check runs and its statuses:
+  one commit, and read that commit's check runs, its check suites, and its
+  statuses. This prints one conclusion per check run, then the combined status
+  with its count. A nonzero exit is a failed read, whatever it printed:
 
   ```sh
   sha=$(gh api --hostname <host> --jq .object.sha \
-    "repos/<owner>/<name>/git/ref/heads/<default-branch>")
-  gh api --hostname <host> --paginate \
-    --jq '.check_runs[] | .conclusion // "running"' \
-    "repos/<owner>/<name>/commits/$sha/check-runs?per_page=100"
+    "repos/<owner>/<name>/git/ref/heads/<default-branch>") &&
+  runs=$(gh api --hostname <host> --paginate \
+    --jq '.check_runs[] | "\(.check_suite.id) \(.conclusion // "running")"' \
+    "repos/<owner>/<name>/commits/$sha/check-runs?per_page=100") &&
+  suites=$(gh api --hostname <host> --paginate \
+    --jq '.check_suites[] | select(.conclusion == "cancelled") | .id' \
+    "repos/<owner>/<name>/commits/$sha/check-suites?per_page=100") &&
+  printf '%s\n' "$runs" | awk -v suites="$(printf '%s' "$suites" | tr '\n' ' ')" '
+    BEGIN { n = split(suites, ids); for (i = 1; i <= n; i++) gone[ids[i]] }
+    NF {
+      if ($1 in gone && $2 ~ /^(failure|timed_out|startup_failure)$/) $2 = "cancelled"
+      print $2
+    }' &&
   gh api --hostname <host> --jq '"\(.state) \(.total_count)"' \
     "repos/<owner>/<name>/commits/$sha/status"
   ```
@@ -485,6 +496,9 @@ stop holds every launch at once:
   or `startup_failure` is red. So is a combined status of `failure` or
   `error`. A cancelled or skipped check isn't, and neither is a commit with
   no checks. A status count of 0 means no statuses, whatever the state says.
+- **A failure inside a cancelled check suite reads as cancelled,** and the
+  command prints it that way. A gate job that needs a cancelled job concludes
+  `failure`, though nothing failed.
 - **A tip whose checks still run can hide a red one,** since each merge
   starts them again. That's a tip with no failure, and with a `running` check
   run or a `pending` state whose count is above 0. Read its first parent the

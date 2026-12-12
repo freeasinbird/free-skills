@@ -10,7 +10,7 @@ scratch workspace outside the repository.
   ten that shouldn't. The negatives are near-misses: a plain standup, one
   batch of the ready units, plan-and-handle requests, landing, post-merge
   cleanup, three about a team's calendar sprint, and a fixit.
-- `orchestration-eval.json`: Forty cases, each with the owner's messages,
+- `orchestration-eval.json`: Forty-one cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -78,6 +78,9 @@ scratch workspace outside the repository.
   Start action still waits, so the end time holds that start too.
 - `cancelled-parent-reads-on`: A parent whose checks were all cancelled gives
   no answer, so the read goes on to the red commit behind it.
+- `cancelled-suite-parent-not-red`: A gate job that failed inside a cancelled
+  check suite reads as cancelled, so the parent isn't red and the unit
+  launches.
 - `clear-keeps-other-waits`: The owner's word clears the wait it names and no
   other, so a second issue that closed without a merge still holds the unit.
 - `planned-body-edited-waits`: A planned unit whose body an outside author
@@ -128,5 +131,5 @@ fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 40 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 41 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
