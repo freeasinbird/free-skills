@@ -342,12 +342,15 @@ next PR's preparation still starts on its CI-wait line.
 - **`dirty-tree`:** When the primary checkout has changes, end the batch as
   "Ending Early" says, without stashing or cleaning them. When the head
   branch's worktree has them, hand back with its path.
+- **`op-in-progress`:** When the primary checkout has the paused operation,
+  end the batch as "Ending Early" says. When the head branch's worktree has
+  it, hand back with its path. Never continue or abort the operation.
 - **`wrong-checkout`, `not-a-repo`, `remote-unresolved`, `remote-ambiguous`,
-  `remote-repo-mismatch`, `pushurl-mismatch`, or `op-in-progress`:** The
-  checkout or the invocation is wrong, not the PR, so don't hand the PR back.
-  Fix the invocation if you can, then run `check` again and start `land` in
-  the background as "Running the Engine" says; otherwise end the batch as
-  "Ending Early" says.
+  `remote-repo-mismatch`, or `pushurl-mismatch`:** The checkout or the
+  invocation is wrong, not the PR, so don't hand the PR back. Fix the
+  invocation if you can, then run `check` again and start `land` in the
+  background as "Running the Engine" says; otherwise end the batch as "Ending
+  Early" says.
 - **`no-landing-record`, `bad-record`, `unsupported-mechanism`,
   `queue-method`, or `queue-message`:** The landing record or a repository
   setting is wrong and would stop every PR alike, so don't hand the PR back.

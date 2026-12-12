@@ -46,17 +46,18 @@
 #          head branch, requires the forge head and the fetched branch to be
 #          --head, and creates a missing local branch there. It moves an
 #          existing one, and its worktree, only when the worktree is clean
-#          with no operation paused there, and merging the local tip into
-#          --head is clean and leaves --head's tree unchanged, as a branch
-#          rebased and pushed from elsewhere leaves it. Anything
-#          else stops oid-mismatch with nothing moved. Every result after a
-#          move carries "synced_from", the old local tip; one after a
-#          creation carries "created_branch".
+#          with no operation paused there, no worktree is rebasing the
+#          branch, and merging the local tip into --head is clean and
+#          leaves --head's tree unchanged, as a branch rebased and pushed
+#          from elsewhere leaves it. Anything else stops with nothing
+#          moved. Every result after a move carries "synced_from", the old
+#          local tip; one after a creation carries "created_branch".
 # land    One round of the landing procedure for a base without branch
 #          protection: fetch the base. When the head is not on its tip,
-#          rebase it, lease-push it against --head, and STOP rebased with
-#          the new head: its range-diff needs reading before check and land
-#          run again with it. On the tip, wait for CI on the exact head
+#          stop op-in-progress if a worktree is rebasing the head branch.
+#          Otherwise rebase it, lease-push it against --head, and STOP
+#          rebased with the new head: its range-diff needs reading before
+#          check and land run again with it. On the tip, wait for CI on the exact head
 #          commit, refuse if the forge's base tip moved since the fetch,
 #          then run merge. A refusal is a STOP; rerunning land is the retry.
 # merge    Merges pinned to --head with an explicit title-only message,
@@ -1060,6 +1061,33 @@ worktree_scan() { # worktree_scan <ref>: sets WT_MATCH to the unique path
     || stop duplicate-worktree "$count worktrees check out $want; the sequence cannot choose one without leaving or moving another"
 }
 
+head_rebase_check() {
+  local tmp field path git_dir f name
+  local -a paths=()
+  tmp=$(mktemp) || lookup_failed worktree-scan "mktemp failed"
+  git worktree list --porcelain -z > "$tmp" 2>/dev/null \
+    || { rm -f "$tmp"; lookup_failed worktree-scan "git worktree list failed"; }
+  while IFS= read -r -d '' field; do
+    case "$field" in "worktree "*) paths+=("${field#worktree }") ;; esac
+  done < "$tmp"
+  rm -f "$tmp"
+  for path in "${paths[@]}"; do
+    if [ -e "$path/.git" ]; then
+      out_exact git_dir git -C "$path" rev-parse --absolute-git-dir \
+        || lookup_failed op-probe "could not resolve the git directory of the worktree at $path"
+    else
+      git_dir="$path"
+    fi
+    for f in rebase-merge/head-name rebase-apply/head-name; do
+      [ -e "$git_dir/$f" ] || continue
+      name=$(cat -- "$git_dir/$f" 2>/dev/null) \
+        || lookup_failed op-probe "could not read $f of the worktree at $path"
+      [ "$name" != "refs/heads/$BRANCH" ] \
+        || stop op-in-progress "an unfinished rebase of $BRANCH is in the head worktree at $path; finish or abort it there"
+    done
+  done
+}
+
 layout_check() {
   # The current worktree's root is compared by inode (-ef) against a
   # relative path: --show-cdup is dots and slashes and cannot end in a
@@ -1843,6 +1871,7 @@ land_move_branch() { # land_move_branch <from> <to>; sets MOVE_ERR on failure
 land_rebase() {
   local wt dirty err conflicts detail cur
   worktree_scan "refs/heads/$BRANCH"; LAND_WT="$WT_MATCH"
+  head_rebase_check
   if [ -n "$LAND_WT" ]; then
     dirty=$(git -C "$LAND_WT" status -uall --porcelain 2>/dev/null) \
       || lookup_failed head-worktree "could not read the status of the head worktree at $LAND_WT"
@@ -2414,6 +2443,7 @@ check_sync_branch() {
   [ "$rc" -eq 0 ] && [ "$(printf '%s\n' "$merged" | head -n 1)" = "$(git rev-parse "$HEAD_OID^{tree}")" ] \
     || stop oid-mismatch "local $BRANCH is $local_tip, not the pinned head $HEAD_OID, and holds changes the pinned head lacks, so check did not move it"
   worktree_scan "refs/heads/$BRANCH"; LAND_WT="$WT_MATCH"
+  head_rebase_check
   if [ -n "$LAND_WT" ]; then
     [ -z "$(git -C "$LAND_WT" status -uall --porcelain 2>/dev/null || echo unreadable)" ] \
       || stop dirty-tree "the head worktree at $LAND_WT has uncommitted changes or could not be read; check does not move it from $local_tip to the pinned head $HEAD_OID under them"
