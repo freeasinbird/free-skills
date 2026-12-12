@@ -931,13 +931,28 @@ restarted it:
 - **An answer starts no new planner.** Where relaying it would start one,
   record the answer, hold that unit with the rest, and tell the owner that it
   waits for the restart.
-- **A restart before the batch has ended keeps it open again.** Queue again
-  the held units that `sprint` says passed its checks and that have a
-  startable plan. Start a planner for each one with no plan, with its
-  recorded answer where there is one.
+- **A restart before the batch has ended keeps it open again.** Take
+  back each held unit that `sprint` says passed its checks or failed only on
+  `exclusive-with`. Queue again the ones that have a startable plan. Start a
+  planner for each one with no plan, with its recorded answer where there is
+  one.
 - **A restart after that starts a newer batch.** This one stays ended. Once
   the newer batch lists a held unit, never launch that unit from this one.
-  Give `sprint` each recorded answer, for that unit's planner there.
+  Give `sprint` each recorded answer, for that unit's planner there. The newer
+  batch can start with only units that failed on `exclusive-with`.
+- **Check those units before the first wait after either restart.** Run
+  `§exclusive-with` from new reads for each queued unit that `sprint` says
+  failed only on it. For one with no plan, run it when its planner finishes
+  and it's queued. Do this even when the window, a machine cap, or the brake
+  allows no launch. Record each result, and take the holding numbers from it,
+  never from a check made before the stop. When a read in it fails, pass the
+  unit's own issue number instead. The watch and recheck rules above then
+  apply.
+- **Launch one of those units only when `sprint` says that its own check
+  passes too.** `sprint` can see a neighbor that yours can't, such as one from
+  an ended batch. Until then, treat the unit as one that passed but couldn't
+  launch on this pass. Record beside the unit that it needs `sprint`'s check,
+  since a resumed session can't tell from a recorded pass.
 
 ## Keep a State File
 

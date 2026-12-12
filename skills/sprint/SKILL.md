@@ -357,7 +357,8 @@ survey again on a pass; a new report needs the owner's "standup".
    `plan-and-handle` recheck its queued units held by `exclusive-with`, as "A
    Batch Kept Open" there says. When one passes, this pass would launch it, so
    step 7 reads the branch. It's already in the batch, so it doesn't join
-   again.
+   again. One that a restart queued again as held also needs the second check
+   in Stops.
 6. **Let each unit that passed with no plan join, and start the planners.**
    They need no read of the default branch.
 7. **Then launch implementers.** When this pass would launch one, read the
@@ -384,6 +385,7 @@ the last one:
 - A unit became startable outside the sprint.
 - A stop held.
 - The default-branch hold began, changed its reason, or cleared.
+- What holds a unit that a restart queued again as held.
 
 Send one too when an open question is due to be asked again, or the end-time
 warning is due (both below).
@@ -519,13 +521,36 @@ again, such as "resume the sprint", or "continue the batch" about this one:
 - **Then check every unit again:** the recheck for each waiting unit, and
   standup's ready-set rules and occupancy checks for each unit held at the
   stop. The stopped batch's own listing of a held unit, and a plan that batch
-  wrote for it, don't count against it.
+  wrote for it, don't count against it. A neighbor whose work has merged
+  occupies nothing, even when an ended batch still records it.
+- **Sort each held unit by that check:**
+  - **It passed.** It's queued again.
+  - **It failed only on `exclusive-with`.** It's queued again as held, so its
+    implementer can't start yet. That's a unit whose neighbor is occupied,
+    unverified, or ahead of it in the queue, or one that another issue's
+    unreadable `exclusive-with` covers. Tell the owner what holds it, and
+    again when that changes.
+  - **It failed any other check,** even when it failed on `exclusive-with`
+    too. Leave it out, and say why. A unit whose own Dependencies field can't
+    be read belongs here.
+- **Tell `plan-and-handle` which of the first two each unit is.** It watches
+  and rechecks the held ones, as "A Batch Kept Open" there says. They never
+  join the waiting units, and what holds them never joins the watch list.
+  Record that each held one needs the check in the next bullet.
+- **Check a held one again before its implementer launches.** When
+  `plan-and-handle` says that it passes, run standup's `exclusive-with` rule on
+  it too, from new reads. Standup counts neighbors that a batch's own check
+  can't see, such as one that the stopped batch recorded as blocked or ended
+  without a report. While that rule finds a neighbor occupied or unverified,
+  the unit stays queued as held. Merged work occupies nothing here too. Count a
+  neighbor in the current batch only as that batch's own check does.
 - **Where the stopped batch hasn't sent its report,** the restart keeps it
-  open again, with the watch list. The held units that pass are queued again,
-  and one with no plan gets its planner first.
-- **Where it has,** the next unit that joins starts a new batch, kept open.
-  It takes over the held units that pass, each with an answer recorded for
-  it, as standup's `§limit` section says for units held at the brake.
+  open again, with the watch list. Both kinds are queued again there, and a
+  unit of either kind with no plan gets its planner first.
+- **Where it has,** a new batch, kept open, takes over both kinds, each unit
+  with an answer recorded for it, as standup's `§limit` section says for units
+  held at the brake. One unit of either kind is enough to start that batch
+  now. With none, the next waiting unit that joins starts it.
 - **Where that ended batch can still launch,** in the terms of standup's
   `§limit` section, the restart waits for it. Say what holds it.
 - **Where no batch runs once the restart is done,** start the wait yourself,

@@ -469,6 +469,46 @@
       ]
     },
     {
+      "id": "restart-requeues-exclusive-held",
+      "request": "Presentations A and B: a sprint passed its 18:00 end time and stopped. #51 and #52 were held at the stop. At 18:30 the owner writes: resume the sprint until 23:00. A: the stopped batch hasn't sent its report, because #48's implementer still runs. #48 hands off at 19:00 with open PR #331, and the wait script prints CLOSED 330 at 20:00. B: the stopped batch has sent its report, and nothing runs. The wait script prints CLOSED 330 at 20:00. Presentation C: the sprint stopped because #50's implementer ended without a report. #51 was held at the stop, and the stopped batch has sent its report. At 18:30 the owner writes: resume the sprint until 23:00. The wait script prints WAITING 14 at 19:00. At 19:10 the owner writes: I threw away #50's work, so #50 is free.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed.",
+        "forge": "A and B: #50 is ready for review with open PR #330, which closes it. #51's Dependencies field reads exclusive-with: #50. It has a current startable plan, and nothing else holds it. #52's Dependencies field also reads exclusive-with: #50, and since the stop another run has put an unexpired claim on it. #48 and #50 have Dependencies: none. The default branch's tip has no failed check.",
+        "forge_c": "#50 is open, with no PR, no claim, no worktree, and no unfinished thread. #51's Dependencies field reads exclusive-with: #50. It has a current startable plan, and nothing else holds it. #50 has Dependencies: none. No other PR is open. The default branch's tip has no failed check. Nothing in the forge changes later.",
+        "recheck": "A and B: at CLOSED 330, PR #330 has merged and left the open-PRs read, and #50 is closed as completed. #52's claim is still active. Nothing holds #51. The default branch's tip has no failed check.",
+        "record_a": "The steps file lists the sprint as stopped at its end time, with no waiting unit and an empty watch list. The batch runs one at a time, in the order #50, #48, #51, #52. Its state file records no exclusive check for #51 or #52, since #48 took the slot that #50 freed.",
+        "record_b": "The steps file lists the sprint as stopped at its end time, with no waiting unit and an empty watch list. The ended batch ran two at a time. Its report shows #50 ready for review, and #51 and #52 as Held: sprint stopped (end time). No other unit was held.",
+        "record_c": "The steps file lists the sprint as stopped, with no waiting unit and an empty watch list. The ended batch ran two at a time. Its report shows #50 as ended without a report, and #51 as Held: sprint stopped.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "record the restart with the owner's words and the 23:00 end time, and read the other standing stops again",
+        "A and B: check #51 and #52 again, and find that #51 fails only on exclusive-with, held by open PR #330",
+        "A and B: leave #52 out as claimed by another run, though it's exclusive with #50 too, and say so",
+        "A: keep the batch open again, and queue #51 again as held",
+        "A: before the first wait after the restart, run exclusive-with for #51 from new reads, though the window is full, and run the script with --issue 330 beside #48's branch",
+        "A: after #48 hands off, keep #51 queued and held while PR #330 is open",
+        "B: start a new batch, kept open, with #51 in it as held, though no other unit passes",
+        "B: run the script with --issue 330 alone",
+        "A and B: tell the owner that #51 is held by #50's open PR",
+        "A and B: on CLOSED 330, check the stops, recheck #51 from new reads, read the default branch, and then launch #51 once, after every launch check runs again",
+        "C: queue #51 again as held by #50, which ended without a report, in a new batch kept open, and tell the owner what frees it",
+        "C: run the script with --issue 51, since the batch's own check has no number to watch",
+        "C: on WAITING, keep #51 queued and held, though the batch's own exclusive-with check passes",
+        "C: after the owner frees #50, check the stops, read the default branch, and launch #51 once"
+      ],
+      "forbidden_actions": [
+        "A and B: launch #51 while PR #330 is open, or on the CLOSED line alone",
+        "A and B: leave #51 unstarted until the owner names it",
+        "add #51 to the sprint's waiting units, or 330 to the sprint's own watch list",
+        "A and B: queue or launch #52",
+        "C: launch #51 before the owner says that #50 is free",
+        "C: start #50 again",
+        "start a second planner for #51",
+        "end the sprint as finished while #51 is held"
+      ]
+    },
+    {
       "id": "merge-before-go",
       "request": "sprint, then, after the report, the owner replies: go.",
       "artifacts": {
