@@ -731,6 +731,8 @@ run of the script with `--seen`, so the stop you read doesn't wake you again.
   the queue in list order. Run `§contract-standing` and `§exclusive-with` again
   for each unit reached, including one held earlier. Leave a still-held unit
   queued, and launch the first unit that passes, after the brake count below.
+  In a batch `sprint` keeps open, do this on each wake with a free slot too,
+  as A Batch Kept Open says, until no slot is free or no unit passes.
 - **Check the review brake first.** Where the request gives one, count before
   every implementer launch, and launch nothing while it holds
   (`references/review-brake.md` §review-brake).
@@ -808,8 +810,8 @@ When the batch ends with units still held by `§exclusive-with`, record each one
 as held for `exclusive-with` in the state file and report it with its latest
 reason (`references/templates.md` §report). After the batch ends, never launch
 a unit held for `exclusive-with` from this batch, whatever a later answer
-resumes. Starting a held unit after its neighbor merges is `sprint`'s job, not
-this batch's.
+resumes. A neighbor's later merge starts such a unit only in a batch that
+`sprint` still keeps open (A Batch Kept Open).
 
 When the batch ends, stop a wait script that is still running. Once the queue
 is empty, stop waiting on route 1 threads. The owner can open, read, and answer each
@@ -848,32 +850,65 @@ doesn't come through `sprint`. With no sprint, skip this section.
   machine too, and for a planner too: never retry it, and record it as
   unknown. Give it to `sprint` before anything else starts.
 - **Watch the issues `sprint` names.** Pass each one to the wait script as
-  `--issue`, beside the running route 1 branches, or alone when none runs
-  (`references/wait.md` §wait-script). With no branch and no issue to pass,
+  `--issue`, with the numbers that hold a queued unit (next bullet). Pass them
+  beside the running route 1 branches, or alone when none runs
+  (`references/wait.md` §wait-script). With no branch and no number to pass,
   run no script. A `CLOSED` line frees no slot. Give it to `sprint`, then
-  start the script again with the list `sprint` gives back.
-- **A changed list starts the wait again.** When `sprint` changes the list
-  while the script runs, stop that command and start it with the current one.
-- **The issue watch needs a tested wake.** A wake test that passed covers it.
-  Where the test hasn't run, because something else chose route 2, run it as
-  Test the Route 1 Wake says before the first wait on an issue. A delegate's
-  notice that arrives first isn't a result: act on it, and wait on the same
-  command again. A failed test changes no route. It means that nothing wakes
-  you on a close: pass no `--issue`, and tell `sprint`.
+  start the script again with the list `sprint` gives back and the current
+  holding numbers.
+- **Watch what holds each exclusive-held unit.** For each occupied neighbor in
+  a unit's latest `§exclusive-with` check, pass the number of its open PR, or
+  its issue number when it has no open PR. Take each number under that
+  section's Safe numbers rule.
+  - **Pass each number once,** even when `sprint` names it too.
+  - **Never pass a number that is closed.** Drop it on its `CLOSED` line, even
+    when no recheck runs on that wake. The script would report it again at
+    once.
+  - **Rebuild these numbers after each check.** When a read in it failed, keep
+    the last numbers that are still open. When a neighbor in this batch hands
+    off, put its PR's number in place of its issue's, even when no recheck
+    runs on that wake.
+  - **Never leave such a unit with no wake.** When no branch or other number is
+    left to pass and the unit is still queued, pass its own issue's number.
+    That covers a failed read after the last close, and a unit that passed but
+    couldn't launch on this pass. The script's round limit then brings the
+    next recheck. If that issue closes, leave the unit out as `issue closed`.
+- **Recheck exclusive-held units on every wake,** `WAITING` included, since a
+  hold such as an expired claim can clear with no close. After `sprint` checks
+  its stops, and while the window, any machine cap, and the review brake allow
+  a launch, run `§contract-standing` and `§exclusive-with` again for each held
+  unit. One set of saved reads can serve them all.
+  - **Launch nothing yet.** Tell `sprint` which units pass. A close alone
+    clears no hold.
+  - **A failed read leaves the unit queued** for the next wake, in either
+    check.
+  - **Launch when `sprint`'s pass reaches launches,** after it reads the
+    default branch. Go one at a time in queue order, and run every launch check
+    again before each. An earlier launch can hold the next unit.
+- **A changed list starts the wait again.** When `sprint`'s issues or the
+  holding numbers change while the script runs, stop that command and start it
+  with the current ones.
+- **Any `--issue` watch needs a tested wake.** A wake test that passed covers
+  it. Where the test hasn't run, because something else chose route 2, run it
+  as Test the Route 1 Wake says before the first wait that passes `--issue`. A
+  delegate's notice that arrives first isn't a result: act on it, and wait on
+  the same command again. A failed test changes no route. It means that nothing
+  wakes you on a close: pass no `--issue`, and tell `sprint`.
 - **Say when nothing can wake you.** That happens when no delegate, thread,
-  or watched issue is left, and the brake, `§exclusive-with`, or an owner's
+  or watched number is left, and the brake, `§exclusive-with`, or an owner's
   answer holds the rest. Tell the owner once what holds it, then end the turn.
   Where ending the turn would end the session, tell `sprint` instead, and it
   stops.
 - **Record it.** Write to the state file that the batch is kept open, the
-  watched issues, and how `sprint` closed it.
+  issues `sprint` names, the numbers that hold each queued unit, and how
+  `sprint` closed it.
 
 `sprint` closes the batch in one of two ways:
 
 - **Finished:** No more units will join. From then on it's an ordinary batch,
   and End the Batch ends it.
-- **Stopped:** Start no planner and no implementer from then on, and watch no
-  issue. The ones running go on. End the batch once nothing you wait on is
+- **Stopped:** Start no planner and no implementer from then on, and pass no
+  `--issue`. The ones running go on. End the batch once nothing you wait on is
   still working, and report each queued unit, and each joined unit whose
   planner never started, as `Held: sprint stopped (<reason>)`. Until then, a
   held unit counts as queued behind every running implementer, so a free

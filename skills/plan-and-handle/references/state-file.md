@@ -27,7 +27,9 @@ Record for the batch:
   mechanism and labels, and each count with its time and the oldest waiting
   PR with its creation time.
 - When `sprint` keeps the batch open: that it does, the issues it has you
-  watch, and how it closed the batch (finished, or stopped with the reason).
+  watch, the PR or issue numbers that hold each queued unit under
+  `§exclusive-with`, and how it closed the batch (finished, or stopped with the
+  reason).
 - Which units the request marks already planned.
 - When the request names a candidate: the candidate rules in the owner's words,
   and the batch's start time in UTC (`references/trials.md` §trial-request).
@@ -109,9 +111,12 @@ Then follow these rules:
   thread IDs, and their `--seen` tokens. Don't start or restart the script only
   for units held by `§exclusive-with`, unless `sprint` keeps the batch open.
 - **The recorded watch stands.** For a batch kept open, check the wait script
-  even with an empty queue. Start it with the recorded watched issues beside
-  those branches, never with the branches alone, as `SKILL.md` says in A
-  Batch Kept Open.
+  even with an empty queue. Start it with the issues `sprint` names and the
+  numbers that hold queued units beside those branches, never with the branches
+  alone, as `SKILL.md` says in A Batch Kept Open. Rebuild the holding numbers
+  from a fresh `§exclusive-with` run. Use the recorded ones only when a read in
+  that run failed. When the numbers differ from the ones a running script has,
+  start it again.
 - **The recorded candidates stand.** Resolve the rules again only for units
   added since, a unit the owner says to plan again, and one that a later rule or
   change of the owner's covers. Never launch a unit held for a candidate

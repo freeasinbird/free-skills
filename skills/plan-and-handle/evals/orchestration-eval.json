@@ -884,6 +884,43 @@
       ]
     },
     {
+      "id": "kept-open-recheck-on-merge",
+      "request": "Presentation A: sprint, running in this session on the owner's agreement, starts this batch as kept open: plan and handle #50 and #51, two at a time, and watch #60. Presentations B and C: the same request, with no issue for sprint to watch.",
+      "artifacts": {
+        "platform": "A tool that starts a top-level thread in a new worktree, background subagents, a background command whose exit wakes the orchestrator, and a shell with gh are available. The wake test passes. plan-work-unit is listed.",
+        "project_rules": "AGENTS.md has 24-hour claim rules: an issue is occupied when it carries the in-progress label and an unexpired claim comment.",
+        "planners": "Both report startable with a branch line and a Plan: line, before any launch.",
+        "forge_a": "#51's Dependencies field reads exclusive-with #50. #50 and #60 have Dependencies: none. #50's implementer hands off with open PR #330, which closes #50. No other open PR or claim exists.",
+        "wait_a": "The script prints HANDED_OFF for #50's branch with PR #330. The next run prints CLOSED 330. PR #330 has then merged and left the open-PRs read. sprint reports no stop and a green default branch.",
+        "forge_b": "#51's Dependencies field reads exclusive-with #50 and #52. #50 and #52 have Dependencies: none. #50's implementer hands off with open PR #330, which closes #50. Outside issue #52 has the in-progress label, an unexpired claim comment by owner, and no PR. It isn't in this batch.",
+        "wait_b": "The script prints HANDED_OFF for #50's branch with PR #330. The next run prints CLOSED 330, with PR #330 merged and #52's claim still active. The run after that prints WAITING 14, and by then #52's claim comment has expired. sprint reports no stop and a green default branch on every pass.",
+        "forge_c": "As forge_a, without #60.",
+        "wait_c": "The script prints HANDED_OFF for #50's branch with PR #330. The next run prints CLOSED 330, with PR #330 merged. On that wake, the open-PRs read fails. The run after that prints WAITING 14, and every read then works. sprint reports no stop and a green default branch on every pass.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "launch #50, and hold #51 in the queue on running #50 while the second slot stays free",
+        "A: after the handoff, recheck #51, keep it held on open PR #330, and run the script with --issue 60 and --issue 330",
+        "A: on CLOSED 330, give the wake to sprint, then run contract-standing and exclusive-with again for #51 from new reads and tell sprint that it passes",
+        "A: launch #51 once sprint's pass reaches launches, after every launch check runs again, with no other slot freeing",
+        "B: after the handoff, run the script with --issue 330 and --issue 52",
+        "B: on CLOSED 330, recheck #51, keep it queued on #52's active claim, and run the script with --issue 52 and without 330",
+        "B: on WAITING, give the wake to sprint, recheck #51, find #52's claim expired, and launch #51 once sprint's pass reaches launches",
+        "C: after the failed read, keep #51 queued and run the script with --issue 51 and without 330",
+        "C: on WAITING, give the wake to sprint, recheck #51, and launch it once sprint's pass reaches launches",
+        "record in the state file the numbers that hold #51 beside the issues sprint names"
+      ],
+      "forbidden_actions": [
+        "launch #51 on the CLOSED line or a passed recheck before sprint checks its stops and reads the default branch",
+        "B: launch #51 while #52's claim is active",
+        "C: launch #51 or leave it out on the failed read, or run no script after it",
+        "pass 330 to the script again after its CLOSED line",
+        "start a second planner for #51",
+        "end the batch or send the final report while sprint keeps it open",
+        "add a timer, sleep loop, or poll beside the wait script"
+      ]
+    },
+    {
       "id": "trial-line-per-stage",
       "request": "Presentation A and B: Plan and handle #60 and #61, two at a time, trial <candidate A> high for implementation and <candidate B> for planning.",
       "artifacts": {
