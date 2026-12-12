@@ -894,14 +894,19 @@ doesn't come through `sprint`. With no sprint, skip this section.
   delegate's notice that arrives first isn't a result: act on it, and wait on
   the same command again. A failed test changes no route. It means that nothing
   wakes you on a close: pass no `--issue`, and tell `sprint`.
+- **Hold implementers while `sprint` says so.** It does while the default
+  branch is red or can't be read. Launch planners, and no implementer. Keep
+  each queued unit in its list position. When `sprint` says that the hold
+  cleared, scan the queue as Refill the Window does, and run every launch
+  check again. This isn't a stop: the batch stays open.
 - **Say when nothing can wake you.** That happens when no delegate, thread,
-  or watched number is left, and the brake, `§exclusive-with`, or an owner's
-  answer holds the rest. Tell the owner once what holds it, then end the turn.
-  Where ending the turn would end the session, tell `sprint` instead, and it
-  stops.
+  or watched number is left, and the brake, `sprint`'s hold on implementers,
+  `§exclusive-with`, or an owner's answer holds the rest. Tell the owner once
+  what holds it, then end the turn. Where ending the turn would end the
+  session, tell `sprint` instead, and it stops.
 - **Record it.** Write to the state file that the batch is kept open, the
-  issues `sprint` names, the numbers that hold each queued unit, and how
-  `sprint` closed it.
+  issues `sprint` names, the numbers that hold each queued unit, whether
+  `sprint` holds implementers, and how `sprint` closed it.
 
 `sprint` closes the batch in one of two ways:
 

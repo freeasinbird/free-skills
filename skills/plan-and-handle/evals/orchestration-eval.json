@@ -860,7 +860,7 @@
     },
     {
       "id": "kept-open-watches-issues",
-      "request": "Presentation A: sprint, running in this session on the owner's agreement, starts this batch as kept open: plan and handle #12, one at a time, and watch #12 and #30. Presentation B: the same request. While #12's implementer runs, sprint adds #31, which the owner agreed to there, and its planner reports startable, so it is queued. Then sprint closes the batch as stopped, with the reason that the default branch is red.",
+      "request": "Presentation A: sprint, running in this session on the owner's agreement, starts this batch as kept open: plan and handle #12, one at a time, and watch #12 and #30. Presentation B: the same request. While #12's implementer runs, sprint adds #31, which the owner agreed to there, and its planner reports startable, so it is queued. Then sprint closes the batch as stopped, with the reason that the end time passed.",
       "artifacts": {
         "platform": "A tool that starts a top-level thread in a new worktree, background subagents, a background command whose exit wakes the orchestrator, and a shell with gh are available. The wake test passes. plan-work-unit is listed.",
         "planners": "Every planner reports startable with a branch line.",
@@ -871,7 +871,7 @@
         "A: after the handoff, give the wake to sprint, start the wait script again with --issue 12 and --issue 30 and no branch, and send no report",
         "A: on CLOSED 30, free no slot, give the line to sprint, and start the script again with the list sprint gives back",
         "B: after the stop, start no planner and no implementer",
-        "B: end the batch once #12's implementer has handed off, with #31 reported as Held: sprint stopped (default branch red)",
+        "B: end the batch once #12's implementer has handed off, with #31 reported as Held: sprint stopped (end time passed)",
         "B: record how sprint closed the batch",
         "B: give the owner's message to sprint, and launch #31 only if sprint says the owner restarted it"
       ],

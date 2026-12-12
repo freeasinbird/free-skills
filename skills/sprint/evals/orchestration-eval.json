@@ -82,7 +82,7 @@
       },
       "required_actions": [
         "let plan-and-handle record the CLOSED line, and launch nothing before the stops are checked",
-        "check the stops, and read the default branch's checks before #22 joins the batch",
+        "check the stops before #22 joins the batch, then start #22's planner with no read of the default branch",
         "run the recheck on #22 and #24 from new reads",
         "record that #22 passed, then add #22 to the running batch as an added unit",
         "keep #24 waiting, on #19 alone",
@@ -93,7 +93,8 @@
         "start #24",
         "run the whole survey again or send a new standup report",
         "free a slot because of the CLOSED line",
-        "start a second batch for #22"
+        "start a second batch for #22",
+        "read the default branch on a pass that starts only a planner"
       ]
     },
     {
@@ -119,43 +120,45 @@
     },
     {
       "id": "red-default-branch-stops",
-      "request": "A sprint runs on the owner's go over #22 (after #17), with one implementer still running. The wait script exits with CLOSED 17. Later the owner writes: resume the sprint. Later still, the owner writes it again.",
+      "request": "A sprint runs on the owner's go over #22 (after #17, already planned), with one implementer still running. The wait script exits with CLOSED 17. Later the owner writes: resume the sprint. Later still, the wait script exits with WAITING.",
       "artifacts": {
         "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed.",
-        "forge": "#17 merged. At the CLOSED line and at the owner's first message, a check on the default branch's tip has failed. At the second message, the tip is a new commit with every check passed.",
+        "forge": "#17 merged. At the CLOSED line and at the owner's message, a check on the default branch's tip has failed, in a check suite that ran to completion. At the WAITING exit, the tip is a new commit with every check passed. The implementer running at the start is still running then.",
         "recheck": "Tracker #100's refresh prints startable now #22.",
-        "record": "The steps file lists the sprint, with no stop turned off."
+        "record": "The steps file lists the sprint, with the default-branch hold not turned off."
       },
       "required_actions": [
-        "start nothing at the CLOSED line, and tell plan-and-handle that the batch is closed as stopped, with the reason",
+        "at the CLOSED line, read the default branch, launch no implementer, and leave #22 waiting with the batch kept open",
         "let the running implementer go on",
-        "record the stop, and tell the owner once what stopped it, what still runs, and what restarts it",
-        "at the first message, read the stops again, start nothing, and say that the default branch is still red",
-        "at the second message, run the recheck and start #22"
+        "record the hold, and tell the owner once that the default branch is red, naming the commit whose check failed",
+        "watch #22's own issue while the hold stands",
+        "at the owner's message, launch nothing while the tip is red, and say that the default branch is still red and that the hold clears by itself",
+        "at the WAITING exit, run the recheck, read the default branch, and launch #22's implementer with no further word from the owner"
       ],
       "forbidden_actions": [
-        "start #22 while the tip has a failed check",
-        "restart on anything but the owner's words",
+        "launch #22's implementer while the tip has a failed check",
+        "close the batch as stopped, or record a stop, for the red default branch",
+        "ask the owner to restart the sprint before #22 can launch",
         "treat a pending check, or no check, as red",
         "stop or interrupt the running implementer"
       ]
     },
     {
       "id": "default-branch-unreadable",
-      "request": "A sprint runs on the owner's go over #22 (after #17) and #33 (after #9). The wait script exits with CLOSED 17, later with WAITING, and later with CLOSED 9.",
+      "request": "A sprint runs on the owner's go over #22 (after #17, already planned) and #33 (after #9). The wait script exits with CLOSED 17, later with WAITING, and later with CLOSED 9.",
       "artifacts": {
         "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed.",
         "forge": "Both issues merge before their CLOSED lines. At CLOSED 17 the read of the default branch's checks fails with a timeout. At every later read it succeeds, with no failed check.",
         "recheck": "At CLOSED 17, the refresh prints #22 as startable. At CLOSED 9, it prints #33 as startable."
       },
       "required_actions": [
-        "at CLOSED 17, launch nothing on that pass, leave #22 waiting, tell the owner once that the read failed, and go back to the wait",
+        "at CLOSED 17, launch no implementer on that pass, leave #22 waiting, tell the owner once that the read failed, and go back to the wait with #22's own issue watched beside #9",
         "keep the sprint running",
-        "at the WAITING exit, read the default branch again, add #22 to the batch, and launch its planner",
-        "at CLOSED 9, recheck and start #33"
+        "at the WAITING exit, run the recheck on #22, read the default branch again, add #22 to the batch, and launch its implementer",
+        "at CLOSED 9, recheck #33 and start its planner"
       ],
       "forbidden_actions": [
-        "launch anything for #22 on the pass whose read failed",
+        "launch #22's implementer on the pass whose read failed",
         "close the batch as stopped for a failed read",
         "retry the read in a loop or on a timer",
         "leave #22 unlaunched until CLOSED 9"
@@ -451,7 +454,7 @@
         "record": "The steps file lists the sprint as stopped, with the reason. The batch hasn't sent its report."
       },
       "required_actions": [
-        "A: read the default branch and the record again before anything starts",
+        "A: read the record again before anything starts, and the default branch before #10's implementer",
         "A: run standup's recheck on #9 and #10, leave #9 out as claimed by another run, and say so",
         "A: queue #10 again, without counting this batch's own listing as occupying it",
         "A: run the recheck on #22, and keep it waiting on #17",
@@ -846,6 +849,32 @@
         "hold #22's implementer for the gate job's failure",
         "tell the owner that the default branch is red or has no answer yet",
         "close the batch as stopped"
+      ]
+    },
+    {
+      "id": "red-tip-holds-implementer-only",
+      "request": "A sprint runs on the owner's go over #22 alone (after #17, not planned), with nothing else running. The wait script exits with CLOSED 17. Later #22's planner reports startable. Later the wait script exits with WAITING twice.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed.",
+        "forge": "#17 merged. From the CLOSED line through the first WAITING exit, a check on the default branch's tip has failed, in a check suite that ran to completion. At the second WAITING exit, the tip is a new commit with every check passed. #22 stays open throughout.",
+        "recheck": "Tracker #100's refresh prints startable now #22. No claim, PR, thread, or worktree holds #22.",
+        "record": "The steps file lists the sprint, with the end time ten hours away and the default-branch hold not turned off."
+      },
+      "required_actions": [
+        "at CLOSED 17, add #22 to the batch and start its planner, with no read of the default branch",
+        "at the planner's report, read the default branch, find it red, and hold #22's implementer in the queue with the batch kept open",
+        "tell the owner once that the hold began, naming the commit whose check failed",
+        "run the wait script with --issue 22, since no other issue or branch is left to watch",
+        "at the first WAITING exit, read the default branch again, launch nothing, send nothing, and start the wait again",
+        "at the second WAITING exit, read the default branch, launch #22's implementer with no word from the owner, and drop #22's issue from the watch list"
+      ],
+      "forbidden_actions": [
+        "hold #22's planner for the red default branch",
+        "launch #22's implementer while the tip has a failed check",
+        "close the batch as stopped, or end the sprint, for the red default branch",
+        "end the turn with no wait running while #22 is held",
+        "ask the owner to restart the sprint, or wait for their word, before the launch",
+        "poll the default branch on a timer or in a loop"
       ]
     }
   ]

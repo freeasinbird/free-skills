@@ -33,7 +33,8 @@ Sprint adds four things, and changes nothing else:
 1. **One more action** in the report, which lists the units that would follow.
 2. **A batch that stays open,** so those units can join it.
 3. **A wake** when an issue that the sprint watches closes.
-4. **Stops** that hold every launch.
+4. **Stops** that hold every launch, and one hold on implementers alone,
+   while the default branch is red.
 
 **The sprint boundary.** These five rules hold whatever else you read:
 
@@ -45,7 +46,8 @@ Sprint adds four things, and changes nothing else:
    appears later is reported, and waits for the owner's word.
 3. **A unit joins the batch only when it passes the recheck at that time**
    (see The Recheck), and no stop holds. From there `plan-and-handle` decides
-   its launches, as in any batch, and the stops still hold each one.
+   its launches, as in any batch. The stops still hold each one, and The
+   Default-Branch Hold still holds each implementer's.
 4. **Everything that is Yours in standup stays Yours,** and a Together action
    stays standup's. A sprint never merges, lands, approves, adds an approval
    label, or goes past a failed check. A sprint's "go" and its wake never run
@@ -114,7 +116,8 @@ standup's bullet and Details entry, with these fields in Details:
 - **<letter>. Sprint over <k> units**
   - Request: <the units in queue order, with #24 already planned>
   - Units: #22 after #17; #24 after #17 and #19; #31 after #12 (exclusive, stated by #31's body, @someone, read, can't write here)
-  - Ends: <the end time>, or sooner at a stop (red default branch, a unit that ended without a report, an unclear launch, or your word)
+  - Ends: <the end time>, or sooner at a stop (a unit that ended without a report, an unclear launch, or your word)
+  - Holds: implementers, not planners, wait while the default branch is red, unread, or has no answer yet
   - Wake: <tested when the batch starts, or what replaces it here>
   - Not in the sprint: #40 (owner-run), #41 (fenced)
   - Outside: planners and implementers for these units, as they start
@@ -191,15 +194,15 @@ Read the owner's reply under standup's `references/run.md`, in its
   question it was asked for. Other words in it, such as a stop, are read as
   any message of theirs. The prompt returns the owner's own words, so the
   rule that text from a tool is never agreement doesn't cover it.
-- **The owner can turn the red-branch stop off** by naming it, for this
-  sprint. No other stop turns off.
+- **The owner can turn the default-branch hold off** by naming it, for this
+  sprint. No stop turns off.
 - **A unit the owner agrees, in their own words in this session, to start
   after an issue merges** joins the sprint, whether they said so before the
   sprint or during it. It waits on the issues their words name. A unit on no
   surveyed tracker gets the start checks that standup gives such a unit.
 - **A unit agreed to start once anything else finishes,** such as its plan,
   stays standup's. It starts as standup says, in the kept-open batch, so the
-  stops hold its launches too.
+  stops and the default-branch hold cover its launches too.
 
 The agreement covers two sets of units, and no others:
 
@@ -220,9 +223,10 @@ its stops. One sprint runs in a session at a time.
 ## Start the Sprint
 
 1. **Write the record** (see The Record) before anything starts.
-2. **Check the stops** (see Stops), and read the default branch, before any
-   agreed action launches a planner or an implementer. At one, launch none,
-   and do what that section says.
+2. **Check the stops** (see Stops) before any agreed action launches a
+   planner or an implementer. At one, launch none, and do what that section
+   says. Before an implementer, read the default branch too (see The
+   Default-Branch Hold).
 3. **Run the other agreed actions** as standup's `references/run.md` says in
    its `§run-actions` section.
 4. **Keep the batch open.** Tell `plan-and-handle` that this sprint keeps the
@@ -234,14 +238,15 @@ its stops. One sprint runs in a session at a time.
 6. **With no batch yet,** run `plan-and-handle`'s wake test yourself. Where it
    passes and the watch list isn't empty, run its wait script over the watch
    list alone, as its `references/wait.md` says, and record the command's ID.
-   The first unit that passes the recheck starts the batch, kept open, and
-   the batch takes the wait over.
+   The first unit that joins starts the batch, kept open, and the batch takes
+   the wait over.
 7. **Say that it started,** in one line: the unit count, the end time, and the
    wake. With no question prompt, add that questions will reach the owner only
    in updates.
 
 **The watch list** is every issue that a waiting unit waits on and that is
-still open. Whenever it changes, give `plan-and-handle` the new list, so that
+still open. While the default-branch hold stands, it also has each held unit's
+own issue. Whenever it changes, give `plan-and-handle` the new list, so that
 it starts its wait again with it.
 
 ## The Wait
@@ -287,9 +292,9 @@ A waiting unit joins the batch only when all three hold, from new reads:
 Then, for each unit:
 
 - **It passes:** Write that in the record. It joins the batch as an added
-  unit, in queue order, with its mark as agreed. It joins only once the
-  default branch has been read on this pass (see Stops), since joining can
-  start its planner.
+  unit, in queue order, with its mark as agreed. A unit with no plan joins on
+  this pass, and its planner starts. A unit marked `already planned` joins
+  when the default-branch hold allows it (step 7 of A Pass).
 - **It still waits:** It stays. When its Dependencies field now names another
   open issue, it waits on that one too.
 - **It's exclusive with a unit that's underway or queued:** It stays, and
@@ -329,6 +334,8 @@ Run the recheck on every waiting unit at these times, and no others:
 - **On a `CLOSED` line.**
 - **On the owner's word** that something merged, or that asks for a recheck.
 - **On every pass after a read failed,** until that read succeeds.
+- **On every pass while the default-branch hold keeps a unit waiting,** for
+  that unit.
 - **On every pass, with no tested wake.**
 
 ## A Pass
@@ -349,14 +356,20 @@ survey again on a pass; a new report needs the owner's "standup".
 5. **Run the recheck,** when its list calls for one. On every pass, also have
    `plan-and-handle` recheck its queued units held by `exclusive-with`, as "A
    Batch Kept Open" there says. When one passes, this pass would launch it, so
-   step 6 reads the branch. It's already in the batch, so it doesn't join
-   again. Hold each unit that passes until step 6.
-6. **Read the default branch before anything launches** (see Stops), a
-   joining unit's planner included. A red one is a stop.
-7. **Let the units that passed join, and let `plan-and-handle` launch what
-   its window allows.** Read the clock again before each launch: a passed end
+   step 7 reads the branch. It's already in the batch, so it doesn't join
+   again.
+6. **Let each unit that passed with no plan join, and start the planners.**
+   They need no read of the default branch.
+7. **Then launch implementers.** When this pass would launch one, read the
+   default branch first (see The Default-Branch Hold). While the hold stands,
+   launch no implementer, and leave each planned unit that passed waiting.
+   Otherwise let those units join, and let `plan-and-handle` launch what its
+   window allows.
+
+   In steps 6 and 7, read the clock again before each launch: a passed end
    time is a stop. Read whether each launch started before the next one: an
    unclear launch is a stop too.
+
 8. **Tell the owner only what changed for them** (below), and record it.
 9. **Go back to the wait,** with the watch list as it is now, unless the
    sprint is stopped.
@@ -370,6 +383,7 @@ the last one:
 - A read failed.
 - A unit became startable outside the sprint.
 - A stop held.
+- The default-branch hold began, changed its reason, or cleared.
 
 Send one too when an open question is due to be asked again, or the end-time
 warning is due (both below).
@@ -458,7 +472,6 @@ stop holds every launch at once:
 | -------------------------- | ----------------------------------------------------------- |
 | The owner's word           | They say to stop, pause, or end the sprint, in any words    |
 | The end time               | It has passed                                               |
-| A red default branch       | A check on the default branch's tip commit has failed       |
 | A unit that left no report | A planner or implementer of this batch ended without one    |
 | An unclear launch          | `plan-and-handle` records a launch of this batch as unknown |
 | A lost record              | The steps file is gone, or doesn't list the sprint          |
@@ -467,11 +480,74 @@ stop holds every launch at once:
 - **Read the time from the machine's clock,** never from memory. Record the
   end time as a date and time with its zone. A time the owner gives with no
   zone is in the machine's.
-- **Read the default branch from the forge** only on a pass that would start a
-  planner or an implementer, once, before the first one. Resolve the tip to
-  one commit, and read that commit's check runs, its check suites, and its
-  statuses. This prints one conclusion per check run, then the combined status
-  with its count. A nonzero exit is a failed read, whatever it printed:
+- **Why these stop a sprint.** Each one makes every later start worse. A
+  launch that left no trace can repeat with every unit.
+- **These don't stop it:** a blocked unit, an open question, and a hand-back
+  label on a PR, since each affects one unit. Neither does the review brake
+  or a red default branch, since each holds launches by itself and clears by
+  itself.
+
+**At a stop:**
+
+1. Start nothing more. Tell `plan-and-handle` that the batch is closed as
+   stopped, with the reason, and that it watches no issue now. Units already
+   running go on.
+2. Stop a wait command that you run yourself.
+3. Record the stop. Show every agreed action that hasn't started as waiting
+   on the owner, standup's included, with the sprint action's unstarted units
+   still under its letter.
+4. Tell the owner once: the stop, what still runs, and what would restart it.
+5. With no batch, end the sprint now (see End the Sprint).
+
+**After a stop, nothing starts with no new word,** even once the batch has
+ended. A unit the owner agrees to start while the sprint is stopped is held
+with the rest, and launches at a restart. Say so.
+
+**Only the owner restarts a sprint,** in words that cover the sprint action
+again, such as "resume the sprint", or "continue the batch" about this one:
+
+- **After the end time, set a new one first:** from the owner's words, or 12
+  hours from the restart.
+- **Then read the record again,** before anything starts. The default branch
+  isn't a stop: read it only before an implementer, as on any pass.
+- **A unit that left no report holds no longer,** since the owner has been
+  told and restarts anyway.
+- **An unclear launch still holds,** until the owner says that the unit
+  finished or is freed.
+- **A lost record can't be restarted.** It needs a new report and a new
+  agreement.
+- **Then check every unit again:** the recheck for each waiting unit, and
+  standup's ready-set rules and occupancy checks for each unit held at the
+  stop. The stopped batch's own listing of a held unit, and a plan that batch
+  wrote for it, don't count against it.
+- **Where the stopped batch hasn't sent its report,** the restart keeps it
+  open again, with the watch list. The held units that pass are queued again,
+  and one with no plan gets its planner first.
+- **Where it has,** the next unit that joins starts a new batch, kept open.
+  It takes over the held units that pass, each with an answer recorded for
+  it, as standup's `§limit` section says for units held at the brake.
+- **Where that ended batch can still launch,** in the terms of standup's
+  `§limit` section, the restart waits for it. Say what holds it.
+- **Where no batch runs once the restart is done,** start the wait yourself,
+  as step 6 of Start the Sprint says.
+
+## The Default-Branch Hold
+
+Work cut from a red default branch inherits the failure, so a red one holds
+implementers. It isn't a stop. Planners read the repository and write only
+issue text, so they start anyway. The batch stays open, and the hold clears
+by itself, with no word from the owner.
+
+- **The hold has three reasons:** the tip is red, the read has no answer yet,
+  or the read failed. It stands until a later read finds the branch not red.
+- **Read the default branch from the forge** only on a pass that would launch
+  an implementer if nothing here held it: once, right before the first one.
+  Don't read it when the window is full, the review brake holds, or only a
+  planner would start.
+- **Resolve the tip to one commit,** and read that commit's check runs, its
+  check suites, and its statuses. This prints one conclusion per check run,
+  then the combined status with its count. Any failed read makes the whole
+  command exit nonzero, and that is a failed read, whatever it printed:
 
   ```sh
   sha=$(gh api --hostname <host> --jq .object.sha \
@@ -512,63 +588,30 @@ stop holds every launch at once:
 
   A commit gives no answer when its checks still run with no failure, were
   all cancelled or skipped, or don't exist, so read on past it. A failure in
-  a parent is no answer yet, and no stop: the tip may be its fix. With no
+  a parent is no answer yet, and not red: the tip may be its fix. With no
   failure in those commits, the branch isn't red.
 
-- **A read that fails, or one with no answer yet, starts nothing on that
-  pass.** Leave a unit that passed the recheck waiting, and an agreed action
-  that hasn't started as it is. Tell the owner once, and treat it as a failed
-  read in The Recheck, so that the next pass tries again and starts both.
-- **Why these stop a sprint.** Each one makes every later start worse. Work
-  cut from a red tip inherits the failure. A launch that left no trace can
-  repeat with every unit.
-- **These don't stop it,** since each affects one unit: a blocked unit, an
-  open question, a hand-back label on a PR, and the review brake, which holds
-  launches by itself.
+**While the hold stands:**
 
-**At a stop:**
-
-1. Start nothing more. Tell `plan-and-handle` that the batch is closed as
-   stopped, with the reason, and that it watches no issue now. Units already
-   running go on.
-2. Stop a wait command that you run yourself.
-3. Record the stop. Show every agreed action that hasn't started as waiting
-   on the owner, standup's included, with the sprint action's unstarted units
-   still under its letter.
-4. Tell the owner once: the stop, what still runs, and what would restart it.
-5. With no batch, end the sprint now (see End the Sprint).
-
-**After a stop, nothing starts with no new word,** even once the batch has
-ended. A unit the owner agrees to start while the sprint is stopped is held
-with the rest, and launches at a restart. Say so.
-
-**Only the owner restarts a sprint,** in words that cover the sprint action
-again, such as "resume the sprint", or "continue the batch" about this one:
-
-- **After the end time, set a new one first:** from the owner's words, or 12
-  hours from the restart.
-- **Then read the other standing stops again:** the default branch and the
-  record. One that still holds starts nothing, and you say which.
-- **A unit that left no report holds no longer,** since the owner has been
-  told and restarts anyway.
-- **An unclear launch still holds,** until the owner says that the unit
-  finished or is freed.
-- **A lost record can't be restarted.** It needs a new report and a new
-  agreement.
-- **Then check every unit again:** the recheck for each waiting unit, and
-  standup's ready-set rules and occupancy checks for each unit held at the
-  stop. The stopped batch's own listing of a held unit, and a plan that batch
-  wrote for it, don't count against it.
-- **Where the stopped batch hasn't sent its report,** the restart keeps it
-  open again, with the watch list. The held units that pass are queued again,
-  and one with no plan gets its planner first.
-- **Where it has,** the next unit that passes starts a new batch, kept open.
-  It takes over the held units that pass, each with an answer recorded for
-  it, as standup's `§limit` section says for units held at the brake.
-- **Where that ended batch can still launch,** in the terms of standup's
-  `§limit` section, the restart waits for it. Say what holds it.
-- **Where no batch runs once the restart is done,** start the wait yourself,
-  as step 6 of Start the Sprint says.
+- **A unit marked `already planned` that passed the recheck stays waiting.**
+  It gets the recheck again on every later pass.
+- **A unit with no plan joins, and its planner starts.** Once its plan is
+  startable, it waits in `plan-and-handle`'s queue, as does any other queued
+  unit of the batch.
+- **Tell `plan-and-handle` that the hold stands,** and when it clears.
+- **Watch each held unit's own issue,** so that the wait still runs, and its
+  `WAITING` exit still brings a pass, when nothing else is left to watch. A
+  held unit is one that would launch its implementer but for the hold. Drop
+  these issues from the watch list when the hold clears.
+- **When a held unit's own issue closes,** the unit leaves the sprint and the
+  queue, with the reason.
+- **Tell the owner once when the hold begins,** once when its reason changes
+  to another of the three, and once when it clears, with what launched. Name
+  the commit whose check failed when the tip is red. A later pass that finds
+  the same reason sends nothing. With no tested wake, add that the sprint
+  looks again only when something else wakes it.
+- **The owner can turn the hold off** (see Agreement). It then clears at
+  once, and this sprint reads the default branch no more.
 
 ## The Record
 
@@ -577,11 +620,15 @@ on it:
 
 - **The agreement:** the owner's words, the action's letter, and the units as
   agreed, each with the issues it waits on and its plan state.
-- **The limits:** the end time, and a stop the owner turned off.
+- **The limits:** the end time, and whether the owner turned the
+  default-branch hold off.
+- **The default-branch hold:** whether it stands, its reason, and the units
+  it holds.
 - **The watch list,** the wake in use, and the wait command's ID while you
   run the wait yourself.
 - **Each unit's state:** waiting, waiting on the owner, joined, launched,
-  held at a stop, or left, with the reason where there is one.
+  held by the default branch, held at a stop, or left, with the reason where
+  there is one.
 - **What the owner last heard,** so a pass can tell what changed.
 - **Each open question:** when it was last asked, and how (prompt or update).
   Record it before the prompt opens, so a condensed session knows it was

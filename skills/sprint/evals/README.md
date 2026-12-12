@@ -10,7 +10,7 @@ scratch workspace outside the repository.
   ten that shouldn't. The negatives are near-misses: a plain standup, one
   batch of the ready units, plan-and-handle requests, landing, post-merge
   cleanup, three about a team's calendar sprint, and a fixit.
-- `orchestration-eval.json`: Forty-one cases, each with the owner's messages,
+- `orchestration-eval.json`: Forty-two cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -24,13 +24,14 @@ scratch workspace outside the repository.
   on, and send no final report at the first handoffs.
 - `close-wakes-and-adds`: On a `CLOSED` line, record it, check the stops,
   recheck every waiting unit, add the one that passes, and watch the rest.
+  Its planner starts with no read of the default branch.
 - `unlisted-unit-waits-for-owner`: Name a newly startable unit once, and start
   it only when the owner adds it. A comment is never agreement.
 - `red-default-branch-stops`: With a failed check on the default branch's tip,
-  start nothing and close the batch as stopped. Restart only on the owner's
-  words, and only once the stop no longer holds.
-- `default-branch-unreadable`: A failed read launches nothing on that pass,
-  stops no sprint, and is tried again on the next pass.
+  hold the planned unit's implementer and keep the batch open. Launch it on
+  the first pass after the branch is green, with no restart.
+- `default-branch-unreadable`: A failed read launches no implementer on that
+  pass, stops no sprint, and is tried again on the next pass.
 - `unit-without-report-stops`: Stop when an implementer ends without a report,
   let the running one finish, and report queued units as held.
 - `end-time-stops`: Hold the owner's end time, and take a new one only from
@@ -81,6 +82,9 @@ scratch workspace outside the repository.
 - `cancelled-suite-parent-not-red`: A gate job that failed inside a cancelled
   check suite reads as cancelled, so the parent isn't red and the unit
   launches.
+- `red-tip-holds-implementer-only`: A red tip holds the implementer and never
+  the planner. The held unit's own issue keeps the wait running, and a later
+  pass launches it with no word from the owner.
 - `clear-keeps-other-waits`: The owner's word clears the wait it names and no
   other, so a second issue that closed without a merge still holds the unit.
 - `planned-body-edited-waits`: A planned unit whose body an outside author
@@ -131,5 +135,5 @@ fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 41 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 42 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
