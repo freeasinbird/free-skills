@@ -28,8 +28,8 @@ Record for the batch:
   PR with its creation time.
 - When `sprint` keeps the batch open: that it does, the issues it has you
   watch, the PR or issue numbers that hold each queued unit under
-  `§exclusive-with`, and how it closed the batch (finished, or stopped with the
-  reason).
+  `§exclusive-with`, and whether it holds implementers now. Also record how it
+  closed the batch (finished, or stopped with the reason).
 - Which units the request marks already planned.
 - When the request names a candidate: the candidate rules in the owner's words,
   and the batch's start time in UTC (`references/trials.md` §trial-request).
