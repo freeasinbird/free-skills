@@ -346,7 +346,9 @@ result in the state file (`references/state-file.md` §state-file): `passed`,
   issues.
 - **Recheck on free slots and resume.** Run §contract-standing and this check
   again each time a slot frees and the queue reaches the unit, and before any
-  launch in a resumed session. Launch the unit once both checks pass.
+  launch in a resumed session. Launch the unit once both checks pass. In a
+  batch `sprint` keeps open, also run them on each wake with a free slot, and
+  launch only as `SKILL.md`, A Batch Kept Open, says.
 - **End of batch.** Record the unit's state as held for `exclusive-with` only
   when the batch ends with the unit still held.
 

@@ -251,10 +251,15 @@ its wait script, which now also watches the sprint's issues. Add no timer,
 sleep loop, poll, or scheduled task of your own.
 
 - **With a tested wake,** a watched issue's close wakes the session.
-- **The wake comes from the issue closing.** A merge that leaves its issue
-  open wakes nothing and clears no wait, since standup's start checks read
-  the issue. When the owner says that such work merged, say that its issue
-  must close first.
+- **The script also watches what holds the batch's queued units.**
+  `plan-and-handle` adds the PR or issue that holds each unit under its
+  `exclusive-with` check.
+  Those units stay in its queue and those numbers stay its own: neither joins
+  the waiting units or the watch list.
+- **A waiting unit's wake comes from its issue closing.** A merge that leaves
+  its issue open wakes nothing for that unit and clears no wait, since
+  standup's start checks read the issue. When the owner says that such work
+  merged, say that its issue must close first.
 - **With no tested wake,** the sprint still runs, and looks only when
   something else wakes it: a delegate's end, or the owner's message. Say so
   when it starts, and ask the owner to say when something merges.
@@ -341,8 +346,11 @@ survey again on a pass; a new report needs the owner's "standup".
    each exit stand, such as the brake's count and the threads it reads itself.
 4. **Check the stops** (see Stops), with what step 3 recorded. At one, do
    what that section says, and go to step 8.
-5. **Run the recheck,** when its list calls for one. Hold each unit that
-   passes until step 6.
+5. **Run the recheck,** when its list calls for one. On every pass, also have
+   `plan-and-handle` recheck its queued units held by `exclusive-with`, as "A
+   Batch Kept Open" there says. When one passes, this pass would launch it, so
+   step 6 reads the branch. It's already in the batch, so it doesn't join
+   again. Hold each unit that passes until step 6.
 6. **Read the default branch before anything launches** (see Stops), a
    joining unit's planner included. A red one is a stop.
 7. **Let the units that passed join, and let `plan-and-handle` launch what

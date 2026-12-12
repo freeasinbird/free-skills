@@ -20,9 +20,11 @@ wait-for-handoff.sh --repo <owner/name> [--branch <name>]...
   outside the safe shape with a usage error (exit 64) before any forge read.
   `SKILL.md` Check the Plan states the shape.
 - **`--issue`:** An issue to watch until it closes. A pull request's number
-  works too. Repeat it for each. The branches are checked first. Only `sprint`
-  has it passed: for a batch it keeps open (`SKILL.md`, A Batch Kept Open),
-  or by itself before that batch's first unit starts.
+  works too. Repeat it for each. The branches are checked first. Pass it only
+  with a `sprint`: for a batch it keeps open (`SKILL.md`, A Batch Kept Open),
+  or by itself before that batch's first unit starts. In a batch kept open, it
+  takes the issues `sprint` names and the numbers that section adds for units
+  held by `§exclusive-with`.
 - **`--thread`:** The thread implementing a branch, for each thread the
   thread-state command can read. Leave the others out.
 - **`--thread-state`:** A shell command that prints one thread's state. It
@@ -59,8 +61,9 @@ as completed, and a close as not planned all print it, and whoever can close
 the issue can cause it. A close counts as a merge only when a merged pull
 request closed the issue, or an account that can write to its repository
 closed it as completed. So read the forge again before you start anything on
-it: a sprint reruns its recheck first. Stop watching an issue once you've
-acted on its line, or the next run reports it again at once.
+it: a sprint reruns its recheck first, and you rerun a held unit's launch
+checks. Drop a closed number before the next run, or that run reports it again
+at once.
 
 Two things follow from keeping the marker in the PR's body:
 

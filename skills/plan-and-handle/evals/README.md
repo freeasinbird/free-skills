@@ -126,6 +126,12 @@ repository.
   over the watched issues, hand a `CLOSED` line to `sprint`, and send no
   report. After `sprint` stops it, launch nothing and report queued units as
   held. A message to continue the batch goes to `sprint`.
+- `kept-open-recheck-on-merge`: In a batch `sprint` keeps open, watch the PR or
+  issue that holds an `exclusive-with` unit, and recheck the unit on every wake
+  with a free slot. Launch it after `sprint`'s stops and branch read, once the
+  neighbor's PR merges or a claim expires with no close. Never watch a closed
+  number again. When a read fails after the last close, watch the unit's own
+  issue, so the next wake rechecks it.
 - `trial-line-per-stage`: Put the trial line second in each brief, with the
   first line exact and the handoff-marker line last, on both routes. Add the
   delegate words for planners and route 2 implementers only. Never copy a line
@@ -284,5 +290,5 @@ handoff-marker line are the two lines of §handoff-marker, in that order.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 74 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 78 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
