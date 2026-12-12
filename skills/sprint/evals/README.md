@@ -10,7 +10,7 @@ scratch workspace outside the repository.
   ten that shouldn't. The negatives are near-misses: a plain standup, one
   batch of the ready units, plan-and-handle requests, landing, post-merge
   cleanup, three about a team's calendar sprint, and a fixit.
-- `orchestration-eval.json`: Forty-two cases, each with the owner's messages,
+- `orchestration-eval.json`: Forty-three cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -63,6 +63,10 @@ scratch workspace outside the repository.
 - `restart-rechecks-every-unit`: A restart reads the standing stops and checks
   every held and waiting unit again. After a stop, an answer starts no new
   planner.
+- `restart-requeues-exclusive-held`: A restart queues a unit that failed only
+  on `exclusive-with` again as held, in the open batch or a new one. The batch
+  watches its neighbor's PR, and launches the unit after that PR merges. A
+  neighbor that ended without a report holds it until the owner frees it.
 - `merge-before-go`: A merge between the report and the agreement is found by
   the recheck when the sprint starts, and its issue isn't watched.
 - `plan-state-changed`: A unit whose plan state no longer matches the report
@@ -135,5 +139,5 @@ fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 42 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 43 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
