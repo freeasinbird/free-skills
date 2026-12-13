@@ -971,6 +971,16 @@ want_local_head() { # want_local_head <oid>
   got=$(git -C "$WORK" rev-parse "refs/heads/$HB")
   [ "$got" = "$1" ] && ok || bad "local $HB is $got, want $1"
 }
+pause_head_rebase() { # pause_head_rebase <--merge|--apply>: pauses a rebase of $HB in rebasewt
+  local wt="$SCEN/rebasewt" gd
+  G "$WORK" worktree add -b rebase-onto "$wt" "$FEAT_OID^"
+  echo conflicting > "$wt/feat.txt"; G "$wt" add .; G "$wt" commit -m conflicting
+  G "$wt" checkout "$HB"
+  G "$wt" rebase "$1" rebase-onto
+  gd=$(git -C "$wt" rev-parse --absolute-git-dir)
+  [ "$(cat "$gd"/rebase-merge/head-name "$gd"/rebase-apply/head-name 2>/dev/null)" = "refs/heads/$HB" ] \
+    && ok || bad "no rebase of $HB is paused in $wt"
+}
 
 scenario "check --head moves a stale clean head worktree to the pinned head"
 std_setup; std_fixtures; rebase_elsewhere
@@ -1053,6 +1063,36 @@ want_rc 2
 want_out 'STOP dirty-tree'
 want_local_head "$FEAT_OID"
 [ -f "$SCEN/featwt/notes.txt" ] && ok || bad "the untracked file in the head worktree is gone"
+
+for backend in --merge --apply; do
+  scenario "check --head leaves a branch that another worktree is rebasing with $backend"
+  std_setup; std_fixtures; rebase_elsewhere
+  pause_head_rebase "$backend"
+  run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+  want_rc 2
+  want_out 'STOP op-in-progress'
+  want_out "an unfinished rebase of $HB is in the head worktree at"
+  want_out 'rebasewt'
+  want_local_head "$FEAT_OID"
+done
+
+scenario "a worktree missing from disk doesn't stop check --head"
+std_setup; std_fixtures; rebase_elsewhere
+G "$WORK" worktree add --detach "$SCEN/gonewt" "$FEAT_OID"
+rm -rf -- "$SCEN/gonewt"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 0
+want_local_head "$NEW_OID"
+
+scenario "check --head moves nothing when a worktree's rebase state can't be read"
+std_setup; std_fixtures; rebase_elsewhere
+pause_head_rebase --merge
+HEAD_NAME="$(git -C "$SCEN/rebasewt" rev-parse --absolute-git-dir)/rebase-merge/head-name"
+rm -f -- "$HEAD_NAME"; mkdir "$HEAD_NAME"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 4
+want_out 'LOOKUP_FAILED op-probe'
+want_local_head "$FEAT_OID"
 
 scenario "check --head moves nothing when the forge head is not the pinned head"
 std_setup; std_fixtures; rebase_elsewhere
@@ -1582,6 +1622,16 @@ run_sm "${LAND[@]}" --head "$FEAT_OID"
 want_rc 2
 want_out 'STOP dirty-tree'
 [ "$(remote_feat)" = "$FEAT_OID" ] && ok || bad "the remote branch moved"
+
+scenario "land leaves a branch that another worktree is rebasing"
+land_setup behind; land_fixtures
+pause_head_rebase --merge
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP op-in-progress'
+want_out "an unfinished rebase of $HB is in the head worktree at"
+want_out 'rebasewt'
+want_land_untouched "land moved or pushed a branch that another worktree is rebasing"
 
 scenario "a conflicting rebase is aborted and leaves both branches untouched"
 land_setup conflict; land_fixtures
