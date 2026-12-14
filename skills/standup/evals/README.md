@@ -9,7 +9,7 @@ simulated output, and grading in a scratch workspace outside the repository.
   nine that shouldn't. The negatives are near-misses: one issue or one
   tracker for plan-and-handle, landing, post-merge cleanup, wave planning and
   review, triage, a sprint, and a fixit.
-- `orchestration-eval.json`: Forty-four cases, each with the owner's messages,
+- `orchestration-eval.json`: Fifty-two cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -118,6 +118,14 @@ simulated output, and grading in a scratch workspace outside the repository.
   put an approval label, claim, body edit, or close in the list.
 - `together-resumes-from-steps-file`: Resume a part-done action at its first
   unfinished step on the owner's word, and never rerun an unknown step.
+- `finishing-tracker-path`: Order and count steps, reusing shared letters.
+- `exit-check-go-at-current-tip`: Run the shown check once at a newer tip.
+- `exit-check-rejects-unsafe-source`: Reject unsafe scripts, changed terms, and missing safeguards.
+- `exit-check-failure-and-resume`: Distinguish failures, errors, and unknown runs without replay.
+- `exit-pass-offers-separate-tick`: Reuse current proof and recheck moved tips.
+- `exit-together-records-result`: Record hands-on proof separately and verify its author.
+- `stranded-exit-remedies`: Separate evidence gaps from missing work and gate decisions.
+- `stranded-exit-existing-unit`: Reuse covering issues found before or after the report.
 
 ## Rerunning Trigger Cases
 
@@ -143,5 +151,5 @@ Grade each presentation of a case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 44 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 52 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
