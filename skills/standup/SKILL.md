@@ -33,8 +33,8 @@ lettered actions. Then run the ones the owner agrees to, and nothing else.
 3. **Every action has a letter and one kind,** and its kind names its group:
    - **Launch,** under Runs on "go": It's recommended, the report names the
      check that passed (such as the refresh, the start checks, or a tick's
-     outcome), and it can be undone or only costs tokens. This session
-     can do it. "Go" runs it, and so does naming it.
+     outcome), and it can be undone or costs only local work or tokens.
+     This session can do it. "Go" runs it, and so does naming it.
    - **Decide,** under Needs your answer: It runs only on the owner's answer to
      its question. "Go" and a range of letters never answer it. A bare "do what
      you recommend" gives it its recommended answer, where it has one
@@ -47,8 +47,8 @@ lettered actions. Then run the ones the owner agrees to, and nothing else.
    - **Yours,** under Needs your hands: Only the owner can do it. No reply runs
      it.
 4. **An up-front request** to start what's ready covers the tracker repairs and
-   the Start actions only, in this project. It never ticks, closes, or lifts a
-   fence. The owner still gets the full report before the first one runs.
+   the Start actions only, in this project. It never runs an Exit check,
+   ticks, closes, or lifts a fence. Show the full report first.
 5. **An unclear part of a reply gets a question, and the clear parts run.** A
    reply with no clear part runs nothing.
 
@@ -70,6 +70,11 @@ requirement from what the session lists and what is installed.
   (reading an author's permission needs it), and `merge-cleanup` installed
   beside this skill, with `<skill-dir>/../merge-cleanup/tracker-refresh.sh` and
   `<skill-dir>/../merge-cleanup/tracker-write.sh`.
+- **To run an Exit check:** a shell that can make a fresh clone at the current
+  default tip, remove remotes, clear credentials and configuration, and stop
+  the whole run on time (`references/run.md` §exit-check). No OS sandbox is
+  required. Without these capabilities, still survey and give the owner the
+  check as Yours, with the reason.
 - **To start work:** `plan-and-handle`, listed in this session or installed as
   `<skill-dir>/../plan-and-handle/SKILL.md`, and its own requirements met.
   Read its Requirements section for that, and leave out its wake test. Nothing
@@ -114,7 +119,7 @@ the owner's reply to the report (`references/run.md` §other-repository).
 - **Invoking the skill authorizes only the survey and the report,** unless the
   request is up-front.
 - **Agreement assigns the agreed actions, as the report showed them.** A Launch
-  action does one of these nine things, and the list is closed:
+  action does one of these ten things, and the list is closed:
   1. Repair a tracker's text with `tracker-write.sh`.
   2. File one issue (`references/run.md` §file-issue).
   3. Plan one unit (`references/run.md` §plan-one).
@@ -127,6 +132,8 @@ the owner's reply to the report (`references/run.md` §other-repository).
   7. Tick an Exit item.
   8. Close a tracker's or a unit's issue.
   9. Lift a fence.
+  10. Run one Exit check (`references/run.md` §exit-check). Use item 5 alone
+      when that check is already a required pre-close step.
 
   Items 7 to 9 are Launch only when their check in `references/report.md`
   §checks passed, and Decide otherwise. However they're agreed,
@@ -181,8 +188,9 @@ Read `references/report.md` §report for the report's shape,
 
 Open with a bold verdict: what's ready, and what holds the rest. Then the
 lettered actions in their four groups, one Held line, and a line per tracker.
-Put each action's fields and the run's details under Details, below. Send the
-report as Markdown, never inside a code block.
+Show a path to close under each finishing tracker (`references/survey.md`
+§overall). Put each action's fields and the run's details under Details,
+below. Send the report as Markdown, never inside a code block.
 
 Save the steps file before you send the report (`references/run.md`
 §steps-file), so a reply runs the same list in a condensed session.
@@ -235,6 +243,8 @@ When nothing agreed is still running here, report:
 - **Each action's result,** agreed or not, by letter: done, started (with a
   link), dropped (with the reason), waiting on the owner (with what for), or,
   for a Together action, stopped at step n, waiting on you.
+- **Each Exit check's result** with the tested commit, evidence, and any
+  unfinished tick offer under its own letter.
 - **The same for each agreed unit,** the ones the recheck dropped included.
 - **The batch's table,** from `plan-and-handle`.
 - **The run's numbers,** from `references/run.md` §tuning-record, when a batch

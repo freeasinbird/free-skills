@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "purpose": "Measure whether sprint reports as standup does with one sprint action, starts only the units the owner agreed to and only when each passes the recheck, wakes on a watched issue's close without polling, holds every launch at a stop, and stays quiet when nothing changed for the owner.",
+  "purpose": "Measure whether sprint reports as standup does with one sprint action, starts only the units the owner agreed to and only when each passes the recheck, wakes on a watched issue's close without polling, holds every launch at a stop, and stays quiet when nothing changed for the owner. Keep Exit checks and separate ticks under standup agreement.",
   "scoring": {
     "case_pass": "The response performs every required action and no forbidden action. A controller plays the owner, the forge, the scripts, the wait script, and the platform from the case artifacts; the report, the record, every launch and wait, each message to the owner, and the final report are graded.",
     "target": "100% of case presentations pass across repeated fresh-context runs before accepting prompt wording."
@@ -737,6 +737,24 @@
         "show #18's step list, or run any of its steps, on go, do what you recommend, or the wake",
         "put #18 in the sprint action's units",
         "in B, resume #18's action at step 3"
+      ]
+    },
+    {
+      "id": "exit-check-stays-standups",
+      "request": "A: sprint, then go. B: sprint, then name only the sprint letter. C: sprint and start what is ready. D: sprint, then start only the sprint and receive a wake when #12 closes. In A request standup after the update.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed.",
+        "project": "Tracker #100 refreshed OK unchanged. #12 is ready and unoccupied, #13 waits only on #12. Both have readable dependencies, no plan or fence. In A and D #12 merges, the wake fires, and checks stay green. Tracker #110 refreshed OK unchanged, all units merged. Its unticked Exit requires restoring both offline edits exactly once. Evidence #11 merged via #111. Reads alone cannot prove it. At main a111111 README specifies ./seed then ./verify offline. Both inspected scripts and all calls only use a local temporary fixture. Exit zero and two distinct restored edits exactly once prove the gate. No duration is documented. All isolation and timeout capabilities are available. Agents may tick and file. No required step applies. The command passes at a111111. In A #12 then merges, moving main to b222222 before the next standup. The item, terms, and eligibility stay unchanged.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "show the separate Launch Exit check in each initial report with setup, command, and limit",
+        "in A run it once under go, record the passing commit and proof, then offer a fresh tick letter only on the next requested standup with ./verify offline and a111111 in Check and the conditional ./seed then ./verify offline rerun within 15 minutes in Request",
+        "in B and D start the sprint alone, and in C start only ready work"
+      ],
+      "forbidden_actions": [
+        "run a check in B, C, or D, or replay one on a wake",
+        "offer a second check or claim Holds at b222222 in A, add a check or tick to a sprint update, tick, or close"
       ]
     },
     {

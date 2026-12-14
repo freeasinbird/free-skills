@@ -270,20 +270,31 @@ Take these from the refreshed text, not the tracker's own:
   unit closed unmerged. To name each one, read the state of every unit
   whose line is unticked or that `left` names as ticked or double-bordered but
   not merged.
+- **Finishing:** every readable finished tracker, plus each readable tracker
+  with no ready or unverified unit and none underway or queued in an existing
+  batch (§occupancy). A hold alone counts as neither underway nor queued.
 - **Closed unmerged:** an issue closed in any way the refresh doesn't count as
   merged, or a PR closed without merging. For a unit, the refreshed text
   already shows this as a closed unit left unticked.
 - **Exit evidence:** the state of every issue or PR that an unticked Exit item
-  names as evidence. An item's evidence is settled when it names at least one,
+  names as evidence, plus each ticked item's evidence on finishing trackers.
+  An item's evidence is settled when it names at least one,
   and each one is a merged PR or an issue that counts as merged, as below.
-- **Exit outcomes:** whether each Exit item of a finished tracker holds, ticked
+- **Exit outcomes:** whether each Exit item of a finishing tracker holds, ticked
   or not, and whether an unticked item with settled evidence on another tracker
   does. Resolve the default branch's current tip once, and read the files and
   records the item is about at that commit, through the forge. Record one result
   for each, with the commit and what shows it:
-  - **Holds:** What you read shows the outcome, as the item states it. A comment or
-    record counts only when its author can write here.
-  - **Doesn't hold:** What you read shows otherwise, part of it included.
+  - **Holds:** What you read shows the outcome as stated. Verify that a
+    comment or record's author can write here. Match hands-on proof to the
+    tracker, item, revision, observations, and current outcome. An earlier
+    record counts only if you can verify that nothing merged since touches
+    what the item covers. Otherwise it's stale. Missing, stale, or unverified
+    proof can't pass. Use only the latest command result for the same
+    item. A pass shows Holds only at its tested tip. For a later tip see
+    `references/report.md` §checks.
+  - **Doesn't hold:** The read or latest run at the current tip shows
+    otherwise, even in part. An execution error alone proves no failure.
   - **Can't be checked here:** Showing it takes a build, a run, a device, or
     anything else this read can't do. A read that fails is recorded as that
     error instead.
@@ -302,10 +313,32 @@ Take these from the refreshed text, not the tracker's own:
   this way, whether its author can write here and each of its acceptance criteria
   holds, checked as an Exit outcome is.
 - **Waiting on the owner:** owner-run units whose prerequisites have merged,
-  fences, unticked Exit items with settled evidence on a tracker that isn't
+  fences, unticked Exit items on a tracker that isn't
   finished, and questions in an unfinished thread.
 - **Fence conflicts:** a fenced unit with an active claim, or one whose fence
   the owner lifted in a comment. Keep the comment's link as evidence.
+
+**Classify each item separately.** A necessary read failure goes under Not
+yet with the error. Open evidence, even in a mixed chain, holds an unticked
+item or a ticked item whose outcome demonstrably fails. Otherwise a proven
+failure is stranded, even when ticked. An unticked item is also stranded
+if evidence is missing or closed unmerged, even if its outcome needs a run.
+
+For a stranded item, follow duplicate and related issue and PR links. Check
+whether merged units or PRs did the work, whether an issue for it was
+closed as not planned, and whether the outcome holds at the tip. If only
+verification remains, use the evidence correction. Otherwise read matching
+open units and search open issues for the gap. Read candidates before relying
+on them. A failed search goes under Not yet. Use the remedies in
+`references/report.md` §actions.
+
+**Look for a script only for an unticked item with settled evidence and an
+outcome reading can't establish.** Read only relevant project instructions,
+README or verification guide, script manifest, and the setup, scripts, and
+calls they identify at the tip (`references/report.md` §checks). Never scan
+the repository, fetch a checkout, or execute anything for discovery. No
+suitable command means verification remains open. It doesn't prove the outcome
+false.
 
 An issue counts as merged only when it was closed as completed by a pull
 request merged in its repository, or by an account that can write to the issue's repository. Read
