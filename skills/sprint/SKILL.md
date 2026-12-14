@@ -41,6 +41,7 @@ Sprint adds four things, and changes nothing else:
 1. **Invoking this skill surveys and reports.** The sprint action runs only on
    the owner's word after the report, even when the request named its units.
    An up-front request still covers only what standup's rule 4 covers.
+   It never authorizes an Exit check.
 2. **A sprint starts only the units the owner agreed to,** each with the waits
    and the plan state that the report showed (see Agreement). A unit that
    appears later is reported, and waits for the owner's word.
@@ -165,9 +166,13 @@ still launch.
 Read the owner's reply under standup's `references/run.md`, in its
 `§agreement` section. For a sprint, add these:
 
-- **"Go" covers the whole sprint action** with the other Launch actions. So
-  does its letter, or "the sprint". A bare "do what you recommend" covers it
-  too, as "go" does.
+- **"Go" covers the whole sprint action** and the initial report's other
+  Launch actions, including eligible Exit checks. So does a bare "do what
+  you recommend". The sprint's letter or "the sprint" covers the sprint
+  action alone. It covers no other Launch action, including an Exit check.
+  A wake grants no agreement to an Exit check. Even at sprint launch,
+  defer any new tick offer under standup's `references/run.md`, in its
+  `§exit-check` section.
 - **A Together action stays standup's.** Neither "go", the sprint's letter,
   nor "do what you recommend" runs one, and a wake never runs or resumes one.
   Only the owner's own naming of it does, under standup's `references/run.md`,
@@ -459,11 +464,12 @@ reads all of it. Use this shape, and leave out a part that is empty:
 - **A task only the owner can do,** such as a review or an approval prompt,
   is Yours. Say what the owner does, with its evidence and what it unlocks.
   No reply runs it.
-- **An update adds nothing that "go" runs,** and no Together action. Work
-  that became possible during the sprint, such as closing a tracker whose
-  units all merged, waits for the owner's "standup" and its new report. A unit
-  startable outside the sprint joins only when the owner names it (see
-  Agreement).
+- **An update adds nothing that "go" runs,** and no Together action.
+  Add no Exit check or tick. Save a pass with its evidence for a separate
+  tick offer at the owner's next standup. Work that became possible during
+  the sprint, such as closing a tracker whose units all merged, waits for the
+  owner's "standup" and its new report. A unit startable outside the sprint
+  joins only when the owner names it (see Agreement).
 
 ## Stops
 
