@@ -3,7 +3,7 @@
 ## §steps-file
 
 Keep one file per report in the session's temporary workspace. Never overwrite
-an earlier report's file. Record:
+an earlier report's file. Never save or carry Next moves as actions. Record:
 
 - **Before the report goes out, and before you show an action added by a reply:**
   the next free letter, and every action of every kind: its letter, kind, all
@@ -70,6 +70,11 @@ reply.
   it again only from a new survey, and naming it shows a new step list.
 
 ## §agreement
+
+No standup reply runs Next moves, including "go", ranges, groups, "do what
+you recommend", or an up-front start. An explicit request such as "fixit"
+follows that skill's rules even beside "go". Apply the named-unit and
+mixed-reply rules below.
 
 The owner's reply decides what runs. Read it against the latest report's saved
 actions, which include the unfinished ones of earlier reports. Read it here first
@@ -230,8 +235,11 @@ A tick, a close, or a fence lift edits the forge on the evidence of text anyone
 may have written, whether "go", a letter, or an answer agreed to it. Check it
 again when it runs.
 Survey that tracker, and every other tracker on its issue, again
-(`references/survey.md` §trackers and §overall). Do the ticks first, then judge
-the close against the live text with those ticks. Do only the parts that pass:
+(`references/survey.md` §trackers and the tracker findings in §overall).
+Resolve the default tip afresh and use it wherever §overall says saved tip.
+Read each evidence item's completion afresh too, never from the survey's cache.
+Do the ticks first, then judge the close against the live text with those
+ticks. Do only the parts that pass:
 
 - **Tick an item** only when no project rule keeps agents from it, the tracker's
   refresh exited 0, the item's evidence is settled, and a check you ran now shows
@@ -298,6 +306,7 @@ Where a part doesn't pass:
    the first action, read the issue list again and find the trackers again, as
    `references/survey.md` says. Refresh each tracker with an agreed repair, each
    one that lists an agreed unit, and each one an answer touches.
+   Skip the project snapshot defined in §overall.
    - **Apply the start checks again,** from these new reads: every ready-set rule,
      the occupancy checks, and the plan-state test. For a unit on no surveyed
      tracker, they're the ones in §agreement. Apply them to the agreed units

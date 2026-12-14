@@ -26,7 +26,10 @@ merged. It ends at a stop, at its end time, or when no agreed unit is left.
 contains this file. Read `<skill-dir>/../standup/SKILL.md` first, and follow
 it and its references for the survey, the report, the agreement, the run, and
 the final report. Its agreement boundary and its Authorization section govern
-a sprint too. Where this file is silent, standup decides.
+a sprint too. Include the project snapshot from
+`<skill-dir>/../standup/references/survey.md` §overall in the initial report
+and every full report the owner requests, never on a pass.
+Where this file is silent, standup decides.
 
 Sprint adds four things, and changes nothing else:
 
@@ -384,7 +387,16 @@ survey again on a pass; a new report needs the owner's "standup".
 the last one:
 
 - A unit joined the batch, left the sprint, or now waits on the owner.
-- A PR became ready for review.
+- A PR became ready for review. Before offering it on a pass, read just
+  that PR afresh with `gh pr view <number> --repo <host/owner/name> --json <fields>,state`.
+  Use the Open PRs fields from `<skill-dir>/../standup/references/survey.md`
+  §overall. Apply the PR review rule in
+  `<skill-dir>/../standup/references/report.md` §checks, using this pass's
+  time as the survey time for its wait.
+- A handed-off PR fails that rule: its checks failed, are running, or are
+  inconclusive, it's a draft or handed back, its body says to wait, or its
+  read failed. Say why once, on the Changed line. Record the PR, and read it
+  again on each later pass until you offer it, it's approved, or it closes.
 - A question or an approval prompt opened.
 - A read failed.
 - A unit became startable outside the sprint.
@@ -410,7 +422,7 @@ reads all of it. Use this shape, and leave out a part that is empty:
 
 **Needs your hands, in order**
 
-- **G. Review PR #301 (#19).** Its checks passed ([PR #301](link)). Unlocks #30.
+- **G. Review PR #301 (#19), then label approved if satisfied.** @lee (write), same repository, 1 h since [checks passed](link). Unlocks #30.
 
 **Startable, not in the sprint:** #60. Name it to add it.
 
@@ -571,45 +583,19 @@ by itself, with no word from the owner.
 
 - **The hold has three reasons:** the tip is red, the read has no answer yet,
   or the read failed. It stands until a later read finds the branch not red.
-- **Read the default branch from the forge** only on a pass that would launch
+- **Read the branch for this hold** only on a pass that would launch
   an implementer if nothing here held it: once, right before the first one.
   Don't read it when the window is full, the review brake holds, or only a
   planner would start.
-- **Resolve the tip to one commit,** and read that commit's check runs, its
-  check suites, and its statuses. This prints one conclusion per check run,
-  then the combined status with its count. Any failed read makes the whole
-  command exit nonzero, and that is a failed read, whatever it printed:
-
-  ```sh
-  sha=$(gh api --hostname <host> --jq .object.sha \
-    "repos/<owner>/<name>/git/ref/heads/<default-branch>") &&
-  runs=$(gh api --hostname <host> --paginate \
-    --jq '.check_runs[] | "\(.check_suite.id) \(.conclusion // "running")"' \
-    "repos/<owner>/<name>/commits/$sha/check-runs?per_page=100") &&
-  suites=$(gh api --hostname <host> --paginate \
-    --jq '.check_suites[] | select(.conclusion == "cancelled") | .id' \
-    "repos/<owner>/<name>/commits/$sha/check-suites?per_page=100") &&
-  printf '%s\n' "$runs" | awk -v suites="$(printf '%s' "$suites" | tr '\n' ' ')" '
-    BEGIN { n = split(suites, ids); for (i = 1; i <= n; i++) gone[ids[i]] }
-    NF {
-      if ($1 in gone && $2 ~ /^(failure|timed_out|startup_failure)$/) $2 = "cancelled"
-      print $2
-    }' &&
-  gh api --hostname <host> --jq '"\(.state) \(.total_count)"' \
-    "repos/<owner>/<name>/commits/$sha/status"
-  ```
-
-- **Red means a failure.** A check run that concluded `failure`, `timed_out`,
-  or `startup_failure` is red. So is a combined status of `failure` or
-  `error`. A cancelled or skipped check isn't, and neither is a commit with
-  no checks. A status count of 0 means no statuses, whatever the state says.
-- **A failure inside a cancelled check suite reads as cancelled,** and the
-  command prints it that way. A gate job that needs a cancelled job concludes
-  `failure`, though nothing failed.
+- **Use the shared read and red rule** in
+  `<skill-dir>/../standup/references/survey.md` §default-branch. Resolve
+  the tip afresh. The initial report's snapshot neither sets nor clears
+  this hold.
 - **A tip whose checks still run can hide a red one,** since each merge
   starts them again. That's a tip with no failure, and with a `running` check
-  run or a `pending` state whose count is above 0. Read its first parent the
-  same way, up to three commits back. Stop at the first commit that has a
+  run or a `pending` state whose count is above 0. Set `sha` to its first
+  parent and run the shared read without its first assignment, up to three
+  commits back. Stop at the first commit that has a
   failure, or a pass with no check still running:
 
   ```sh
@@ -642,7 +628,7 @@ by itself, with no word from the owner.
   the same reason sends nothing. With no tested wake, add that the sprint
   looks again only when something else wakes it.
 - **The owner can turn the hold off** (see Agreement). It then clears at
-  once, and this sprint reads the default branch no more.
+  once, and this sprint stops reading the branch for the hold.
 
 ## The Record
 
@@ -697,6 +683,9 @@ Then send standup's final report, with these added:
 - **Each sprint unit's result:** launched (with a link), left (with the
   reason), waiting on the owner (with what for), or never started (with what
   it waited on).
+- **Each PR still recorded as not ready for review:** Read it once more, as a
+  pass does. Offer it under its own letter if it's now eligible. Otherwise
+  say that it was approved or closed, or what it waits on.
 - **Why the sprint ended,** and when.
 - **What an unstarted unit needs:** the owner's word in this session, such as
   "resume the sprint". Nothing carries a sprint into another session; there,

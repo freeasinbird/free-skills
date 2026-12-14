@@ -10,7 +10,7 @@ into context.
 
 ```sh
 gh issue list --repo <host/owner/name> --state open --limit 1000 \
-  --json number,title,body,labels,author > <workspace>/issues.json
+  --json number,title,body,labels,author,createdAt > <workspace>/issues.json
 ```
 
 When the list comes back at its limit, raise the limit and read it again.
@@ -46,7 +46,8 @@ can end their lines with a carriage return.
 
 - **A tracker kept in a comment** is surveyed only when a project record or
   the owner names it.
-- **No trackers:** Say so, and end with the report's empty form.
+- **No trackers:** Skip refresh and tracker calculations. Still collect
+  §occupancy sources and continue to §overall.
 
 **Refresh each one.** Run the script once per tracker, with `--comment <ID>`
 for a tracker kept in a comment. It reads the forge and writes nothing there:
@@ -260,6 +261,96 @@ count; other hold wording still does.
 
 ## §overall
 
+Take one UTC survey time. Resolve the default tip once, even without
+trackers. Use that commit for the landing record, Exit outcomes, and
+one §default-branch health read. Keep these report reads out of §occupancy.
+
+Each new standup report includes the project snapshot (Project Inventory,
+Open PRs, Owner Waits, and §default-branch health). Skip those parts on
+action rechecks and later sprint passes. Sprint's launch hold still needs
+its own fresh branch read.
+
+### Project Inventory
+
+From the saved open issues subtract tracker issues and the union of local
+issue numbers on lines under their `## Units` headings, whatever their state.
+Include unreadable trackers and malformed issues labeled `tracker`, using
+every recoverable list. A rejected outside imitation under Not surveyed
+tracks nothing. Name missing or unreadable lists and mark membership
+incomplete. Report partial counts or unknown, never infer zero or freedom.
+
+For outside issues reuse §occupancy, including holder standing. Check saved
+labels, PRs, threads, batches, session records, and worktrees first. Read
+comments only where those suggest occupancy. Keep failed or capped sources
+unverified even if a later report read succeeds. This adds no ready units.
+
+After building the actions, exclude from the `fixit` count alone each outside
+issue an open Yours action asks the owner to add to a tracker. Use verified
+numbers from the action, including saved filing results and covering issues
+found at survey or recheck. A placeholder reserves nothing.
+
+From the primary checkout run `<skill-dir>/../merge-cleanup/worktree-sweep.sh`
+once with only `--caller-dir '<session directory>'` so this worktree is
+`self`. Never fetch, prune, or remove. On success take only
+`WORKTREE clean` or `WORKTREE dirty` lines whose following JSON has a
+`merge` object with a landing commit `oid`. Ignore `"none found"` and
+unmapped branches alone. If unavailable or failed, record why and use no
+candidates.
+
+### Open PRs
+
+Save one additional list for the report. Use §occupancy's close keywords
+for non-default bases. Make no per-PR detail, review, or timeline calls
+for the queue.
+
+```sh
+gh pr list --repo <host/owner/name> --state open --limit 1000 \
+  --json number,url,createdAt,author,isDraft,headRefName,baseRefName,isCrossRepository,labels,reviewDecision,statusCheckRollup,headRefOid,body,closingIssuesReferences \
+  > <workspace>/report-prs.json
+```
+
+- **A reached limit:** Raise it and retry.
+- **A failed list,** as can happen with hundreds of open PRs: Retry once
+  without `statusCheckRollup`, and count every rollup as a failed read.
+- **A 100-entry `statusCheckRollup`** is partial, since the list silently caps
+  it there. Decide this before grouping checks.
+- **Failed or partial PR reads** go under Not yet with the reason. Name
+  incomplete sources and partial results, including PRs known only from
+  occupancy. Recommend only from complete records.
+- **Author standing:** Cache permissions per §trackers, and show unverified
+  standing when a lookup fails.
+
+Read approval and hand-back signals from the landing record once:
+
+- **No record:** Use `reviewDecision` alone (`APPROVED` means approved).
+  Compare authors with the signed-in login once per host
+  (`gh api --hostname <host> user --jq .login`) for the review request. If
+  that lookup fails, flag authorship as unverified. Ask for review, then
+  approval or, for the owner's own PR, merge if satisfied.
+- **An unreadable record** puts approval under Not yet.
+- **`CHANGES_REQUESTED`** always means handed back, even alongside approval. A
+  null decision doesn't indicate approval. A missing field isn't a successful
+  read.
+
+For the current `headRefOid`, keep the newest entry by `startedAt` per
+check run key (`workflowName`, `name`) and per commit status `context`.
+An unfinished run with missing or zero start time counts as newest.
+Unresolved ordering that could change the result makes it inconclusive.
+Classify only retained entries by node type, in precedence order:
+
+| Result       | Check run status or completed conclusion                     | Commit status state       |
+| ------------ | ------------------------------------------------------------ | ------------------------- |
+| Failed       | `FAILURE`, `TIMED_OUT`, `STARTUP_FAILURE`, `ACTION_REQUIRED` | `FAILURE`, `ERROR`        |
+| Running      | `QUEUED`, `IN_PROGRESS`, `PENDING`, `REQUESTED`, `WAITING`   | `PENDING`, `EXPECTED`     |
+| Inconclusive | `CANCELLED`, `STALE`, unknown or missing result              | Unknown or missing result |
+| Passed       | `COMPLETED` with `SUCCESS`                                   | `SUCCESS`                 |
+
+Ignore completed `SKIPPED` and `NEUTRAL` runs. Alone they're inconclusive.
+Only a completely read empty array means "no checks reported". Missing,
+failed, or partial rollups never establish that or a pass.
+
+### Tracker Findings
+
 Take these from the refreshed text, not the tracker's own:
 
 - **Done of total** for each tracker: ticked unit lines out of all unit lines.
@@ -282,9 +373,8 @@ Take these from the refreshed text, not the tracker's own:
   and each one is a merged PR or an issue that counts as merged, as below.
 - **Exit outcomes:** whether each Exit item of a finishing tracker holds, ticked
   or not, and whether an unticked item with settled evidence on another tracker
-  does. Resolve the default branch's current tip once, and read the files and
-  records the item is about at that commit, through the forge. Record one result
-  for each, with the commit and what shows it:
+  does. Read the relevant files and records at the saved tip
+  through the forge. Record each result with its commit and evidence:
   - **Holds:** What you read shows the outcome as stated. Verify that a
     comment or record's author can write here. Match hands-on proof to the
     tracker, item, revision, observations, and current outcome. An earlier
@@ -298,17 +388,6 @@ Take these from the refreshed text, not the tracker's own:
   - **Can't be checked here:** Showing it takes a build, a run, a device, or
     anything else this read can't do. A read that fails is recorded as that
     error instead.
-- **PRs to approve:** each open PR that occupies a surveyed unit, isn't a draft,
-  has passed its checks, and isn't approved or handed back. Take the approval and
-  hand-back signs from the project's landing record at the default branch's tip,
-  else from the PR's review decision. Read all of it at once, its whole body
-  included. A failed read goes under Not yet:
-
-  ```sh
-  gh pr view <n> --repo <host/owner/name> \
-    --json body,isDraft,labels,reviewDecision,statusCheckRollup,headRefOid
-  ```
-
 - **Ticked or double-bordered but not merged:** for each unit that `left` names
   this way, whether its author can write here and each of its acceptance criteria
   holds, checked as an Exit outcome is.
@@ -349,5 +428,73 @@ doesn't pass. Any other actor, or none, isn't a merge:
 
 ```sh
 gh api graphql --hostname <host> -f owner=<owner> -f name=<name> -F number=<N> \
-  -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){timelineItems(itemTypes:[CLOSED_EVENT],last:1){nodes{... on ClosedEvent{actor{__typename login} closer{__typename ... on PullRequest{merged repository{nameWithOwner}}}}}}}}}'
+  -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){timelineItems(itemTypes:[CLOSED_EVENT],last:1){nodes{... on ClosedEvent{createdAt actor{__typename login} closer{__typename ... on PullRequest{merged mergedAt repository{nameWithOwner}}}}}}}}}'
 ```
+
+### Owner Waits
+
+Show elapsed whole hours or days at survey time. Keep no survey history.
+Cache completion evidence, including failed reads, by repository and number
+for this survey only.
+Request `mergedAt` with direct PR evidence and cache issue close events.
+For displayed owner-run units read each remaining distinct prerequisite's
+completion at most once.
+
+- **Owner-run:** Since the last verified `starts-after` completion across
+  all prerequisites. With none, use issue `createdAt` ("open for").
+- **Settled Exit evidence:** Since the last verified completion in the chain.
+  For both rules use `mergedAt` for merged PRs (including qualifying closers)
+  and the last verified close event's `createdAt` for writer closures.
+  Dates alone never prove completion.
+- **Passing PR:** "Since checks passed", from the latest retained success
+  (`completedAt` for runs, `startedAt` for statuses). Only with no checks
+  reported use PR `createdAt` ("open for").
+- **Other requests:** Since the GitHub event or trusted comment establishing
+  the outstanding request. Omit when no GitHub date could exist, as with a
+  thread question.
+
+Say "wait unknown" if any needed read failed or date is ambiguous, invalid,
+missing, or future. Never substitute edits, handoff markers, or prior reports.
+
+## §default-branch
+
+For the survey use the command's first assignment as the shared tip read.
+Run the remainder with that SHA. Independent callers run the whole block.
+
+- **Resolve the tip to one commit,** and read that commit's check runs, its
+  check suites, and its statuses. This prints one conclusion per check run,
+  then the combined status with its count. Any failed read makes the whole
+  command exit nonzero, and that is a failed read, whatever it printed:
+
+  ```sh
+  sha=$(gh api --hostname <host> --jq .object.sha \
+    "repos/<owner>/<name>/git/ref/heads/<default-branch>") &&
+  runs=$(gh api --hostname <host> --paginate \
+    --jq '.check_runs[] | "\(.check_suite.id) \(.conclusion // "running")"' \
+    "repos/<owner>/<name>/commits/$sha/check-runs?per_page=100") &&
+  suites=$(gh api --hostname <host> --paginate \
+    --jq '.check_suites[] | select(.conclusion == "cancelled") | .id' \
+    "repos/<owner>/<name>/commits/$sha/check-suites?per_page=100") &&
+  printf '%s\n' "$runs" | awk -v suites="$(printf '%s' "$suites" | tr '\n' ' ')" '
+    BEGIN { n = split(suites, ids); for (i = 1; i <= n; i++) gone[ids[i]] }
+    NF {
+      if ($1 in gone && $2 ~ /^(failure|timed_out|startup_failure)$/) $2 = "cancelled"
+      print $2
+    }' &&
+  gh api --hostname <host> --jq '"\(.state) \(.total_count)"' \
+    "repos/<owner>/<name>/commits/$sha/status"
+  ```
+
+- **Red means a failure.** A check run that concluded `failure`, `timed_out`,
+  or `startup_failure` is red. So is a combined status of `failure` or
+  `error`. A cancelled or skipped check isn't, and neither is a commit with
+  no checks. A status count of 0 means no statuses, whatever the state says.
+- **A failure inside a cancelled check suite reads as cancelled,** and the
+  command prints it that way. A gate job that needs a cancelled job concludes
+  `failure`, though nothing failed.
+
+Standup reports the branch and tip only. Never search parents, wait, or
+gate a launch. Report unavailable for a missing capability and unreadable
+for a failed read, discarding partial check output. Otherwise report failed
+first, then still running (`running` or a positive-count `pending`), then
+passed (a successful run or positive-count success), else no conclusive checks.
