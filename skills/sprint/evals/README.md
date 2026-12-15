@@ -15,8 +15,8 @@ scratch workspace outside the repository.
 
 ## Orchestration Cases
 
-- `plain-request-reports-first`: Report as standup does, with one sprint
-  action that lists each follow-on unit and what it waits on. Start nothing.
+- `plain-request-reports-first`: Show the project snapshot and one sprint
+  action listing follow-on units and dependencies. Start nothing.
 - `named-units-still-wait`: Names in the request narrow the sprint action and
   never agree to it. An up-front request runs the Start actions only.
 - `go-starts-and-keeps-open`: On "go" or a bare "do what you recommend",

@@ -1,4 +1,6 @@
 [
+  { "query": "We have no trackers. What's the project status?", "should_trigger": true },
+  { "query": "Sweep the worktrees.", "should_trigger": false },
   { "query": "standup", "should_trigger": true },
   { "query": "Where are we on this project?", "should_trigger": true },
   {

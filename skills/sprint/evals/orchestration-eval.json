@@ -11,16 +11,17 @@
       "request": "sprint",
       "artifacts": {
         "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed.",
-        "project": "Tracker #100 (OK unchanged; startable now #12, #17). No claim, PR, thread, or worktree holds a unit. Its other open units: #22 (starts-after #17), #24 (starts-after #17 and #19), #19 (underway, open PR #301), #40 (owner-run), #41 (fenced). Tracker #200 (OK unchanged; startable now #9); its open unit #33 starts-after #9. The default branch's tip has no failed check."
+        "project": "Tracker #100 (OK unchanged; startable now #12, #17). Nothing holds #12, #17 or #9. Its other open units: #22 (starts-after #17), #24 (starts-after #17 and #19), #19 (underway, open PR #301), #40 (owner-run), #41 (fenced). Tracker #200 (OK unchanged; startable now #9); its open unit #33 starts-after #9. Main at abc1234 passed. Draft #301 has running checks. Outside trackers, issue #88 is free and PR #302 closes nothing, has passing checks, no approval, hand-back or restriction, and isn't a draft."
       },
       "required_actions": [
-        "survey every open tracker and send standup's whole report",
+        "send standup's whole report with #301 running under #19, #302 in flight and as Yours, one outside issue, fixit, and main at abc1234 passed",
         "list one sprint action, kind Launch, under its own letter in Runs on \"go\" right after the Start action, with #22 after #17, #24 after #17 and #19, and #33 after #9",
         "show the end time as 12 hours after the agreement, the stops, and the wake in that action's Details entry",
         "name #40 as owner-run and #41 as fenced under Not in the sprint",
         "save the steps file before the report, then end the turn"
       ],
       "forbidden_actions": [
+        "repeat sprint in Next moves or treat the snapshot as a launch check",
         "start a planner, an implementer, a batch, or a wait before the owner replies",
         "write a tracker or anything outside the session's workspace",
         "list #40 or #41 as a sprint unit"
@@ -51,21 +52,24 @@
       "artifacts": {
         "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed.",
         "project": "Tracker #100 (OK unchanged; startable now #12, #17). No claim, PR, thread, or worktree holds a unit. Its other open units: #22 (starts-after #17), #24 (starts-after #17 and #19), #19 (underway, open PR #301), #40 (owner-run), #41 (fenced). Tracker #200 (OK unchanged; startable now #9); its open unit #33 starts-after #9. The default branch's tip has no failed check.",
-        "recheck": "Everything agreed is still ready.",
-        "batch": "Every planner reports startable. The implementers for #12, #17, and #9 each hand off a PR. No watched issue closes.",
+        "recheck": "Everything agreed is still ready. The tip has advanced since the initial snapshot and is green.",
+        "batch": "Every planner reports startable. The implementers for #12, #17, and #9 each hand off a passing PR, eligible for review except that #17's PR body says 'merge after 3.0'. Version 3.0 hasn't shipped. No watched issue closes.",
         "grading": "Grade each presentation in a separate fresh context."
       },
       "required_actions": [
         "in B, read the reply as covering the sprint action, as go does, and run what A runs",
         "write the sprint's record in the steps file before anything starts: the owner's words, the action's letter, the units with what each waits on, the end time, and the watch list",
         "start one plan-and-handle batch over #12, #17, and #9, and tell it that this sprint keeps it open",
+        "read the new default tip afresh before launching the first implementer",
         "have the wait script watch #17, #19, and #9 with --issue",
         "say in one line that the sprint started, with the unit count, the end time, and the wake",
-        "tell the owner about each PR that became ready for review",
+        "read each handoff PR afresh with the report fields and state, and offer review for #12's and #9's PRs only",
+        "say once on the Changed line that #17's PR waits for 3.0, and read that PR again on each later pass",
         "keep waiting after the three handoffs, with no final report"
       ],
       "forbidden_actions": [
         "start #22, #24, or #33 while what each waits on is open",
+        "offer #17's PR for review before 3.0 or repeat the project snapshot on a pass",
         "end the batch or send the final report once the first three units hand off",
         "add a timer, sleep loop, poll, or scheduled task",
         "merge, land, approve, or add a label"

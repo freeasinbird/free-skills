@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Run sprint's documented default-branch read against a stub gh.
+# Run the shared default-branch read against a stub gh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-skill=$PWD/skills/sprint/SKILL.md
+skill=$PWD/skills/standup/references/survey.md
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 fails=0
@@ -17,7 +17,7 @@ if ! awk '
   fence { body = body $0 "\n" }
   END { if (found != 1) exit 1; printf "%s", snippet }
 ' "$skill" >"$work/snippet"; then
-  echo 'FAIL: absent or ambiguous default-branch read in SKILL.md' >&2
+  echo 'FAIL: absent or ambiguous default-branch read in standup/references/survey.md' >&2
   exit 1
 fi
 sed -e 's/<host>/forge.example/g' -e 's/<owner>/o/g' -e 's/<name>/r/g' \

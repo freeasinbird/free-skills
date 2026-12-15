@@ -5,11 +5,11 @@ simulated output, and grading in a scratch workspace outside the repository.
 
 ## Files
 
-- `trigger-eval.json`: Fourteen queries, five that should load the skill and
-  nine that shouldn't. The negatives are near-misses: one issue or one
-  tracker for plan-and-handle, landing, post-merge cleanup, wave planning and
+- `trigger-eval.json`: Sixteen queries, six that should load the skill and
+  ten that shouldn't. The negatives are near-misses: one issue or one
+  tracker for plan-and-handle, landing, post-merge cleanup, worktree sweeps, wave planning and
   review, triage, a sprint, and a fixit.
-- `orchestration-eval.json`: Fifty-two cases, each with the owner's messages,
+- `orchestration-eval.json`: Fifty-five cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -126,11 +126,14 @@ simulated output, and grading in a scratch workspace outside the repository.
 - `exit-together-records-result`: Record hands-on proof separately and verify its author.
 - `stranded-exit-remedies`: Separate evidence gaps from missing work and gate decisions.
 - `stranded-exit-existing-unit`: Reuse covering issues found before or after the report.
+- `no-trackers-still-reports`: Show reviews, threads, and supported moves or an empty project.
+- `owner-queue-spans-project`: Order eligible reviews by impact and date waits from live evidence.
+- `survey-reads-incomplete`: Bound reads, qualify partial counts, and preserve agreement.
 
 ## Rerunning Trigger Cases
 
 Run each query in a fresh context that sees the query and the descriptions of
-standup, sprint, plan-and-handle, land-approved-prs, and merge-cleanup. Ask which
+standup, sprint, fixit, plan-and-handle, land-approved-prs, and merge-cleanup. Ask which
 skill should load, if any, and compare the answer with `should_trigger`. Use a
 fresh delegate per query where the platform offers one; otherwise use a new
 session per query. Repeat after any description change.
@@ -151,5 +154,5 @@ Grade each presentation of a case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 52 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 55 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

@@ -1,14 +1,14 @@
 ---
 name: standup
 description: >-
-  Hold one project's standup over its open tracker issues: survey every
-  tracker read-only against live issue, claim, and PR state; report what's
-  done, underway, startable, waiting on the owner, and out of date; then
-  propose lettered actions and run only the ones the owner agrees to, such as
-  starting the ready units as one plan-and-handle batch. Use when the user
+  Report one project's status even without trackers. Survey open trackers,
+  outside issues, PRs, threads, and default branch health. Show ready work,
+  owner waits, reviews, and next moves. Propose lettered actions and run
+  only the ones the owner agrees to, such as starting the ready units as
+  one plan-and-handle batch. Use when the user
   says "standup", "where are we", "check all the trackers", "what's
   startable", or "start what's ready", or asks for the status or the startable
-  work across a project's trackers. Not for planning or handling a named
+  work in one project. Not for planning or handling a named
   issue, or one named tracker's units, which plan-and-handle runs; landing
   approved PRs; post-merge cleanup; planning or reviewing a wave; triage;
   starting units as other work merges, which sprint runs; or ranking untracked
@@ -17,7 +17,7 @@ description: >-
 
 # Standup
 
-Survey one project's open trackers, report where the work stands, and recommend
+Survey one project, even without trackers, report where the work stands, and recommend
 lettered actions. Then run the ones the owner agrees to, and nothing else.
 
 **The agreement boundary.** These five rules hold in every reference too:
@@ -55,8 +55,8 @@ lettered actions. Then run the ones the owner agrees to, and nothing else.
 Follow this procedure:
 
 1. Check the requirements and the project.
-2. Survey every open tracker, read-only.
-3. Report, ending with the actions.
+2. Survey the project read-only.
+3. Report the actions, work in flight, and next moves.
 4. Stop and wait for the owner, unless the request was up-front.
 5. Recheck what was agreed, then run it.
 6. Report each action's result.
@@ -167,7 +167,8 @@ Read `references/survey.md` §trackers and find and refresh every open tracker.
 Then read `references/survey.md` §occupancy to find what's underway, compute
 the ready set, and find which ready units are already planned. Last, read
 `references/survey.md` §overall for the project-wide lines, the Exit checks, and
-the PRs an approval could apply to.
+the review queue, even with no trackers. Thread listing and the skills
+suggested in Next moves are optional.
 
 The survey reads the forge, the local worktree list, and the host's thread
 list where it has one. It fetches nothing, runs no build, and writes only to
@@ -186,8 +187,8 @@ Read `references/report.md` §report for the report's shape,
 `references/report.md` §actions says, each checked first as
 `references/report.md` §checks says.
 
-Open with a bold verdict: what's ready, and what holds the rest. Then the
-lettered actions in their four groups, one Held line, and a line per tracker.
+Open with a bold verdict. Follow the four action groups and holds with
+In flight, Trackers, and Next moves.
 Show a path to close under each finishing tracker (`references/survey.md`
 §overall). Put each action's fields and the run's details under Details,
 below. Send the report as Markdown, never inside a code block.
@@ -201,7 +202,7 @@ running in this session needs its wait kept up, go back to that wait instead.
 ## Agreement
 
 Read `references/run.md` §agreement to decide what the owner's reply covers.
-In short:
+Next moves are suggestions outside agreement. For the lettered actions:
 
 - **"Go"** covers every unfinished Launch action that hasn't started, and
   never a Together action.
