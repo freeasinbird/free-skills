@@ -399,7 +399,7 @@ else
       seen+="$c"$'\n'
       git merge-base --is-ancestor "$c" "$TIP" 2>/dev/null \
         || lookup_failed merge-base "the fork point $c is not in the fetched $DEFAULT"
-      if printf '%s\n' "$CHAIN" | grep -qFx "$c"; then candidates+=("$c"); continue; fi
+      if grep -qFx -- "$c" <<< "$CHAIN"; then candidates+=("$c"); continue; fi
       got=$(landing_lineage "$c") \
         || lookup_failed merge-base "could not read where $c landed on the fetched $DEFAULT"
       got=$(printf '%s\n' "$got" | lineage_points "" "$c") \

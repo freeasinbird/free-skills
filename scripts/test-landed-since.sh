@@ -550,6 +550,22 @@ ls_run
 expect_field .from "$C0" "a force-pushed head cut from a side branch keeps the range wide"
 expect_out "c2 second landing" "a landing the rebase absorbed is shown"
 
+LONG_LINE_COMMITS=6000
+new_repo
+awk -v n="$LONG_LINE_COMMITS" 'BEGIN { for (i = 1; i <= n; i++) {
+  printf "commit refs/heads/main\ncommitter t <t@example.com> %d +0000\ndata 5\nl%04d\n", 1700000000 + i, i % 10000
+  if (i == 1) print "from refs/heads/main^0"
+  print "" } }' | git -C "$SEED" fast-import --quiet
+git -C "$SEED" push -q "$SRV" main
+git -C "$WORK" fetch -q origin
+NEAR=$(git -C "$SEED" rev-parse main~1)
+pr_commit "$A1" "$NEAR"
+trap '' PIPE
+ls_run
+trap - PIPE
+expect_field .from "$NEAR" "a fork point near the tip of a long first-parent line is found"
+if [ -s "$TMP/err" ]; then bad "a long first-parent line leaves stderr clean with SIGPIPE ignored: $(head -c 200 "$TMP/err")"; else ok; fi
+
 # --- git fetch failures ---
 
 # FETCH_SHIM fails each git fetch whose arguments contain the first line
