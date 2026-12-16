@@ -312,6 +312,7 @@ expect '.handed_back[0] | [.handed_back_at, .approval_removed_at, .handed_back_b
   '["2026-10-03T00:00:02Z","2026-10-03T00:00:02Z","owner1","owner1"]' "the swap's facts"
 expect '.handed_back[0] | [.head_branch, .head_oid, .head_at_handback, .head_moved]' \
   "[\"feat/one\",\"$H1\",\"$H1\",false]" "the head's facts"
+expect '.handed_back[0].labels' '["needs-rework"]' "a handed-back PR carries its labels"
 lh --pr 2; expect_left 2 no-hand-back-label "a named PR without the label is left out with its reason"
 lh --pr 3; expect_left 3 no-hand-back-label "a named approved PR is left out"
 lh --pr 1; expect_listed 1 "a named PR that qualifies"
@@ -320,10 +321,19 @@ lh --pr 99; expect_lookup pr-read "a PR that doesn't exist"
 new_repo
 handed_back 1 feat/one "$H1"; pr_set 1 '.labels += [{name:"approved"}]'
 lh; expect_left 1 approval-present "both labels"
+expect '.left_out[0] | [.state, .head_oid, .labels]' "[\"OPEN\",\"$H1\",[\"needs-rework\",\"approved\"]]" \
+  "a left-out PR carries its state, head, and labels"
+if [[ "$(field .read_at)" =~ ^\"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\"$ ]]; then ok
+else bad "read_at is a UTC time to the second: $LAST"; fi
 pr_set 1 '.state = "CLOSED"'
 lh --pr 1; expect_left 1 pr-not-open "a closed PR" CLOSED
+expect '.left_out[0].state' '"CLOSED"' "a closed PR's state is reported"
 pr_set 1 '.state = "MERGED"'
 lh --pr 1; expect_left 1 pr-not-open "a merged PR" MERGED
+expect '.left_out[0].state' '"MERGED"' "a merged PR's state is reported"
+pr_set 1 '.labels += [{name:"area: \"x\""}]'
+lh --pr 1
+expect '.left_out[0].labels' '["needs-rework","approved","area: \"x\""]' "a label holding a quote round-trips"
 
 new_repo
 handed_back 1 feat/one "$H1"
