@@ -43,7 +43,8 @@ Follow this procedure:
 5. Ask the owner's decisions, together.
 6. Rework, verify, and record, one PR at a time.
 7. Wait for green, then swap the labels if authorized.
-8. Report one table.
+8. Recheck each PR this run changed, read-only.
+9. Report one table.
 
 ## Requirements
 
@@ -84,18 +85,21 @@ tip and writes nothing to the forge. Its last line is `OK list <json>`.
 - **`left_out`** names every other PR that carries the hand-back label or was
   named, with its `reason`: `pr-not-open`, `no-hand-back-label`,
   `approval-present`, or `no-paired-swap`. Report each one and leave it alone.
+  Each entry also carries the PR's `state`, `head_oid`, and `labels` as read.
 - **`comment_url`** is the lander's comment, and `null` means none was found in
   the ten minutes before the swap. Then read the thread.
 - **`head_at_handback`** and **`head_moved`** say whether the head moved since.
   Each is a lead from CI runs and force-pushes (see Classify).
 - **`head_at_approval`** is the same for `approved_at`, when the approval that the
   swap removed was added.
+- **`labels`** on a `handed_back` entry are its label names as read.
 - **`swap_undone`** is `true` when this hand-back looks like `reapprove.sh`
   undoing its own swap, so both heads are unknown.
 - **`draft`** and **`base`** are facts, and refuse nothing. A draft can't land,
   so say in the report that the owner has to mark it ready.
 - **`reviewer`** is the record's automated reviewer, or `none`.
 - **`approval_rule`** is the record's wording on who adds the approval label.
+- **`read_at`** is the UTC time of the read, to the second.
 
 Save the output in the session's workspace and work from it. Take both label
 names from it, never from this file or from memory. When the list picked the
@@ -339,12 +343,35 @@ last line:
   before anything else, and report them. Exit 64 is a usage error, and 69 means
   `gh` is missing; neither wrote anything.
 
+## Recheck
+
+A landing batch or a person can act on a PR while this run works on another.
+After every swap and watch has finished, run the list once with `--pr <n>` for
+each PR this run re-approved, pushed to, or reran checks on, triage's rerun
+included. Pass `--base-remote` when the list used it.
+
+Compare each result with what this run last left: the labels it left, the last
+head it pushed or triaged, and the `handed_back_at` it triaged. Flag each of
+these:
+
+- **A new hand-back:** The PR is under `handed_back` after a re-approval, or
+  its `handed_back_at` isn't the one triaged. A reversal that `reapprove.sh`
+  made after `STOP head-moved` is this run's own write, not a new hand-back.
+- **A new head:** `head_oid` isn't the head this run left.
+- **A merge or a closure:** `state` is `MERGED` or `CLOSED`.
+- **Any other label change:** `labels` differ from what this run left.
+
+**Make no label edit, push, or rerun from what the recheck finds.** A new
+hand-back needs a new decision, so give it no swap, rework, or new class in
+this run, and recommend a new run of this skill for it. On `LOOKUP_FAILED`, any `STOP`, or no
+result line, the PR's final read failed: report what failed.
+
 ## Report
 
 End with one table, with a row for every PR listed or left out:
 
-| PR  | Cause, as rechecked | Class | Decision | New head | Checks | Labels |
-| --- | ------------------- | ----- | -------- | -------- | ------ | ------ |
+| PR  | Cause, as rechecked | Class | Decision | New head | Checks | Labels | Now |
+| --- | ------------------- | ----- | -------- | -------- | ------ | ------ | --- |
 
 - **Decision** quotes the owner's answer, or `unanswered`. Flag a
   decision-class PR this run re-approved.
@@ -358,12 +385,24 @@ End with one table, with a row for every PR listed or left out:
 
   When a swap went wrong, name the labels as they are.
 
+- **Now** is the final read from Recheck, while Labels stays what this run did.
+  It's one of these:
+  - **`as left, <read_at>`:** Nothing changed.
+  - **Each change, with `read_at`:** `handed back again at <handed_back_at>`,
+    `new head <short oid>`, `merged`, `closed`, or the labels as they are.
+  - **`final read failed: <what>`:** Never `as left`.
+  - **`not rechecked`:** For a PR this run didn't write to.
+
 - **A PR under `left_out`** has its `reason` as the cause, and no class.
 
-Above the table, say first what needs the owner now: a PR whose labels came out
-wrong, then unanswered questions, then the PRs ready for re-approval. Below it,
-name any worktree you created, any issue you filed, and checks that failed for
-an environmental reason. Quote an `approval_rule` that says agents never add
+Above the table, say first what needs the owner now. Start with a PR whose
+labels came out wrong. Then name PRs handed back again, with a new head, or
+closed, and PRs whose final read failed. Then come unanswered questions, then
+the PRs ready for re-approval. A merge needs no owner action, so it appears
+only in the table.
+
+Below the table, name any worktree you created, any issue you filed, and checks
+that failed for an environmental reason. Quote an `approval_rule` that says agents never add
 the label as out of date whenever this run swapped, or would have.
 
 The worktrees stay, so the lander's sweep can remove the clean ones after the
