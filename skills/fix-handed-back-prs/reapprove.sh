@@ -104,14 +104,6 @@ LIB="$(dirname "$0")/handed-back-lib.sh"
 # shellcheck source=handed-back-lib.sh
 . "$LIB"
 
-labels_json() { # prints PR_LABELS as a JSON array
-  local rest="$PR_LABELS" out=""
-  while [ -n "$rest" ]; do
-    out+=",\"$(json_escape "${rest%%"$US"*}")\""
-    case "$rest" in *"$US"*) rest="${rest#*"$US"}" ;; *) rest="" ;; esac
-  done
-  printf '[%s]' "${out#,}"
-}
 facts() { # the PR as last read
   printf '"pr":%s,"pinned_head":"%s","head_oid":"%s","state":"%s","labels":%s' \
     "$PR" "$HEAD" "$PR_HEAD" "$PR_STATE" "$(labels_json)"
