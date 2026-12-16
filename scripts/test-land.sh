@@ -192,6 +192,7 @@ for a in "$@"; do
     view|list|merge) [ "$sub" = pr ] && [ -z "${verb:-}" ] && verb="$a" ;;
     rerun|cancel) [ "$sub" = run ] && [ -z "${verb:-}" ] && verb="$a" ;;
     repos/*) api="$a" ;;
+    graphql) [ "$sub" = api ] && [ -z "$api" ] && api=graphql ;;
     --paginate) paginate=1 ;;
     --head=*) headflag=1 ;;
     --base=*) baseflag=1 ;;
@@ -201,6 +202,7 @@ done
 fixture=''
 if [ "$sub" = api ]; then
   case "$api" in
+    graphql) fixture="$FIX/force-pushes.json" ;;
     */rules/branches/*)
       # A failed read as real gh reports it: the error body on stdout, the
       # message and status on stderr, exit 1.
@@ -333,6 +335,11 @@ if [ -n "$jqval" ]; then
       jq -r "$jqval" "$fixture"
       exit 1
     fi
+  fi
+  if [ -n "$paginate" ] \
+     && [ "$fixture" = "$FIX/force-pushes.json" ] \
+     && [ -f "$FIX/force-pushes-page2.json" ]; then
+    exec jq -r "$jqval" "$fixture" "$FIX/force-pushes-page2.json"
   fi
   if [ -n "$paginate" ] \
      && [ "$fixture" = "$FIX/rules.json" ] \
@@ -476,6 +483,22 @@ PLAN_BODY="{\"message\":\"$PLAN_MSG\",\"documentation_url\":\"https://docs.githu
 plan_gated_fx() { rules_err_fx "$PLAN_BODY" "gh: $PLAN_MSG (HTTP 403)"; }
 lists_empty() { echo '[]' > "$FIX/shared.json"; echo '[]' > "$FIX/stacked.json"; echo '[]' > "$FIX/fork-shared.json"; }
 merged_fx() { printf '{"state":"MERGED","mergedAt":"2026-07-25T12:00:00Z"}' > "$FIX/pr-state.json"; }
+# fp_json <file> [<before> <after>]...: one page of the PR's force-push
+# timeline, one event per pair; "null" stands for a commit the forge lacks.
+fp_json() {
+  local file="$1" nodes='[]'
+  shift
+  while [ $# -ge 2 ]; do
+    nodes=$(jq -c --arg b "$1" --arg a "$2" \
+      '. + [{beforeCommit: (if $b == "null" then null else {oid: $b} end),
+             afterCommit: (if $a == "null" then null else {oid: $a} end)}]' <<< "$nodes")
+    shift 2
+  done
+  jq -n --argjson n "$nodes" \
+    '{data: {repository: {pullRequest: {timelineItems:
+      {pageInfo: {hasNextPage: false, endCursor: null}, nodes: $n}}}}}' > "$file"
+}
+force_pushes_fx() { fp_json "$FIX/force-pushes.json" "$@"; }
 
 # Scratch layout: a bare "forge" remote holding main (base) and feat
 # (head), with feat merged into main remotely via a real merge commit,
@@ -515,6 +538,7 @@ std_fixtures() { # std_fixtures [state]: fixtures matching std_setup
   rules_fx '[]'
   lists_empty
   merged_fx
+  force_pushes_fx
 }
 CHECK=(check --pr 83 --repo owner/name)
 
@@ -987,6 +1011,8 @@ std_setup; std_fixtures; rebase_elsewhere
 G "$WORK" worktree add "$SCEN/featwt" "$HB"
 run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
 want_rc 0
+want_no_call 'graphql'
+want_no_out 'backup_ref'
 want_out "OK check {\"head_oid\":\"$NEW_OID\""
 want_out "\"synced_from\":\"$FEAT_OID\""
 want_local_head "$NEW_OID"
@@ -1118,6 +1144,228 @@ run_sm "${CHECK_PIN[@]}" --head "$FEAT_OID"
 want_rc 0
 want_out '"created_branch":true'
 want_local_head "$FEAT_OID"
+
+# check --head on a former head: the PR was amended elsewhere, so the local
+# tip holds content the pinned head replaced. It moves only when the
+# forge's force-push timeline names that exact tip, after a backup ref.
+BACKUP="refs/land/superseded/83"
+amend_elsewhere() { # amend the remote head with overlapping edits; sets NEW_OID
+  local c="$SCEN/elsewhere"
+  git clone -q "$BARE" "$c"
+  G "$c" config user.email t@t; G "$c" config user.name t
+  G "$c" checkout "$HB"
+  echo "feat, reviewed" > "$c/feat.txt"; echo added > "$c/added.txt"
+  G "$c" add .; G "$c" commit --amend -m "B, amended elsewhere"
+  G "$c" push -f origin "$HB"
+  NEW_OID=$(git -C "$c" rev-parse HEAD)
+  pr_full OPEN "$HB" "$BB" "$NEW_OID" false owner name
+  force_pushes_fx "$FEAT_OID" "$NEW_OID"
+}
+want_backup() { # want_backup <oid>
+  local got
+  got=$(git -C "$WORK" rev-parse --verify --quiet "$BACKUP/$1")
+  [ "$got" = "$1" ] && ok || bad "$BACKUP/$1 is ${got:-missing}, want $1"
+}
+want_no_backup() {
+  local refs
+  refs=$(git -C "$WORK" for-each-ref --format='%(refname)' refs/land/superseded/)
+  [ -z "$refs" ] && ok || bad "backup refs were written: $refs"
+}
+
+scenario "check --head moves a clean head worktree off a former head with overlapping edits"
+std_setup; std_fixtures; amend_elsewhere
+G "$WORK" worktree add "$SCEN/featwt" "$HB"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 0
+want_out "OK check {\"head_oid\":\"$NEW_OID\""
+want_out "\"synced_from\":\"$FEAT_OID\""
+want_out "\"backup_ref\":\"$BACKUP/$FEAT_OID\""
+want_call 'api graphql --paginate'
+want_err "a former head of PR 83"
+want_local_head "$NEW_OID"
+want_backup "$FEAT_OID"
+[ "$(git -C "$SCEN/featwt" rev-parse HEAD)" = "$NEW_OID" ] \
+  && [ -z "$(git -C "$SCEN/featwt" status -uall --porcelain)" ] && ok \
+  || bad "the head worktree was not moved cleanly to $NEW_OID"
+
+scenario "check --head moves a former head that no worktree holds"
+std_setup; std_fixtures; amend_elsewhere
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 0
+want_out "\"synced_from\":\"$FEAT_OID\""
+want_out "\"backup_ref\":\"$BACKUP/$FEAT_OID\""
+want_local_head "$NEW_OID"
+want_backup "$FEAT_OID"
+
+scenario "check --head finds a former head on a later timeline page"
+std_setup; std_fixtures; amend_elsewhere
+force_pushes_fx 1111111111111111111111111111111111111111 2222222222222222222222222222222222222222
+fp_json "$FIX/force-pushes-page2.json" "$FEAT_OID" "$NEW_OID"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 0
+want_local_head "$NEW_OID"
+want_backup "$FEAT_OID"
+
+scenario "check --head moves a former head the timeline names as an after-commit"
+std_setup; std_fixtures; amend_elsewhere
+force_pushes_fx 1111111111111111111111111111111111111111 "$FEAT_OID" null "$NEW_OID"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 0
+want_local_head "$NEW_OID"
+want_backup "$FEAT_OID"
+
+scenario "check --head accepts an existing backup ref at the old tip"
+std_setup; std_fixtures; amend_elsewhere
+G "$WORK" update-ref "$BACKUP/$FEAT_OID" "$FEAT_OID"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 0
+want_local_head "$NEW_OID"
+want_backup "$FEAT_OID"
+
+for timeline in none null-before unrelated; do
+  scenario "check --head keeps a tip the force-push timeline doesn't list: $timeline"
+  std_setup; std_fixtures; amend_elsewhere
+  case "$timeline" in
+    none) force_pushes_fx ;;
+    null-before) force_pushes_fx null "$NEW_OID" ;;
+    unrelated) force_pushes_fx 1111111111111111111111111111111111111111 "$NEW_OID" ;;
+  esac
+  G "$WORK" worktree add "$SCEN/featwt" "$HB"
+  run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+  want_rc 2
+  want_out 'STOP oid-mismatch'
+  want_out 'holds changes the pinned head lacks'
+  want_no_out 'backup_ref'
+  want_local_head "$FEAT_OID"
+  want_no_backup
+done
+
+scenario "check --head keeps a local commit on top of a former head"
+std_setup; std_fixtures; amend_elsewhere
+G "$WORK" checkout "$HB"
+echo mine > "$WORK/mine.txt"; G "$WORK" add .; G "$WORK" commit -m C
+LOCAL_OID=$(git -C "$WORK" rev-parse HEAD)
+G "$WORK" checkout "$BB"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 2
+want_out 'STOP oid-mismatch'
+want_local_head "$LOCAL_OID"
+want_no_backup
+
+for busy in untracked merge lock index-lock rebase; do
+  scenario "check --head leaves a former head whose worktree is busy: $busy"
+  std_setup; std_fixtures; amend_elsewhere
+  if [ "$busy" = rebase ]; then
+    pause_head_rebase --merge
+  else
+    G "$WORK" worktree add "$SCEN/featwt" "$HB"
+  fi
+  case "$busy" in
+    untracked) echo scratch > "$SCEN/featwt/notes.txt"; want="STOP dirty-tree" ;;
+    merge)
+      p=$(git -C "$SCEN/featwt" rev-parse --git-path MERGE_HEAD)
+      (cd "$SCEN/featwt" && echo "$FEAT_OID" > "$p"); want="STOP op-in-progress" ;;
+    lock) G "$WORK" worktree lock "$SCEN/featwt"; want="STOP worktree-busy" ;;
+    index-lock)
+      p=$(git -C "$SCEN/featwt" rev-parse --git-path index.lock)
+      (cd "$SCEN/featwt" && : > "$p"); want="STOP worktree-busy" ;;
+    rebase) want="STOP op-in-progress" ;;
+  esac
+  run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+  want_rc 2
+  want_out "$want"
+  want_no_out 'backup_ref'
+  want_local_head "$FEAT_OID"
+  want_no_backup
+done
+
+scenario "an ignored file in the way stops the former-head move after the backup"
+std_setup; std_fixtures; amend_elsewhere
+G "$WORK" worktree add "$SCEN/featwt" "$HB"
+echo added.txt >> "$WORK/.git/info/exclude"
+echo mine > "$SCEN/featwt/added.txt"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 2
+want_out 'STOP ignored-clobber'
+want_out "\"backup_ref\":\"$BACKUP/$FEAT_OID\""
+want_local_head "$FEAT_OID"
+[ "$(cat "$SCEN/featwt/added.txt")" = mine ] && ok || bad "the ignored file was overwritten"
+[ "$(git -C "$SCEN/featwt" rev-parse HEAD)" = "$FEAT_OID" ] && ok || bad "the head worktree moved"
+
+scenario "a backup ref that can't be written stops the former-head move"
+std_setup; std_fixtures; amend_elsewhere
+G "$WORK" update-ref "$BACKUP" "$FEAT_OID"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 2
+want_out 'STOP backup-failed'
+want_out "$BACKUP/$FEAT_OID"
+want_no_out 'backup_ref'
+want_local_head "$FEAT_OID"
+
+scenario "a backup ref at another commit stops the former-head move"
+std_setup; std_fixtures; amend_elsewhere
+G "$WORK" update-ref "$BACKUP/$FEAT_OID" "$BASE_PRE"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 2
+want_out 'STOP backup-failed'
+want_local_head "$FEAT_OID"
+[ "$(git -C "$WORK" rev-parse "$BACKUP/$FEAT_OID")" = "$BASE_PRE" ] && ok || bad "the existing backup ref changed"
+
+scenario "a failed force-push timeline read moves nothing"
+std_setup; std_fixtures; amend_elsewhere
+echo 'api graphql' > "$FIX/fail-graphql"
+echo 'GraphQL: Could not resolve to a PullRequest with the number of 83. (repository.pullRequest)' > "$FIX/gh-stderr"
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 4
+want_out 'LOOKUP_FAILED force-pushes'
+want_local_head "$FEAT_OID"
+want_no_backup
+
+scenario "an unparseable force-push commit moves nothing"
+std_setup; std_fixtures; amend_elsewhere
+force_pushes_fx "$FEAT_OID" not-an-oid
+run_sm "${CHECK_PIN[@]}" --head "$NEW_OID"
+want_rc 4
+want_out 'LOOKUP_FAILED force-pushes'
+want_local_head "$FEAT_OID"
+want_no_backup
+
+# The race after the first checks: a commit lands in the head worktree
+# while the backup is written. The recheck must see it.
+RACE_SHIM="$TMP/race-shim"
+mkdir -p "$RACE_SHIM"
+{
+  echo '#!/bin/bash'
+  printf 'REAL_GIT=%q\n' "$(command -v git)"
+  printf 'FIX=%q\n' "$FIX"
+  cat <<'RACEEOF'
+"$REAL_GIT" "$@"
+rc=$?
+if [ "${1:-}" = update-ref ] && [[ "${2:-}" == refs/land/superseded/* ]] && [ -f "$FIX/race-wt" ]; then
+  wt=$(cat "$FIX/race-wt")
+  echo raced > "$wt/raced.txt"
+  "$REAL_GIT" -C "$wt" add raced.txt && "$REAL_GIT" -C "$wt" commit -qm raced
+fi
+exit "$rc"
+RACEEOF
+} > "$RACE_SHIM/git"
+chmod +x "$RACE_SHIM/git"
+
+scenario "a branch that moves after the first checks stops the former-head move"
+std_setup; std_fixtures; amend_elsewhere
+G "$WORK" worktree add "$SCEN/featwt" "$HB"
+printf '%s' "$SCEN/featwt" > "$FIX/race-wt"
+run_sm_with_git_shim "$RACE_SHIM" "${CHECK_PIN[@]}" --head "$NEW_OID"
+rm -f "$FIX/race-wt"
+RACED=$(git -C "$SCEN/featwt" rev-parse HEAD)
+[ "$RACED" != "$FEAT_OID" ] && ok || bad "the race shim made no commit"
+want_rc 2
+want_out 'STOP oid-mismatch'
+want_out 'during check'
+want_out "\"backup_ref\":\"$BACKUP/$FEAT_OID\""
+want_local_head "$RACED"
+want_backup "$FEAT_OID"
+[ "$(git -C "$SCEN/featwt" log -1 --format=%s)" = raced ] && ok || bad "the head worktree was switched"
 
 scenario "a branch in a fork-owned repository can head an upstream PR: stop"
 std_setup; std_fixtures

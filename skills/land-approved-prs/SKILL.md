@@ -248,7 +248,10 @@ again and let filter 4 decide.
 
 With `--head`, `check` also creates a missing local head branch at the pinned
 head, or moves a stale one there when no local work would be lost, and reports
-`created_branch` or `synced_from`. Don't move the branch yourself.
+`created_branch` or `synced_from`. It also moves a branch left at a former head
+of the PR, as the forge's force-push record names it. It first keeps the old
+tip under a backup ref and reports it as `backup_ref`. Don't move the branch
+yourself, and don't delete a backup ref.
 
 `land` merges only when the head contains the base tip, CI is green on that
 exact head, and the base hasn't moved; otherwise it stops. `rerun` runs only
@@ -342,6 +345,10 @@ next PR's preparation still starts on its CI-wait line.
 - **`dirty-tree`:** When the primary checkout has changes, end the batch as
   "Ending Early" says, without stashing or cleaning them. When the head
   branch's worktree has them, hand back with its path.
+- **`worktree-busy`:** The head branch's worktree is locked or holds an
+  `index.lock`, so someone may be using it. Hand back with its path.
+- **`backup-failed`:** `check` couldn't keep the old tip under its backup ref,
+  so it moved nothing. Hand back with the stop's detail.
 - **`op-in-progress`:** When the primary checkout has the paused operation,
   end the batch as "Ending Early" says. When the head branch's worktree has
   it, hand back with its path. Never continue or abort the operation.

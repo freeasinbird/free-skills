@@ -49,9 +49,21 @@
 #          with no operation paused there, no worktree is rebasing the
 #          branch, and merging the local tip into --head is clean and
 #          leaves --head's tree unchanged, as a branch rebased and pushed
-#          from elsewhere leaves it. Anything else stops with nothing
-#          moved. Every result after a move carries "synced_from", the old
-#          local tip; one after a creation carries "created_branch".
+#          from elsewhere leaves it. A local tip that fails that content
+#          proof moves only when the forge lists that exact commit as the
+#          before- or after-commit of one of this PR's force pushes (read
+#          from the PR's GraphQL timeline, every page), as a branch left at
+#          an old head when the PR was amended elsewhere leaves it. That
+#          move also needs the head worktree, if any, unlocked and with no
+#          index.lock (else STOP worktree-busy), and first writes
+#          refs/land/superseded/<pr>/<old tip> create-only, accepting only
+#          an existing ref already at the old tip (else STOP backup-failed).
+#          It then repeats the local checks and moves. Nothing deletes
+#          these refs. Anything else stops with nothing moved. Every result
+#          after a move carries "synced_from", the old local tip; one after
+#          the backup carries "backup_ref"; one after a creation carries
+#          "created_branch". A failed timeline read is LOOKUP_FAILED
+#          force-pushes.
 # land    One round of the landing procedure for a base without branch
 #          protection: fetch the base. When the head is not on its tip,
 #          stop op-in-progress if a worktree is rebasing the head branch.
@@ -171,7 +183,7 @@ set -u
 PHASE="" PR="" REPO="" HEAD_OID="" BASE_REMOTE_OPT="" HEAD_REMOTE_OPT=""
 INTERVAL=10 CAP_MINUTES=15 CI_CAP_MINUTES=30 DRY_RUN=false INFRA_RETRY=false
 ONTO="" PREPARED="" DROP_WT="" HAVE_DROP_WT=false CREATED_BRANCH=false
-SYNCED_FROM=""
+SYNCED_FROM="" BACKUP_REF=""
 # Set once a --prepared run has pushed, so every later result names the
 # head it pushed and the one it replaced.
 PUSHED_HEAD="" OLD_HEAD=""
@@ -370,12 +382,14 @@ remote_urls_newline_free() { # remote_urls_newline_free <remote>
 # caller can record it with list-ready.sh --pushed before acting on a stop.
 # After prepare creates a local branch, every later result says so, so the
 # caller can delete the branch when it hands the PR back.
-# After check moves a local branch, every result names the tip it left.
+# After check moves a local branch, every result names the tip it left,
+# and after check backs up a former head, every result names the backup.
 # After rerun cancels a run, every result names it.
 pushed_fields() {
   [ -z "$PUSHED_HEAD" ] || printf ',"pushed_head":"%s","old_head_oid":"%s"' "$PUSHED_HEAD" "$OLD_HEAD"
   [ "$CREATED_BRANCH" != true ] || printf ',"created_branch":true'
   [ -z "$SYNCED_FROM" ] || printf ',"synced_from":"%s"' "$SYNCED_FROM"
+  [ -z "$BACKUP_REF" ] || printf ',"backup_ref":"%s"' "$(json_escape "$BACKUP_REF")"
   [ -z "${CANCELLED_RUNS:-}" ] || printf ',"cancelled_runs":[%s]' "$CANCELLED_RUNS"
 }
 stop() { # stop <guard> <detail>
@@ -1032,6 +1046,18 @@ op_probe() { # op_probe <dir>: returns 0 and sets OP_FOUND when one is paused
   return 1
 }
 
+head_worktree_idle() {
+  local gp
+  [ -n "$LAND_WT" ] || return 0
+  [ "$WT_MATCH_LOCKED" = false ] \
+    || stop worktree-busy "the head worktree at $LAND_WT is locked (git worktree lock); check does not move it"
+  out_exact gp git -C "$LAND_WT" rev-parse --git-path index.lock \
+    || lookup_failed op-probe "could not resolve index.lock inside $LAND_WT"
+  if (cd "$LAND_WT" && { [ -e "$gp" ] || [ -L "$gp" ]; }); then
+    stop worktree-busy "index.lock exists in the head worktree at $LAND_WT: another git command may be running there"
+  fi
+}
+
 # Parse `git worktree list --porcelain -z` NUL-aware: the output is
 # NUL-terminated fields, not paths, so the reader strips the leading
 # "worktree " keyword and pairs each path with the branch field that
@@ -1039,23 +1065,28 @@ op_probe() { # op_probe <dir>: returns 0 and sets OP_FOUND when one is paused
 # path, and a line-oriented read mis-pairs on paths holding newlines, so
 # the fields stream through a temp file into read -d ''.
 worktree_scan() { # worktree_scan <ref>: sets WT_MATCH to the unique path
-  # whose branch field is exactly <ref>, empty when none; duplicates stop
-  local want="$1" tmp field cand="" count=0
-  WT_MATCH=""
+  # whose branch field is exactly <ref>, empty when none; duplicates stop.
+  # WT_MATCH_LOCKED is true when that worktree is locked.
+  local want="$1" tmp field cand="" count=0 cand_match=false cand_locked=false
+  WT_MATCH="" WT_MATCH_LOCKED=false
   tmp=$(mktemp) || lookup_failed worktree-scan "mktemp failed"
   git worktree list --porcelain -z > "$tmp" 2>/dev/null \
     || { rm -f "$tmp"; lookup_failed worktree-scan "git worktree list failed"; }
   while IFS= read -r -d '' field; do
     case "$field" in
-      "worktree "*) cand="${field#worktree }" ;;
+      "worktree "*)
+        [ "$cand_match" = false ] || WT_MATCH_LOCKED="$cand_locked"
+        cand="${field#worktree }" cand_match=false cand_locked=false ;;
       branch*)
         if [ "$field" = "branch $want" ]; then
           count=$((count + 1))
-          WT_MATCH="$cand"
+          WT_MATCH="$cand" cand_match=true
         fi
         ;;
+      locked|"locked "*) cand_locked=true ;;
     esac
   done < "$tmp"
+  [ "$cand_match" = false ] || WT_MATCH_LOCKED="$cand_locked"
   rm -f "$tmp"
   [ "$count" -le 1 ] \
     || stop duplicate-worktree "$count worktrees check out $want; the sequence cannot choose one without leaving or moving another"
@@ -2412,7 +2443,9 @@ rerun_await_registration() { # rerun_await_registration <job-ids>
 # It moves only to the head the readiness list verified as approved, and
 # only when no local content is lost: merging the local tip into the pinned
 # head must be clean and leave the pinned head's tree unchanged. Content,
-# not git cherry, because a patch-id ignores whitespace inside a line.
+# not git cherry, because a patch-id ignores whitespace inside a line. A
+# local tip that fails that proof moves only when the forge names it
+# exactly as a former head of this PR, after a backup ref keeps it.
 check_sync_branch() {
   local local_tip head_remote tmp_ref="refs/land/sync-$PR" fetched merged rc
   [ "$FORGE_HEAD_OID" = "$HEAD_OID" ] \
@@ -2440,24 +2473,92 @@ check_sync_branch() {
   merged=$(git merge-tree --write-tree --no-messages "$HEAD_OID" "$local_tip" 2>/dev/null) || rc=$?
   [ "$rc" -le 1 ] \
     || lookup_failed merge-tree "could not merge local $BRANCH at $local_tip with $HEAD_OID to compare their content (git merge-tree --write-tree needs git 2.38)"
-  [ "$rc" -eq 0 ] && [ "$(printf '%s\n' "$merged" | head -n 1)" = "$(git rev-parse "$HEAD_OID^{tree}")" ] \
+  if [ "$rc" -eq 0 ] && [ "$(printf '%s\n' "$merged" | head -n 1)" = "$(git rev-parse "$HEAD_OID^{tree}")" ]; then
+    worktree_scan "refs/heads/$BRANCH"; LAND_WT="$WT_MATCH"
+    head_rebase_check
+    head_worktree_clean "$local_tip"
+    check_move_branch "$local_tip"
+    echo "land.sh: moved local $BRANCH from $local_tip to the pinned head $HEAD_OID, which already holds all of its content" >&2
+    return 0
+  fi
+  former_head_listed "$local_tip" \
     || stop oid-mismatch "local $BRANCH is $local_tip, not the pinned head $HEAD_OID, and holds changes the pinned head lacks, so check did not move it"
+  former_head_guards "$local_tip"
+  superseded_backup "$local_tip"
+  former_head_guards "$local_tip"
+  check_move_branch "$local_tip"
+  echo "land.sh: moved local $BRANCH from $local_tip, a former head of PR $PR, to the pinned head $HEAD_OID; $BACKUP_REF keeps the old tip" >&2
+}
+
+head_worktree_clean() { # head_worktree_clean <local-tip>
+  [ -n "$LAND_WT" ] || return 0
+  [ -z "$(git -C "$LAND_WT" status -uall --porcelain 2>/dev/null || echo unreadable)" ] \
+    || stop dirty-tree "the head worktree at $LAND_WT has uncommitted changes or could not be read; check does not move it from $1 to the pinned head $HEAD_OID under them"
+  if op_probe "$LAND_WT"; then
+    stop op-in-progress "$OP_FOUND exists in the head worktree at $LAND_WT"
+  fi
+}
+
+# Every fact the former-head move needs from this checkout. It runs before
+# the backup and again right before the move.
+former_head_guards() { # former_head_guards <local-tip>
+  local cur
+  cur=$(git rev-parse --verify --quiet "refs/heads/$BRANCH^{commit}")
+  [ "$cur" = "$1" ] \
+    || stop oid-mismatch "local $BRANCH moved from $1 to ${cur:-nothing} during check, so check did not move it"
   worktree_scan "refs/heads/$BRANCH"; LAND_WT="$WT_MATCH"
   head_rebase_check
-  if [ -n "$LAND_WT" ]; then
-    [ -z "$(git -C "$LAND_WT" status -uall --porcelain 2>/dev/null || echo unreadable)" ] \
-      || stop dirty-tree "the head worktree at $LAND_WT has uncommitted changes or could not be read; check does not move it from $local_tip to the pinned head $HEAD_OID under them"
-    if op_probe "$LAND_WT"; then
-      stop op-in-progress "$OP_FOUND exists in the head worktree at $LAND_WT"
-    fi
-  fi
-  if ! land_move_branch "$local_tip" "$HEAD_OID"; then
+  head_worktree_clean "$1"
+  head_worktree_idle
+}
+
+check_move_branch() { # check_move_branch <local-tip>
+  if ! land_move_branch "$1" "$HEAD_OID"; then
     [ "$MOVE_IGNORED" = false ] \
       || stop ignored-clobber "moving the head worktree at $LAND_WT to the pinned head $HEAD_OID would overwrite or remove ignored files, so nothing moved; move them aside, then run check again: $MOVE_ERR"
-    stop oid-mismatch "could not move local $BRANCH from $local_tip to the pinned head $HEAD_OID; it is $(git rev-parse --verify --quiet "refs/heads/$BRANCH" || echo unreadable) now, so inspect it by hand: $MOVE_ERR"
+    stop oid-mismatch "could not move local $BRANCH from $1 to the pinned head $HEAD_OID; it is $(git rev-parse --verify --quiet "refs/heads/$BRANCH" || echo unreadable) now, so inspect it by hand: $MOVE_ERR"
   fi
-  SYNCED_FROM="$local_tip"
-  echo "land.sh: moved local $BRANCH from $local_tip to the pinned head $HEAD_OID, which already holds all of its content" >&2
+  SYNCED_FROM="$1"
+}
+
+# Does the forge list <oid> exactly as the before- or after-commit of one of
+# this PR's force pushes? Prior publication elsewhere proves nothing about
+# this PR. Page on pageInfo, never totalCount: with the type filter,
+# totalCount can count events the filter drops. The query is
+# landed-since.sh's, copied rather than shared.
+former_head_listed() { # former_head_listed <oid>
+  local listed o found=1
+  listed=$(gh_read api graphql --paginate -f owner="${REPO%%/*}" -f name="${REPO#*/}" -F number="$PR" -f query='
+    query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
+      repository(owner: $owner, name: $name) {
+        pullRequest(number: $number) {
+          timelineItems(first: 100, after: $endCursor, itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT]) {
+            pageInfo { hasNextPage endCursor }
+            nodes { ... on HeadRefForcePushedEvent { beforeCommit { oid } afterCommit { oid } } }
+          }
+        }
+      }
+    }' --jq '.data.repository.pullRequest.timelineItems.nodes[] | (.beforeCommit.oid, .afterCommit.oid) | values') \
+    || lookup_failed force-pushes "could not read PR $PR's force pushes"
+  while IFS= read -r o; do
+    [ -n "$o" ] || continue
+    case "$o" in *[!0-9a-f]*) lookup_failed force-pushes "unparseable force-push commit '$o'" ;; esac
+    [ "${#o}" -eq 40 ] || lookup_failed force-pushes "unparseable force-push commit '$o'"
+    [ "$o" != "$1" ] || found=0
+  done <<< "$listed"
+  return "$found"
+}
+
+# Keep the old tip at refs/land/superseded/<pr>/<oid> before moving the
+# branch off it. Create-only: an existing ref counts only when it already
+# holds <oid>. Nothing deletes these refs.
+superseded_backup() { # superseded_backup <oid>
+  local ref="refs/land/superseded/$PR/$1" got err
+  err=$(git update-ref "$ref" "$1" "" 2>&1 >/dev/null | tr -d '\0' | tr '\n\t' '  ' | tail -c 300)
+  got=$(git rev-parse --verify --quiet "$ref" 2>/dev/null)
+  [ "$got" = "$1" ] \
+    || stop backup-failed "could not keep the old tip $1 at $ref, so check did not move local $BRANCH: ${err:-the ref holds ${got:-nothing}}"
+  BACKUP_REF="$ref"
 }
 
 # --- phases -----------------------------------------------------------------
