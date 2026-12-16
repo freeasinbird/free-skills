@@ -365,6 +365,7 @@ with every number in it, so nothing is resolved again from a tracker's text:
   (`references/survey.md` §planned).
 - **The window, the cap on each machine, and the review brake**
   (`references/run.md` §limit), computed fresh, even while a batch runs here.
+  Mark the default cap as a default, and leave a guide's caps to the guide.
 - **The planner models by kind,** as issue numbers, since a list of issues
   carries no tracker (§planner-models).
 - **The implementer model,** when the owner names one.
@@ -377,6 +378,9 @@ Repeat a failed or unreadable default tip on every Start bullet.
 Put these on the one Run line under Details, once for all Start actions:
 
 - **Machines:** Those behind the window, and that the wake isn't tested yet.
+- **The actual caps:** Where the guide caps a machine, give each machine's cap
+  and its source, such as "at most 2 on studio (guide) and 3 on laptop", and
+  any share the guide sets.
 - **The shared limit:** Units of every Start action run as one batch under one
   window, cap, and brake. If a batch is running by then, its units join it and
   run under that batch's numbers; when one runs now, show its numbers too.
@@ -617,7 +621,7 @@ steps, and they run only once the owner agrees to them.
   - Units: one planner on the session model.
   - Outside: the planner edits #44 and posts a plan comment.
 - **G. Start the batch**
-  - Request: `Plan and handle #21, #9, and #15, with #15 already planned, window of 6, at most 3 on each, review brake at 12, planners on claude-fable-5-2 for #9.`
+  - Request: `Plan and handle #21, #9, and #15, with #15 already planned, window of 6, at most 3 on each by default, review brake at 12, planners on claude-fable-5-2 for #9.`
   - Units: 2 planners: claude-fable-5-2 for #9 (contract), the session model for #21. Implementers on the session model.
   - Outside: plan comments, claims, branches, and PRs on the three units.
 - **H. Tick one Exit item**

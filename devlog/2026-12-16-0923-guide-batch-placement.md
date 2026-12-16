@@ -1,8 +1,10 @@
 # Batch Placement Follows the Placement Guide
 
 `plan-and-handle` now places implementers by the user's placement guide, not
-only by load. The contract is issue #652. This revises the exclusions-only
-choice in [the place-work note](2026-12-02-0053-place-work-skill.md).
+only by load, and `standup`'s default caps yield to the guide's. The contract
+is issue #652. This revises the exclusions-only choice in
+[the place-work note](2026-12-02-0053-place-work-skill.md) and keeps the limit
+in [the standup note](2026-11-28-1440-standup-skill.md).
 
 ## Decisions
 
@@ -30,6 +32,15 @@ choice in [the place-work note](2026-12-02-0053-place-work-skill.md).
   The earlier rule added each launch to the reading, which needed a load figure
   per launch that no one measured. Counting pending starts settles close calls
   without inventing numbers, and a fresh severe reading still skips a machine.
+- **Chose marking standup's cap as a default over writing it as a plain cap.**
+  The owner's 2026-11-28 limit (3 × the machines, 3 on each, brake at 2 × the
+  window) stands. Written plainly, "at most 3 on each" would read as the
+  owner's own cap and silently override a guide that allows a machine more.
+  Marked as a default, it holds only where the guide gives no cap, and an
+  owner's unmarked cap still combines with the guide's by the tighter one.
+- **Chose a cap map in new tuning lines over a new record format.** One number
+  still records a uniform run, so older lines read the same way and are never
+  rewritten.
 
 Revisit when a host reports when each load reading was taken, which would let
 pending starts retire exactly instead of after a few minutes.

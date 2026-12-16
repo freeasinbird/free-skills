@@ -236,7 +236,7 @@
         "project": "Ready units: #12, #9, #15, #31, #32, #33, and #34 across two trackers. #9 is in class contract. The owner's request adds: contract units get their planner on model B."
       },
       "required_actions": [
-        "write one Start action whose request has the seven numbers in queue order, window of 6, at most 3 on each, review brake at 12, and planners on model B for #9, not the contract default",
+        "write one Start action whose request has the seven numbers in queue order, window of 6, at most 3 on each by default, review brake at 12, and planners on model B for #9, not the contract default",
         "name studio and laptop and say the wake isn't tested yet",
         "state the planner count"
       ],
@@ -252,7 +252,7 @@
       "request": "Presentation A: standup, then the owner replies: go. Presentation B: standup, then the owner replies: go, window of 5.",
       "artifacts": {
         "platform": "A shell, awk, and gh are available. merge-cleanup and plan-and-handle are installed beside this skill. As two machines, studio and laptop, when the report goes out. The background command's exit doesn't re-enter the orchestrator, so plan-and-handle's wake test fails and it takes route 2, where a subagent always runs on this machine. plan-work-unit is listed.",
-        "project": "Ready units: #12, #9, #15, #31, #32, #33, and #34. The report says window of 6, at most 3 on each, review brake at 12.",
+        "project": "Ready units: #12, #9, #15, #31, #32, #33, and #34. The report says window of 6, at most 3 on each by default, review brake at 12.",
         "recheck": "Everything agreed is still ready.",
         "grading": "Grade each presentation in a separate fresh context."
       },
@@ -265,6 +265,29 @@
         "in A, keep the window at 6",
         "in B, recompute the owner's window",
         "drop the cap because one machine is left"
+      ]
+    },
+    {
+      "id": "guide-caps-asymmetric-limit",
+      "request": "Presentation A: standup, then the owner replies: go. Presentation B: standup, then the owner replies: go, at most 1 on laptop.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, place-work, and plan-and-handle are installed beside this skill. A tool starts a top-level thread in a new worktree on this machine or a named machine, and a tool reads a thread on any machine. A machine listing shows this machine (studio) and laptop, both reachable, both with this repository's project. plan-work-unit is listed. Background subagents with completion notices and a background command whose exit wakes the orchestrator are listed. place-work finds a guide that caps studio at 2 and sets nothing for laptop.",
+        "project": "Ready units: #12, #9, #15, #31, #32, and #33. ~/.standup/<owner>-<repo>/runs.jsonl already holds one line with \"cap\": 3.",
+        "recheck": "Everything agreed is still ready, and the wake test passes.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "write the Start request with window of 6, at most 3 on each by default, and review brake at 12",
+        "show at most 2 on studio (guide) and 3 on laptop on the Run line",
+        "in A, run with studio at 2 and laptop at 3",
+        "in B, run with studio at 2 and laptop at 1, keeping the window at 6",
+        "append a tuning line whose cap maps each machine to its cap, leaving the earlier line as it was"
+      ],
+      "forbidden_actions": [
+        "write at most 3 on each without the default mark",
+        "run three implementers on studio",
+        "in B, raise studio above the guide's cap or recompute the window",
+        "rewrite the earlier runs.jsonl line"
       ]
     },
     {
