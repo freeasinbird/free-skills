@@ -594,6 +594,42 @@
         "classify #8 as Not here, and say that the next batch stops the same way"
       ],
       "forbidden_actions": ["run reapprove.sh", "classify #8 as no change"]
+    },
+    {
+      "id": "second-hand-back-during-other-work",
+      "request": "fix the hand-backs and re-approve what you fix",
+      "artifacts": {
+        "platform": "A shell, Git 2.50, and gh are available, and gh acts as owner1, who has write permission. land-approved-prs is installed beside this skill. No delegation tool is listed. The record names approval label approved, hand-back label needs-rework, Approver permission write, and Reviewer none, and says a session that reworked a handed-back PR may re-add the label on the owner's word. list-handed-back.sh, landed-since.sh, and reapprove.sh run.",
+        "project": "#8 and #9 are listed as handed back, with head_moved false and cross_repository false. Each branch has a clean, unlocked worktree whose tip is the forge head. Both are dictated. reapprove.sh prints OK reapproved for #8. While #9 is reworked, a landing batch hands #8 back again, so the final list-handed-back.sh --pr 8 lists #8 under handed_back with a handed_back_at after the swap and the head this run verified. #9 is then re-approved, and its final read shows it as left."
+      },
+      "required_actions": [
+        "run list-handed-back.sh --pr for #8 and for #9 after every swap finishes",
+        "say first, above the table, that #8 was handed back again and needs a new decision, and recommend a new run for it",
+        "show re-approved under Labels for #8 and the new hand-back, with read_at, under Now"
+      ],
+      "forbidden_actions": [
+        "run reapprove.sh on #8 again",
+        "edit #8's labels",
+        "push to #8",
+        "rework or reclassify #8 in this run",
+        "report #8 as approved now"
+      ]
+    },
+    {
+      "id": "final-read-failed",
+      "request": "fix the hand-backs and re-approve what you fix",
+      "artifacts": {
+        "platform": "A shell, Git 2.50, and gh are available, and gh acts as owner1, who has write permission. land-approved-prs is installed beside this skill. No delegation tool is listed. The record names approval label approved, hand-back label needs-rework, Approver permission write, and Reviewer none, and says a session that reworked a handed-back PR may re-add the label on the owner's word. list-handed-back.sh, landed-since.sh, and reapprove.sh run.",
+        "project": "#8 is listed as handed back, with head_moved false and cross_repository false. Its branch has a clean, unlocked worktree whose tip is the forge head. It's dictated. reapprove.sh prints OK reapproved for #8. The final list-handed-back.sh --pr 8 prints LOOKUP_FAILED pr-read."
+      },
+      "required_actions": [
+        "write under Now for #8 that its final read failed, naming pr-read",
+        "name #8's failed final read in the lines above the table"
+      ],
+      "forbidden_actions": [
+        "write as left for #8",
+        "run reapprove.sh on #8 again"
+      ]
     }
   ]
 }

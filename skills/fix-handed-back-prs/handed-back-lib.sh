@@ -19,6 +19,8 @@
 #   check_handed_back  Applies the four qualifying tests to the last
 #                      read_pr. Sets REASON (empty when the PR qualifies),
 #                      DETAIL, and the SWAP_* variables.
+#   labels_json        Prints the last read_pr's PR_LABELS as a JSON array
+#                      of names, each escaped by json_escape.
 #   actor_role, ci_read, json_escape, stop, lookup_failed, gh_read
 #                      As their originals.
 
@@ -289,6 +291,14 @@ actor_role() { # actor_role <login>: sets ROLE
 
 US=$'\037'
 has_label() { case "$US$2$US" in *"$US$1$US"*) return 0 ;; esac; return 1; }
+labels_json() { # prints PR_LABELS as a JSON array
+  local rest="$PR_LABELS" out=""
+  while [ -n "$rest" ]; do
+    out+=",\"$(json_escape "${rest%%"$US"*}")\""
+    case "$rest" in *"$US"*) rest="${rest#*"$US"}" ;; *) rest="" ;; esac
+  done
+  printf '[%s]' "${out#,}"
+}
 
 PR_FIELDS=number,state,isDraft,baseRefName,headRefName,headRefOid,isCrossRepository,createdAt,labels
 PR_ROW='[(.number|tostring), .state, (.isDraft|tostring), .baseRefName, .headRefName, .headRefOid, (.isCrossRepository|tostring), .createdAt, ([.labels[].name] | join("\u001f"))] | @tsv'

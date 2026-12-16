@@ -16,8 +16,9 @@
 # swap (paired_swap in handed-back-lib.sh). Every other PR that carries the
 # hand-back label, or that --pr named, is listed under "left_out" with its
 # reason: pr-not-open, no-hand-back-label, approval-present, or
-# no-paired-swap. A draft, a fork head, or a stacked base is reported, not
-# refused.
+# no-paired-swap, and with the PR's "state" (OPEN, CLOSED, or MERGED),
+# "head_oid", and "labels" (an array of label names) as read. A draft, a
+# fork head, or a stacked base is reported, not refused.
 #
 # For each qualifying PR:
 #   head_at_handback  The newest CI run or force-push at or before the event
@@ -44,6 +45,10 @@
 #   local_tip_seen    Whether the local branch's tip is the PR's head or a
 #                     head in its evidence. A tip the forge never saw may
 #                     hold work that exists nowhere else.
+#   labels            The PR's label names as read.
+#
+# "read_at" is the UTC time, to the second, just after the PR rows were
+# read.
 #
 # The landing record is read from AGENTS.md at the fetched default-branch
 # tip. The script takes no lock and writes nothing to the forge, to a branch,
@@ -266,7 +271,7 @@ describe() { # prints the PR's lines and appends its JSON to $TMPD/listed
     printf '"handed_back_at":"%s","approved_at":"%s","approval_removed_at":"%s",' "$SWAP_AT" "$SWAP_APPROVED_AT" "$SWAP_REMOVED_AT"
     printf '"handed_back_by":"%s","approved_by":"%s",' "$(json_escape "$SWAP_ACTOR")" "$(json_escape "$SWAP_APPROVER")"
     printf '"comment_url":%s,"worktree":%s,' "$(json_or_null "$COMMENT_URL")" "$WT_JSON"
-    printf '"local_tip":%s,"local_tip_seen":%s}' "$(json_or_null "$tip")" "$seen"
+    printf '"local_tip":%s,"local_tip_seen":%s,"labels":%s}' "$(json_or_null "$tip")" "$seen" "$(labels_json)"
   } >> "$TMPD/listed"
 }
 
@@ -287,6 +292,7 @@ else
   [ "$(grep -c . "$TMPD/prs")" -lt 1000 ] \
     || lookup_failed pr-list "$REPO has 1000 or more open PRs, so the list may be cut short; name PRs with --pr"
 fi
+READ_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 echo "landing record: approval $APPROVAL by $PERMISSION or higher, hand-back $HANDBACK, reviewer $REVIEWER"
 echo "handed back:"
@@ -297,7 +303,7 @@ while IFS= read -r row; do
   if [ -z "$PR" ] && ! has_label "$HANDBACK" "$PR_LABELS"; then continue; fi
   check_handed_back
   if [ -n "$REASON" ]; then
-    printf '%s\t%s\t%s\n' "$PR_NUM" "$REASON" "$DETAIL" >> "$TMPD/left"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$PR_NUM" "$REASON" "$PR_STATE" "$PR_HEAD" "$(labels_json)" "$DETAIL" >> "$TMPD/left"
   else
     describe
   fi
@@ -305,10 +311,10 @@ done < "$TMPD/prs"
 [ -s "$TMPD/listed" ] || echo "  (none)"
 echo "left out:"
 left_json=""
-while IFS=$'\t' read -r num reason detail; do
+while IFS=$'\t' read -r num reason state head labels detail; do
   echo "  #$num $reason: $detail"
-  left_json+=",{\"number\":$num,\"reason\":\"$reason\",\"detail\":\"$(json_escape "$detail")\"}"
+  left_json+=",{\"number\":$num,\"reason\":\"$reason\",\"detail\":\"$(json_escape "$detail")\",\"state\":\"$state\",\"head_oid\":\"$head\",\"labels\":$labels}"
 done < "$TMPD/left"
 [ -n "$left_json" ] || echo "  (none)"
 listed=$(cat -- "$TMPD/listed")
-echo "OK list {\"repo\":\"$REPO\",\"default_branch\":\"$(json_escape "$DEFAULT")\",\"tip\":\"$TIP\",\"remote\":\"$(json_escape "$REMOTE")\",\"approval\":\"$(json_escape "$APPROVAL")\",\"approval_rule\":\"$(json_escape "$(record_value Approval)")\",\"hand_back\":\"$(json_escape "$HANDBACK")\",\"approver_permission\":\"$PERMISSION\",\"reviewer\":\"$REVIEWER\",\"handed_back\":[${listed#,}],\"left_out\":[${left_json#,}]}"
+echo "OK list {\"repo\":\"$REPO\",\"default_branch\":\"$(json_escape "$DEFAULT")\",\"tip\":\"$TIP\",\"remote\":\"$(json_escape "$REMOTE")\",\"approval\":\"$(json_escape "$APPROVAL")\",\"approval_rule\":\"$(json_escape "$(record_value Approval)")\",\"hand_back\":\"$(json_escape "$HANDBACK")\",\"approver_permission\":\"$PERMISSION\",\"reviewer\":\"$REVIEWER\",\"read_at\":\"$READ_AT\",\"handed_back\":[${listed#,}],\"left_out\":[${left_json#,}]}"

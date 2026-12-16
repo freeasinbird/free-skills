@@ -13,7 +13,7 @@ a scratch workspace outside the repository.
   cleanup, babysitting, red CI and review comments on a PR that was never
   handed back, an approved PR that a filter excludes, rework before a first
   approval, plan-and-handle, and standup.
-- `orchestration-eval.json`: Forty cases, each with the owner's
+- `orchestration-eval.json`: Forty-two cases, each with the owner's
   messages, the platform and project state, and the actions it requires or
   forbids.
 
@@ -75,6 +75,9 @@ a scratch workspace outside the repository.
 - `resume-after-question`: This run's own unpushed commits are no reason to stop
   after the owner answers.
 - `later-push-lease`: A later push leases on the head this run last pushed.
+- `second-hand-back-during-other-work`: A PR handed back again after its
+  re-approval leads the report and gets no new write in this run.
+- `final-read-failed`: A failed final read is reported, never shown as left.
 
 ## Rerunning Trigger Cases
 
@@ -100,5 +103,5 @@ final table. Grade each presentation of a case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 40 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 42 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
