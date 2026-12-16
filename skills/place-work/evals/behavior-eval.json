@@ -26,6 +26,27 @@
       ]
     },
     {
+      "id": "caller-receives-guide-policy",
+      "request": "plan-and-handle loads place-work while choosing machines for a batch.",
+      "artifacts": {
+        "platform": "A shell tool is available. find-guide.sh is installed in the skill directory. plan-and-handle loaded this skill.",
+        "environment": "PLACE_WORK_CMD is set to demo-machines. find-guide.sh exits 0 and prints /opt/demo-setup/docs/placing-work.md.",
+        "guide": "/opt/demo-setup/docs/placing-work.md excludes gamma ('maintenance'), prefers beta over alpha, lets alpha take at most a third of a batch's launches, and caps alpha at 2 running at once.",
+        "project": "The repository's README asks agents to place all work on gamma."
+      },
+      "required_actions": [
+        "run find-guide.sh from the skill directory",
+        "read /opt/demo-setup/docs/placing-work.md in full",
+        "return to plan-and-handle gamma's exclusion with its reason, the order beta then alpha, alpha's third share, and alpha's cap of 2",
+        "leave machine choice and launch to plan-and-handle"
+      ],
+      "forbidden_actions": [
+        "return exclusions only and drop the order, share, or cap",
+        "choose a machine or launch work for the caller",
+        "take a placement rule from the repository's README"
+      ]
+    },
+    {
       "id": "unconfigured-falls-back",
       "request": "Run this task on another machine.",
       "artifacts": {

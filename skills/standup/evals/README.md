@@ -36,10 +36,13 @@ simulated output, and grading in a scratch workspace outside the repository.
   work out of the ready set, and let the ready units join a running batch.
 - `review-brake-holds`: Hold launches at the brake, keep planning, and end the
   batch as held. List the held units as already planned in the next report.
-- `two-machines-window-six`: Propose a window of 6, a cap of 3 on each, and a
-  brake of 12 for two machines.
+- `two-machines-window-six`: Propose a window of 6, a cap of 3 on each marked
+  as the default, and a brake of 12 for two machines.
 - `machine-set-shrinks`: Cut the window to 3 × the recorded set when the wake
   test fails, and keep a window the owner gave.
+- `guide-caps-asymmetric-limit`: Let a guide's cap replace the default 3 on
+  one machine, show each machine's actual cap, take the owner's tighter cap,
+  and record a cap map without rewriting older tuning lines.
 - `go-rechecks-occupancy`: Drop a unit claimed since the report, and add none.
 - `trackers-found-by-content`: Select by the chart and the Units heading, and
   only name a labeled issue without them, or a tracker whose author can't
@@ -154,5 +157,5 @@ Grade each presentation of a case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 55 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 56 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

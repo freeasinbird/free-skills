@@ -233,9 +233,9 @@ that waits on another starts by itself when that one finishes
 (`references/run.md` §order). A Together action runs outside that order, one
 step at a time, under `references/run.md` §together.
 
-Set the batch's window, cap, and brake as `references/run.md` §limit says: a
-window of 3 × the number of machines, with a cap of 3 on each. The owner can
-change any of them.
+Set the batch's window, caps, and brake as `references/run.md` §limit says: a
+window of 3 × the number of machines, with a cap of 3 on each machine that a
+placement guide doesn't cap. The owner can change any of them.
 
 ## Final Report
 

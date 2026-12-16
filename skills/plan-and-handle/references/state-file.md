@@ -22,7 +22,13 @@ Record for the batch:
   task or process ID.
 - When the opening message has a Machines line: the qualifying machines, and
   each left-out or dropped machine with its reason.
-- Any per-machine cap, with or without a Machines line.
+- Each machine's cap with its source (request, default, or guide), with or
+  without a Machines line.
+- When `place-work` found a guide: its order, share ceilings, caps, and
+  cadence as it returned them, or that it gave exclusions only.
+- Where a share applies, each machine's launch count and spent turns, and the
+  batch's known and unknown launches, updated at each launch.
+- Each pending start, with its machine and launch time, until it retires.
 - When the request gives a review brake: its number, the landing record's
   mechanism and labels, and each count with its time and the oldest waiting
   PR with its creation time.
@@ -123,7 +129,9 @@ Then follow these rules:
   question until the owner answers. A file with no candidate rules means no
   candidate.
 - **The recorded machines stand.** Don't list machines again, and never
-  re-add a dropped machine.
+  re-add a dropped machine. The recorded guide policy, caps, launch counts,
+  spent turns, and pending starts stand too; don't read the guide again.
+  Retire a recorded pending start only as `SKILL.md`, Place Each Launch, says.
 - **The recorded brake stands.** Read the count again before the next launch;
   never reuse a recorded one. A unit held at the brake resumes only as
   `references/review-brake.md` §review-brake says.

@@ -660,31 +660,42 @@ a recheck of its own. The whole action waits, a close's ticks included.
 ## §limit
 
 The owner set the limit on 2026-11-28: a window of 3 × the number of machines,
-with a cap of 3 on each.
+with a cap of 3 on each. A placement guide's cap replaces that default on the
+machines it caps.
 
 | Number        | Value                                                                  | With two machines |
 | ------------- | ---------------------------------------------------------------------- | ----------------- |
 | Window        | 3 × the machines in the set                                            | 6                 |
-| Cap           | 3 on each machine                                                      | 3                 |
+| Cap           | The guide's cap on a machine, or 3 where it gives none                 | 3 on each         |
 | Review brake  | 2 × the window                                                         | 12                |
 | Planner count | The listed units not yet planned (they don't count against the window) |                   |
 
 - **Machines.** A machine counts when it qualifies under "Choose the Machines"
-  in `plan-and-handle`. With no machine tool, the set is this machine alone.
-  Words such as "only on X" narrow the set first, and go in the request.
-- **In the report,** compute the number from a read-only machine listing with
-  those rules, as if the wake test will pass.
+  in `plan-and-handle`, with any `place-work` guide applied. With no machine
+  tool, the set is this machine alone. Words such as "only on X" narrow the
+  set first, and go in the request.
+- **Mark the default cap as a default.** Write it in the request as "at most 3
+  on each by default", so `plan-and-handle` holds 3 only where the guide gives
+  no cap. Write a cap the owner gave without the mark. Where both the owner
+  and the guide cap a machine, the tighter one holds.
+- **In the report,** compute the numbers from a read-only machine listing with
+  those rules, as if the wake test will pass. Run `place-work`'s lookup and
+  read its guide, read-only, so its exclusions and caps count.
 - **At launch,** `plan-and-handle` tests its wake and records its machines. If
   the recorded set differs from the report's, set the window to 3 × the
-  recorded set and the brake to 2 × that window. Keep the cap at 3. Say so in
-  the opening message, before any planner starts.
+  recorded set and the brake to 2 × that window. Keep each machine's cap. Say
+  so in the opening message, before any planner starts.
 - **The owner's numbers win.** A window the owner gave isn't recomputed, and
-  leaves the cap at 3 unless they change it too. The brake follows the window
-  unless they gave a brake.
+  leaves the caps as they were unless they change them too. The brake follows
+  the window unless they gave a brake.
 - **Write the cap into the request even with one machine,** so
   `plan-and-handle` holds it there.
-- **Mid-run,** a dropped machine leaves the window alone. The cap keeps the
-  remaining machines at 3 each.
+- **Mid-run,** a dropped machine leaves the window alone. The caps keep the
+  remaining machines where they were.
+- **When every allowed slot is full,** the next unit waits for a running unit
+  to free one; a larger window adds no room on a capped machine. When nothing
+  running can free one, `plan-and-handle` reports the limit that blocks the
+  queue and asks the owner, who can change a number.
 
 **One batch at a time.** All Start actions share one batch and these numbers:
 
@@ -745,9 +756,12 @@ machine that runs the standup, creating the directory if needed:
 
 - **One line.** The example is spread out to read. Write it on one line, with a
   JSON encoder, and only these fields. No titles and no issue text.
-- **Load:** The reading the host reported at that launch, as a short string,
-  or `null` when it reports none. With one machine, read it at each launch too
-  where the host reports it.
+- **Cap:** One number when every machine had the same cap. Otherwise an
+  object from each machine to its cap, such as `{"studio": 2, "laptop": 3}`.
+  Read older lines' single number the same way; never rewrite them.
+- **Load:** The reading the host reported at that launch, as a short string
+  that names any severe pressure, or `null` when it reports none. With one
+  machine, read it at each launch too where the host reports it.
 - **Sources:** The batch's state file, the `at` time in the handoff marker in
   the PR's body, and the PR's merge time, `null` until merged. When the marker
   has no usable `at` or is gone, use the state file's handoff time, or your own

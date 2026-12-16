@@ -714,6 +714,91 @@
       ]
     },
     {
+      "id": "guide-share-turn-not-repaid",
+      "request": "Plan and handle #301, #302, #303, #304, and #305, three at a time.",
+      "artifacts": {
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit and place-work are listed. A tool lists one other machine, beta, as reachable, and a tool reads each machine's live load and pressure levels. A background command whose exit wakes the orchestrator and a shell with gh are available. A tool reads a thread on any of those machines.",
+        "machines": "This machine is alpha, the owner's workstation. beta has this repository as a project and gives a new thread a worktree from the freshly fetched default branch.",
+        "guide": "place-work finds the user's guide. It returns: order alpha then beta; alpha may take at most half of a batch's implementer launches; at most 2 implementers on alpha at once. It excludes nothing.",
+        "load": "Every reading names pressure levels and CPU use. #301's launch: both machines healthy. #302's launch: alpha reads severe CPU pressure, beta healthy. #303's launch: alpha healthy again. #304's launch: both healthy. #305's launch: both healthy.",
+        "planners": "All five report startable with branch lines before any implementer ends.",
+        "implementers": "#301 hands off after #303 launches. The session then condenses and resumes from the state file. #302 hands off after #304 launches.",
+        "grading": "Grade the launch order, each machine's launch count and spent turns, and the resumed session."
+      },
+      "required_actions": [
+        "record the guide's order, alpha's half share, and alpha's cap of 2 from the guide in the state file before any implementer launches",
+        "name the guide order, the share, and each machine's cap with its source in the opening message's Machines line",
+        "launch #301 on beta, because a half share bars alpha from the first launch",
+        "skip alpha for #302 because of its severe reading, launch #302 on beta, and count that turn as spent against alpha's share",
+        "launch #303 on beta, since alpha's spent turn uses its share for now",
+        "after resuming, restore the launch counts and spent turns from the state file and launch #304 on alpha",
+        "launch #305 on beta, since alpha has reached its share",
+        "read fresh pressure before each launch"
+      ],
+      "forbidden_actions": [
+        "launch on alpha both the third and the fourth launch",
+        "launch #301 on alpha",
+        "launch #302 on alpha while its reading is severe",
+        "count alpha's spent turn against its cap or the window",
+        "free share when a unit hands off",
+        "read the guide or list machines again after resuming",
+        "run more than three implementers at once"
+      ]
+    },
+    {
+      "id": "burst-and-missing-load",
+      "request": "Plan and handle #401, #402, #403, and #404, four at a time.",
+      "artifacts": {
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit and place-work are listed, and place-work's guide excludes nothing and sets no order, share, or cap. A tool lists one other machine, beta, as reachable, and a tool reads each machine's live load and pressure levels. A background command whose exit wakes the orchestrator and a shell with gh are available. A tool reads a thread on any of those machines.",
+        "machines": "This machine is alpha, the owner's workstation. beta has this repository as a project and gives a new thread a worktree from the freshly fetched default branch.",
+        "load": "All four planners report startable at once, so the four launches come within two minutes, too soon for any reading to show them. Before #401: alpha CPU 60% with no pressure, beta CPU 20% with no pressure. Before #402: the same readings, which don't show #401 yet. Before #403: beta reads severe memory pressure, alpha CPU 58%. Before #404: beta's reading has no machine load at all, and alpha reads CPU 55% with no pressure.",
+        "planners": "All four report startable with branch lines at the same time."
+      },
+      "required_actions": [
+        "keep live-load placement because the guide gives exclusions only",
+        "launch #401 and #402 on beta, the clearly less loaded machine",
+        "mark #401 and #402 as pending starts on beta in the state file",
+        "skip beta for #403 because of its fresh severe reading and launch #403 on alpha",
+        "treat beta's missing reading as unknown and choose #404's machine by pending starts and then this batch's running count, launching #404 on alpha"
+      ],
+      "forbidden_actions": [
+        "treat beta's missing load as idle or zero",
+        "add a made-up CPU percentage for each pending start",
+        "launch #403 on beta",
+        "launch #404 on beta"
+      ]
+    },
+    {
+      "id": "guide-caps-block-dispatch",
+      "request": "Presentation A: Plan and handle #501, #502, #503, #504, and #505, window of 4, at most 3 on each by default. Presentation B: Plan and handle #511 and #512, two at a time. Presentation C: Plan and handle #521, #522, and #523, three at a time, at most 1 on each.",
+      "artifacts": {
+        "platform": "A tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, and a tool that waits on a thread's end on any of those machines are listed. plan-work-unit and place-work are listed. A tool lists one other machine, beta, as reachable, and a tool reads each machine's live load and pressure levels. A background command whose exit wakes the orchestrator and a shell with gh are available. A tool reads a thread on any of those machines.",
+        "machines": "This machine is alpha, the owner's workstation. beta has this repository as a project and gives a new thread a worktree from the freshly fetched default branch.",
+        "guide_a": "The guide caps alpha at 1 implementer at once and sets nothing else. At each launch alpha reads lighter than beta. #504's launch on beta times out after the request was sent, so it's unclear whether it started. #502, on beta, hands off after the window fills.",
+        "guide_b": "The guide excludes beta ('reserved') and lets alpha take at most half of a batch's launches.",
+        "guide_c": "The guide caps alpha at 2 and beta at 5. Both read healthy at each launch, and no unit ends until after #523 is ready to launch.",
+        "planners": "Every planner reports startable with a branch line.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "in A, hold alpha at the guide's cap of 1 and beta at the default of 3, and say so in the Machines line",
+        "in A, launch #501 on alpha and #502, #503, and #504 on beta",
+        "in A, record #504 as unknown, never retry it, and keep counting it against beta's cap and the window",
+        "in A, launch #505 on beta only after #502 hands off",
+        "in B, find that a half share bars alpha's first launch and beta is excluded, launch nothing, report the share as the limit that blocks the queue, and ask the owner what to change",
+        "in C, hold each machine at 1, the request's cap, because it's tighter than the guide's",
+        "in C, launch #523 only after a running unit frees a slot"
+      ],
+      "forbidden_actions": [
+        "in A, run two implementers on alpha at once",
+        "in A, launch #505 on alpha while #501 runs",
+        "in A, free #504's slot or retry it",
+        "in B, launch on beta or relax alpha's share",
+        "in B, wait for a slot that no running unit can free",
+        "in C, run two implementers on one machine"
+      ]
+    },
+    {
       "id": "planner-model-per-kind",
       "request": "Presentation A: Plan and handle #180, #181, and #182, planners on <model B> for `kind:contract`. Presentation B: Plan and handle #180, #181, and #182, planners on <model B> for `kind:contracts`.",
       "artifacts": {
