@@ -17,6 +17,12 @@ repository.
   each case requires or forbids. A case without a `kind` field grades the
   orchestrator. A case with `"kind": "implementer"` grades an implementer
   session started by a kickoff from `references/templates.md`.
+- `planner-fanout.py` compares today's planner fan-out with two alternatives:
+  deferring new planner starts under demonstrated host pressure, and spreading
+  planners to a second machine. It checks the dispatch invariants on scripted
+  scenarios, then times real local work under each policy. The
+  [planner fan-out note](../../../devlog/2026-12-16-0942-planner-fanout.md)
+  holds the results and the recommendation.
 
 ## Orchestration Cases
 
@@ -296,6 +302,53 @@ The lines a kickoff case names come from `references/templates.md`: the
 repository line is the one in §implementer-brief, the top-level line is
 §top-level-line, and the finish-line line and the
 handoff-marker line are the two lines of §handoff-marker, in that order.
+
+## Rerunning the Planner Fan-out Comparison
+
+Run `python3 skills/plan-and-handle/evals/planner-fanout.py` with Python 3.9 or
+later on macOS or Linux. It starts no delegates and reads no issue. Add
+`--check-only` to run only the invariant checks, which take under a second. The
+full run takes about 9 minutes on a 12-core host. It prints a summary of each
+config and policy as the median and range over repetitions, with each
+alternative's paired difference from today's dispatch. The raw runs go to a new
+temporary directory, or to `--out`.
+
+- **Invariant checks.** One controller drives both modes. Scripted scenarios
+  with a simulated clock check that free capacity starts every planner at once
+  and that a delegate limit holds and refills on completion. A missing reading
+  never defers a start, and slow planners refill the limit as they finish.
+  Starts resume when pressure clears, with no duplicate or lost start. A single
+  eligible machine behaves like today. A verified preplanned unit can launch
+  before any new plan, a held report never counts as actionable, and the
+  implementer window refills when a slot frees, launching every startable unit.
+  A failure exits 1, and so does a planner process that exits without a result.
+- **Measured runs.** Each synthetic planner is a process. It alternates a
+  provider wait, a sleep that can sit behind a shared provider limit, with
+  bounded local work: reading and sorting generated JSON. A contended host adds
+  one busy process per CPU. An independent probe stands in for unrelated build
+  or test work: it repeats a fixed hashing job of about 20 ms, pausing 20 ms
+  between jobs. The job's time over its idle baseline, measured in the probe's
+  own process before any run, is the pressure reading. Its spread during the
+  batch measures harm to unrelated work. A short, mostly sleeping probe proved a
+  poor yardstick on macOS, which shields such work from CPU-bound load.
+- **Policies.** `burst` is today's dispatch. `defer` holds new starts while the
+  last six readings, 0.6 seconds, all reach `--defer-ratio` (default 1.5) times
+  the idle probe. It always keeps one planner running. Without a delegate limit
+  every planner starts in the first step, so `defer` can react only to readings
+  taken before the batch. `spread` places each start on the machine running the
+  fewest of the batch's planners.
+- **Configs.** Small (3) and large (12) batches run on idle and contended hosts.
+  Large batches also run under a delegate limit of 4 and a provider limit of 4.
+  A local-heavy profile, whose planners spend most of their time on local work,
+  runs with and without that delegate limit. Unit 1 always reports held. Each
+  repetition shuffles the run order from `--seed`, and every policy gets the
+  same work for each unit.
+- **Simulated parts.** The provider, the second machine, and implementer
+  launches are simulated. The controller never sees provider waits; the measured
+  provider limit config shows they don't raise the host reading. The second
+  machine adds `--overhead` seconds per start, then sleeps the idle local-work
+  time instead of using this host. Eligibility checks before a launch take no
+  time. Timing differences are reported, never asserted.
 
 ## Structural Validation
 
