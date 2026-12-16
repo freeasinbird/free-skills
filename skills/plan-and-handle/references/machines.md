@@ -10,19 +10,26 @@ host's tool schemas on the date given.
 
 ### T3 Code (Example)
 
-Checked against the T3 Code tool schemas on 2026-12-02.
+Checked against the T3 Code tool schemas on 2026-12-02, and the load
+reading's output on 2026-12-16.
 
 - **List machines.** `t3_environment_links` lists linked environments and
   whether each answers now. A session started through a linked environment
   can get `capability_denied` here. Treat that as a refused listing: run on
-  this machine only, and give the error as the reason.
+  this machine only, unless the guide excludes it, and give the error as the
+  reason.
 - **Own machine.** `t3_environment_read` with no argument returns this
   machine's `environmentId` and `label`.
 - **Read load.** `t3_environment_read` with an `environmentId` returns
   `machine`, with `pressure` levels (`cpu`, `memory`, `io`, `disk`),
-  `cpuUsedPercent`, `memoryAvailableGb`, and `cpuCount`. Compare pressure
-  levels first, then `cpuUsedPercent`. Don't confuse it with
-  `platform.machine`, which is a hardware name.
+  `cpuUsedPercent`, `memoryAvailableGb`, and `cpuCount`. Each pressure level
+  is `none`, `elevated`, or `severe`; a machine is severely pressured when any
+  level is `severe`. Compare pressure levels first, then `cpuUsedPercent`.
+  Don't confuse it with `platform.machine`, which is a hardware name.
+- **Missing load.** A reply without `machine`, or with `cpuUsedPercent`
+  missing or null, is a missing reading for that part, never zero load. The
+  reply carries no sample time, so the time you read it is the reading's
+  time.
 - **Check the project.** `t3_project_list` with an `environmentId` lists the
   projects on that machine, a page at a time; follow `nextCursor` to the end.
   The machine qualifies only when a project's

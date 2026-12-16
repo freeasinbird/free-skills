@@ -87,6 +87,16 @@ Machines: <this machine> and <other>, at most 3 on each, least loaded at each
 launch (the window counts both).
 ```
 
+When the guide gives an order, name it instead of "least loaded". When it
+gives a share or a cap, name the share and give each machine's actual cap with
+its source. A guide with no order keeps "least loaded":
+
+```text
+Machines: <X> and <Y>, guide order <X> then <Y>, skipping a severely
+pressured machine; at most 2 on <X> (guide) and 3 on <Y> (default), and at
+most half the launches on <X> (guide). The window counts both.
+```
+
 Leave the Machines line out when no listed tool lists or targets other
 machines. A cap then goes in the Window line, as it does when the Machines
 line names only this machine:
@@ -355,7 +365,8 @@ passed its check, and n/a for one that failed it.
 
 Use these states: ready for review, running in its own thread (route 1
 only), blocked (with the blocker), and waiting on owner (with the question).
-Also use queued (behind a held slot or an unknown launch), held, not dispatched
+Also use queued (behind a held slot, an unknown launch, or a blocking
+machine limit, naming it), held, not dispatched
 (with the reason), ended without a report, and unknown. A held state takes one
 of four forms: `Held: review queue at N`, `Held: sprint stopped (<reason>)`,
 `Held: exclusive with #M (<evidence>)`, listing each occupied neighbor (with `references/request-sources.md`

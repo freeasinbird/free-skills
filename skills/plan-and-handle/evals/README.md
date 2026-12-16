@@ -104,6 +104,16 @@ repository.
   file, name the remaining machines in the Machines line, and keep this
   skill's route, load, cap, and launch rules. When `place-work` returns
   `not-configured`, run `Choose the Machines` unchanged.
+- `guide-share-turn-not-repaid`: Follow the guide's order, cap, and half share
+  on the workstation. Skip it once for severe pressure, count that turn as
+  spent, never repay it with consecutive turns, and keep the counts across a
+  resumed session.
+- `burst-and-missing-load`: Under an exclusions-only guide, keep live-load
+  placement through a burst, mark pending starts without inventing load, skip
+  a fresh severe reading, and treat a missing reading as unknown.
+- `guide-caps-block-dispatch`: Hold a guide cap and a default cap together
+  with an unknown launch; report and ask when a share bars every launch; and
+  hold the request's cap where it's tighter than the guide's.
 - `planner-model-per-kind`: Give only the units with the named label the named
   planner model, and ask about a label that doesn't exist before launching.
 - `cap-holds-on-one-machine`: With a cap on each machine and only this one,
@@ -290,5 +300,5 @@ handoff-marker line are the two lines of §handoff-marker, in that order.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 78 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 81 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

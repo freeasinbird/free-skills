@@ -207,13 +207,20 @@ machines. Planners stay on the planner tool's default machine.
   session, or installed beside this skill as `../place-work/SKILL.md`), load it
   before finding the machines. When it finds a guide, leave out every machine
   the guide excludes, including this machine (implementers aren't placed on it),
-  and record each with the guide's reason. When no machine remains, ask before
-  launching anything. Keep this skill's route, placement-by-load, cap, and
-  launch rules for everything else. When `place-work` is unavailable or finds
-  no guide, run the rest of this section unchanged.
+  and record each with the guide's reason. Keep any order, share ceiling, cap,
+  or cadence it returns as the guide's policy, for Place Each Launch. Apply a
+  guide rule only to a machine it names unambiguously, and say in one line
+  which rules you couldn't match. When `place-work` is unavailable or finds no
+  guide, there is no guide policy: run the rest of this section unchanged.
+- **Qualify first, then rank.** A machine qualifies only when the request's
+  words, the guide, the route, the project check, and the host's availability
+  all allow it. The guide's order and shares only rank or limit qualifying
+  machines; they never qualify one. This holds on every path below, including
+  no machine tool, only this machine, and a refused listing. When no machine
+  qualifies, ask before launching anything.
 - **Find the machines.** List the machines the recorded implementer route can
-  target. The orchestrator's own machine always counts. Another machine
-  qualifies only when all of these hold:
+  target. The orchestrator's own machine counts unless the guide excludes it.
+  Another machine qualifies only when all of these hold:
   - The host reports it reachable now.
   - It already has this repository as a project the host can start work in.
     Never clone or set up a project to make a machine qualify. This listing
@@ -231,7 +238,8 @@ machines. Planners stay on the planner tool's default machine.
   before launching anything. A cap on each machine still applies, to this
   machine.
 - **Only this machine.** When the listing names no other machine, only this
-  one qualifies, or the host refuses the listing, run here. Say so in one
+  one qualifies, or the host refuses the listing, run here, unless the guide
+  excludes this machine (then ask, as Qualify first says). Say so in one
   Machines line, with each left-out machine and why. A cap on each machine,
   or on this one, still applies.
 - **Honor the request's words.** "Only on X", "spread over X and Y", "at
@@ -239,11 +247,17 @@ machines. Planners stay on the planner tool's default machine.
   Apply them once you've read the request, before the opening message.
   Otherwise use every qualifying machine. If the words leave no qualifying
   machine, ask before launching anything.
+- **Set each machine's cap.** Where both the request and the guide cap a
+  machine, the tighter one holds. A request cap marked as a default, such as
+  "at most 3 on each by default", holds only where neither the guide nor an
+  unmarked request cap covers the machine; an unmarked one is the owner's own
+  limit.
 - **Route 2.** Count another machine only where the delegate tool can target
   one. A subagent that always runs beside the orchestrator stays local.
 - **Record the set.** Write the qualifying machines, each left-out machine with
-  its reason, and any per-machine cap to the state file. The set holds
-  machines, not project IDs.
+  its reason, the guide's policy, and each machine's cap with its source
+  (request, default, or guide) to the state file. The set holds machines, not
+  project IDs.
 
 For one host's tools, read `references/machines.md` §host-examples. The neutral
 text above governs on any host that file doesn't cover.
@@ -368,8 +382,9 @@ with #41 already planned".
   ran, has finished, and left it undispatched and unqueued. The second kind is added as
   already planned, when it passes that check. It keeps its mark unless that
   message says to plan it again.
-- **The batch's settings stand:** the route, wake, machines, window, caps, and
-  brake. Don't test the wake or list machines again. Planner model rules apply
+- **The batch's settings stand:** the route, wake, machines, guide policy,
+  window, caps, and brake, and the launch counts shares use. Don't test the
+  wake, list machines, or read the guide again. Planner model rules apply
   to the added units, and the message can add rules for them. Candidates do
   too, under `references/trials.md` §trial-request.
 - **A one-issue batch had no window.** Adding a unit applies the request's
@@ -606,28 +621,49 @@ project listing names no project ID, so these rules don't apply there.
   error, and tell the owner in one line. Any other failure of that launch
   follows Authorization.
 
-With more than one machine in the recorded set, choose one at each launch:
+Choose a machine at each launch, once the window and the review brake allow
+one. Caps and shares hold even with one machine in the set or no machine
+tool; with several, rank them as below.
 
-- **Least loaded first.** Read each machine's live load where the host reports
-  it, and pick the least loaded. Live load beats counting this batch's runs,
-  because other batches and sessions share the machines.
+- **Find the open machines.** A machine is open for this launch when it's
+  under its cap and the launch fits its share (see Shares below). Count a cap
+  over occupied slots: this batch's running units there, its unknown
+  launches, and stopped units that keep their slots.
+- **Read fresh load before each choice.** Read every open machine's pressure
+  and load where the host reports it. A missing reading means unknown, never
+  idle.
+- **Skip a severely pressured machine** while an open machine without a
+  severe reading remains. Pressure never closes a machine: when every open
+  machine reads severe, rank them all as below.
+- **Then the guide's order.** Take the first open machine in it. Machines it
+  doesn't name come after those it names. A share never moves a machine up
+  the order.
+- **Then the least loaded.** With no order, or among machines it ranks
+  equal, compare pressure levels, then CPU use, and pick the least loaded.
+  Live load beats counting this batch's runs, because other batches and
+  sessions share the machines.
 - **Fewest of this batch on a close call.** Where the readings are close, or
-  the host reports no load, pick the machine running the fewest of this
-  batch's implementers, rotating on ties.
-- **Add a burst's launches to one reading.** A reading taken minutes after a
-  launch doesn't show that launch's load yet. Launches minutes apart share
-  the reading taken before the first: add each of this batch's launches since
-  then to its machine's load, then pick the least loaded.
-- **Caps apply on top of the window.** Skip a machine at its cap from the
-  request. When every allowed machine is at its cap, the next unit waits for
-  a capped machine's slot to free, even after a drop.
+  any machine compared has no reading, pick the machine with the fewest
+  pending starts (below), then the fewest of this batch's implementers
+  running, rotating on ties.
+- **Mark a burst's starts as pending.** A reading taken minutes after a
+  launch doesn't show it yet. Mark each launch pending on its machine until
+  the run ends or a reading taken minutes after it could show it, so no start
+  counts twice. Never turn a pending start into a made-up load figure. A
+  fresh severe reading still skips its machine.
+- **When no machine is open,** wait for a slot to free if a running unit on a
+  capped machine can free one, even after a drop. An unknown launch can't. If
+  nothing that can happen would open a machine, such as a share that bars
+  every launch, launch nothing: report which limit blocks the queue and ask
+  the owner what to change. Never relax a limit or retry a launch to get past
+  one.
 - **Never move a running implementer.** Record the unit's machine in the state
   file at launch.
 - **Drop a machine on a pre-start failure.** A launch on another machine can
   fail before anything starts, such as when it's unreachable or its project is
   still missing after the recheck above. Then drop that machine for the rest
-  of the batch, record why, and launch the unit on the least loaded remaining
-  machine, in the same slot. If no machine remains, record the unit as not
+  of the batch, record why, and choose again among the remaining machines by
+  these rules, in the same slot. If no machine remains, record the unit as not
   dispatched with each error.
 - **Approval refusal.** A launch refused by an approval prompt stays not
   dispatched (see Authorization).
@@ -637,6 +673,33 @@ With more than one machine in the recorded set, choose one at each launch:
   could duplicate its branch or PR. Record it as unknown, and keep counting
   it against the window and its machine's cap, since it may be running. Don't
   wait on it.
+
+**Shares.** A guide's share ceiling limits how many of this batch's launches
+one machine takes:
+
+- **Check the launch with itself counted.** The machine's launches and spent
+  turns, this launch included, may reach the share of the batch's launches,
+  this one included, rounded down. With a half share, the first launch goes
+  elsewhere and the machine may take the second. Follow the guide's own
+  cadence, such as "every third launch", where it's stricter.
+- **Shares that add up to the whole still launch.** Rounding down alone can
+  close every machine under its cap. When those machines' shares add up to at
+  least the whole, launch on the one with the most room left: its share of
+  the batch's launches, this one included, minus its launches and spent
+  turns. Shares that add up to less can't hold together: report and ask, as
+  "When no machine is open" says.
+- **Count launches, not running units.** Every implementer launch of this
+  batch counts, finished ones included, and finishing frees no share. A launch
+  that provably never started, or that ran in another project, doesn't count.
+  An unknown launch counts on its own machine and in the total that machine's
+  share uses, but not in the total other machines' shares use.
+- **A turn lost to pressure is spent.** When the share allowed a machine and
+  the guide's order put it first but for severe pressure, count that turn
+  against its share as if it had launched there. It counts for the share only,
+  never for the cap or the window. Discard it when the launch made in its
+  place provably never started. Missed turns never build up: with a half
+  share, a machine skipped on the second launch can't then take both the third
+  and the fourth.
 
 ### Keep the Window Full
 
@@ -738,9 +801,10 @@ run of the script with `--seen`, so the stop you read doesn't wake you again.
   (`references/review-brake.md` §review-brake).
 - **Never exceed the window.** Count only this batch's implementers, on all
   machines together, not planners, other batches, or other threads.
-- **Never exceed a machine's cap.** Where the request caps a machine, it also
-  limits launches, even with one machine in the set or no machine tool. Count
-  as for the window, on that machine alone.
+- **Never exceed a machine's cap or share.** Where the request or the guide
+  limits a machine, the limit holds even with one machine in the set or no
+  machine tool. Count a cap as for the window, on that machine alone, and a
+  share as Place Each Launch says.
 - **Apply a new window going forward.** Apply mid-run window changes to later
   launches only; never stop a running unit.
 
