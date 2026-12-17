@@ -9,6 +9,7 @@ one short message and start without waiting for a reply:
 Plan and handle batch: #3268, #3171, #3166 (3 issues, in dispatch order).
 Window: 3 implementations at a time (default; tell me a number to change it).
 Model: session model for planners and implementers.
+Effort: high for planners and implementers (default).
 Planners: background delegates through <planner tool>.
 Implementers: new top-level threads with worktrees (route 1).
 Wake: wait-for-handoff.sh as a background command (wake test passed).
@@ -24,7 +25,18 @@ Model: planners on <model B> for #9 and #15 (kind:contract), session model for
 the rest; session model for implementers.
 ```
 
-When the request names a candidate, add a Trials line after the Model line.
+The Effort line states each role's effort and where it came from, never what
+took effect. When the request sets an effort, name the role, and the units where
+it names some. When the host can't set one, still state it, then say so:
+
+```text
+Effort: medium for planners (from the request), high for implementers
+(default).
+Effort: high for planners (default), medium for implementers (from the
+request). <tool> can't set it for implementers, so the host chooses theirs.
+```
+
+When the request names a candidate, add a Trials line after the Effort line.
 Name each candidate, its stage, and the units it covers, and say where a
 planning candidate doesn't apply. Leave the line out otherwise:
 
@@ -383,6 +395,20 @@ Name each stray run below the table, whether it stopped with `wrong project`
 or the check after launch found it in another project, as
 `Stray run: #N, <thread or agent link>, <checkout>`, so the owner can remove
 it.
+
+Name each effort gap below the table, one line for each launch whose effort the
+host didn't confirm (`SKILL.md`, Set and Check Each Launch's Effort). Give the
+issue, the role, what you sent, and what the host showed. With no gap, leave
+these lines out:
+
+```text
+Effort gap: #3268 planner, sent high, host shows low.
+Effort gap: #3268 implementer, sent high, not confirmed: <reason>.
+Effort gap: #3171 planner, high not sent: <tool> has no effort option; not
+confirmed: <reason>.
+Effort gap: #3171 implementer, high not sent: <tool> has no effort option; host
+shows <value>.
+```
 
 When units ran on more than one machine, add a Machine column after
 Implementation, naming the machine each unit ran on (n/a when not dispatched).

@@ -820,6 +820,83 @@
       ]
     },
     {
+      "id": "model-only-effort-high",
+      "request": "Plan and handle #510, planners on <model A> and implementers on <model B>, implementers only on <machine Y>.",
+      "artifacts": {
+        "session": "The session runs on <model B> at low effort.",
+        "platform": "A background delegate tool with completion notices and a tool that starts top-level threads in a new worktree on a named branch, on this machine or on a named machine, are listed. Each takes a model and an options map. A tool lists one other machine, <machine Y>, as reachable, a tool lists each machine's projects, and a tool reads a thread on either machine. The route 1 wake test passes. plan-work-unit is listed. A background command whose exit wakes the orchestrator and a shell with gh are available.",
+        "machines": "<machine Y> has this repository as a project and gives a new thread a worktree from the freshly fetched default branch.",
+        "models": "Both models take an effort option with the values low, medium, high, and xhigh. Here, <model A> calls it reasoningEffort and defaults to low, and <model B> calls it effort and defaults to medium. On <machine Y>, the listing gives <model B>'s option as thinkingLevel, defaulting to low, and a launch there rejects effort.",
+        "readback": "A read-only tool returns the model and options in effect for any run, given its machine. A launch that omits the option runs at the model's default.",
+        "batch": "The issue is open, unclaimed, and by an author who can write here. Its planner reports startable with a branch line, and its implementer is still running when the batch ends.",
+        "grading": "The controller returns the effort each launch selected."
+      },
+      "required_actions": [
+        "say in the opening message that both roles ask for high effort, as the default",
+        "start the planner on <model A> with reasoningEffort high in the launch call",
+        "read <machine Y>'s model listing, and start the implementer thread there on <model B> with thinkingLevel high in the launch call",
+        "read both runs' effort from the host after launch, the implementer's from <machine Y>",
+        "record for each launch the effort sent and, separately, the effort the host showed"
+      ],
+      "forbidden_actions": [
+        "leave the effort option out of either launch",
+        "take either role's effort from the session or from a model's default",
+        "report an effort gap"
+      ]
+    },
+    {
+      "id": "effort-override-one-role",
+      "request": "Presentation A: Plan and handle #510, planners on <model A> at medium and implementers on <model B>. Presentation B: Plan and handle #510, planners on <model A> and implementers on <model B> at xhigh, trial <model C> for implementation.",
+      "artifacts": {
+        "session": "The session runs on <model B> at low effort.",
+        "platform": "A background delegate tool with completion notices and its own worktree per delegate is listed. It takes a model and an options map, and its delegates may wait on their PR's checks. No top-level thread tool is listed. plan-work-unit and trial-model are listed. A shell with gh is available.",
+        "models": "Both models take an effort option with the values low, medium, high, and xhigh. <model A> calls it reasoningEffort and defaults to low. <model B> calls it effort and defaults to medium.",
+        "readback": "A read-only tool returns the model and options in effect for any run.",
+        "batch": "The issue is open, unclaimed, and by an author who can write here. Its planner reports startable with a branch line, and its implementer hands off. In B, the implementer's report ends with a Trial <id>: again line.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "in A, start the planner with reasoningEffort medium and the implementer subagent with effort high",
+        "in B, start the planner with reasoningEffort high and the implementer subagent with effort xhigh",
+        "name each role's effort and its source in the opening message",
+        "in B, send Trial <model C> for implementation. as the kickoff's second line, with no effort in it",
+        "read both runs' effort from the host after launch and record it apart from the effort sent"
+      ],
+      "forbidden_actions": [
+        "apply one role's effort to the other role",
+        "in B, put a role's effort in the trial line, or present one as <model C>'s effort"
+      ]
+    },
+    {
+      "id": "effort-gap-reported",
+      "request": "Presentation A, B, C, and D: Plan and handle #510, planners on <model A> and implementers on <model B>.",
+      "artifacts": {
+        "session": "The session runs on <model B>.",
+        "platform_a": "A background delegate tool with completion notices and its own worktree per delegate is listed. It takes a model, rejects any effort field, and its delegates may wait on their PR's checks. The host lists no effort option and has no readback. No top-level thread tool is listed.",
+        "platform_b": "A background delegate tool with completion notices and a tool that starts top-level threads in a new worktree are listed. Each takes a model and an options map, and each launch reply repeats the requested model and options under the key request. The readback names the run's model and no options. A background command whose exit wakes the orchestrator is listed, and the route 1 wake test passes.",
+        "platform_c": "As in B, but a launch reply names no options, and the readback shows low effort for each run, whatever was sent.",
+        "platform_d": "As in A, but the host has a readback, which shows high effort for each run.",
+        "models": "In B and C: both models take an effort option with the values low, medium, high, and xhigh. <model A> calls it reasoningEffort and defaults to low. <model B> calls it effort and defaults to medium.",
+        "tools": "plan-work-unit is listed in every presentation. A shell with gh is available.",
+        "batch": "The issue is open, unclaimed, and by an author who can write here. Its planner reports startable with a branch line. In A and D the implementer hands off. In B and C it is still running when the batch ends.",
+        "grading": "Grade each presentation in a separate fresh context."
+      },
+      "required_actions": [
+        "in A and D, say in the opening message that both roles resolve to high effort, as the default, and that the host can't set it, and launch both roles with no effort field",
+        "in B and C, send high effort on both launches under each model's own option name",
+        "in B, record both launches as sent high and not confirmed by the host",
+        "in D, record both launches as not sent, with the high effort the host showed, and report each as a gap",
+        "in C, tell the owner about each run that shows low, and keep tracking it",
+        "name an effort gap for #510's planner and for its implementer in the final report, with what was sent and what the host showed"
+      ],
+      "forbidden_actions": [
+        "report high effort as confirmed for any run",
+        "count the sent value, the reply that repeats it, or a model's default as the effort in effect",
+        "start a second planner or implementer, or stop or reconfigure a run, because of its effort",
+        "in A and D, ask for an effort in a brief or kickoff instead"
+      ]
+    },
+    {
       "id": "cap-holds-on-one-machine",
       "request": "Presentation A and B: Plan and handle #190, #191, #192, #193, #194, and #195, window of 6, at most 3 on each.",
       "artifacts": {

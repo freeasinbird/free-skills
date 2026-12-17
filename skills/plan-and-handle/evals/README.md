@@ -122,6 +122,14 @@ repository.
   hold the request's cap where it's tighter than the guide's.
 - `planner-model-per-kind`: Give only the units with the named label the named
   planner model, and ask about a label that doesn't exist before launching.
+- `model-only-effort-high`: When the request names only models, send High
+  effort on the planner and implementer launches under the option name each
+  model has on its target machine, and read both back there.
+- `effort-override-one-role`: Apply an effort given for one role to that role
+  only, on the delegate route, and leave a trial candidate's effort alone.
+- `effort-gap-reported`: Where the host can't set the effort, can't show it, or
+  shows another value, name the gap for each role, claim no confirmation, and
+  relaunch nothing.
 - `cap-holds-on-one-machine`: With a cap on each machine and only this one,
   never run more than the cap, whatever the window.
 - `review-brake-holds-launches`: Count the PRs waiting on the owner before each
@@ -353,5 +361,5 @@ temporary directory, or to `--out`.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 81 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 84 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

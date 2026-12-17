@@ -10,8 +10,8 @@ host's tool schemas on the date given.
 
 ### T3 Code (Example)
 
-Checked against the T3 Code tool schemas on 2026-12-02, and the load
-reading's output on 2026-12-16.
+Checked against the T3 Code tool schemas on 2026-12-02, the load reading's
+output on 2026-12-16, and the effort options and readback on 2026-12-17.
 
 - **List machines.** `t3_environment_links` lists linked environments and
   whether each answers now. A session started through a linked environment
@@ -45,6 +45,30 @@ reading's output on 2026-12-16.
   `{type: "worktree", baseRef: "origin/<default>", branch: <plan branch>, startFromOrigin: true}`.
   Always pass `projectId`; never let the launch inherit the orchestrator's
   project.
+- **Effort option.** `orchestrator_capabilities`, with the target machine's
+  `environmentId`, lists models with their options, values, and defaults. The
+  list is short, and `omittedModels` counts what it leaves out. Find a missing
+  model with `search` before you treat its effort as unsupported.
+  Codex models such as `gpt-6.3-astra` call it `reasoningEffort` (default
+  `low`), and Claude models such as `claude-opus-5-5` call it `effort` (default
+  `medium`). Planners take it in `delegate_task`'s `target.options`, and route 1
+  implementers in `t3_thread_launch`'s `modelSelection.options`:
+
+  ```text
+  delegate_task:    target: {providerInstanceId: "codex", model: "gpt-6.3-astra",
+                             options: {reasoningEffort: "high"}}
+  t3_thread_launch: modelSelection: {instanceId: "claudeAgent", model: "claude-opus-5-5",
+                                     options: {effort: "high"}}
+  ```
+
+- **Read the effort back.** `t3_thread_configure` with only the run's `threadId`
+  and its `environmentId` returns the `modelSelection` T3 holds for that thread,
+  options included. For a delegate, use its `childThreadId`. Never pass
+  `modelSelection` in that call, since it changes the thread. A readback with no
+  effort option is a gap. Read it right after the launch: it shows the thread's
+  current setting and names no run, so a later read confirms nothing about the
+  launch. `delegate_task`'s own reply lists `options` while the run is still
+  starting, so use the readback instead.
 - **Check after launch.** `t3_thread_list` with the same `environmentId` and
   `allProjects: true` lists the launched thread with its `projectId`. Confirm
   it is the ID taken for the launch, or another project there whose
