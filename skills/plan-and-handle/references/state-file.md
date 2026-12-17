@@ -11,6 +11,7 @@ its slot, and every start of the wait script.
 Record for the batch:
 
 - The repository, the ordered issue list, the window, and model choices.
+- Each role's effort, with its source (default or the owner's words).
 - The issues left out, with their reasons, and for a tracker its number.
 - Units added mid-run, with the owner's message that added them, before
   anything launches for them.
@@ -50,6 +51,11 @@ Record for each issue:
 - For a unit marked already planned, the mark, the plan's link, and the check's
   result.
 - Its planner model, when the request gives planner models by kind.
+- Each role's effort for this unit, when the owner's words set one for it.
+- For each planner and implementer launch, relaunches included: the effort you
+  sent, or why you sent none. Record separately the effort the host showed for
+  that run and where you read it, or why it showed none. Never fill the second
+  part from the first.
 - When the request names a candidate: the unit's resolved candidate and effort
   for each stage, or none, each trial id and verdict as you read it, and any
   hold on it with the question you asked.
@@ -123,6 +129,11 @@ Then follow these rules:
   from a fresh `§exclusive-with` run. Use the recorded ones only when a read in
   that run failed. When the numbers differ from the ones a running script has,
   start it again.
+- **The recorded efforts stand.** Launch what is still to start at its role's
+  recorded effort (`SKILL.md`, Set and Check Each Launch's Effort). For a launch
+  recorded with no host evidence, the gap stays, unless the host ties a value to
+  that launch's own run. A thread's current setting doesn't, since it can change
+  after the launch. Never relaunch a run over its effort.
 - **The recorded candidates stand.** Resolve the rules again only for units
   added since, a unit the owner says to plan again, and one that a later rule or
   change of the owner's covers. Never launch a unit held for a candidate

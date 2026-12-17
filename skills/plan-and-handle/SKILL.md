@@ -275,10 +275,12 @@ Read these from the request's plain words:
   isn't a positive whole number, ask before launching anything. When one
   issue remains to run, the window is 1: apply no default and leave the
   Window line out of the opening message.
-- **Model and effort.** Optional, separately for planners and implementers
-  (default: inherit the session's). Say in the opening message if the platform
-  can't set one. Planner models can also be given by unit kind (see Planner
-  Models by Kind).
+- **Model.** Optional, separately for planners and implementers (default:
+  inherit the session's). Say in the opening message if the platform can't set
+  one. Planner models can also be given by unit kind (see Planner Models by
+  Kind).
+- **Effort.** High for planners and High for implementers, unless the owner
+  gives that role another (see Effort for Each Role).
 - **Candidate.** Optional, for planning, implementation, or both: a model to
   trial, such as `trial <model> <effort> for implementation` or
   `trial <model> for planning on #9 and #15` (see Candidates). It isn't the planner's or
@@ -300,6 +302,24 @@ list of proposals in the thread, any with no issue, read
 `references/request-sources.md` §approved-proposals first; it writes the state
 file and files issues before the opening message. For a tracker issue
 or its units, read `references/request-sources.md` §tracker first.
+
+### Effort for Each Role
+
+Resolve each role's effort on its own. It never comes from the session's
+effort or from a model's default:
+
+- **High is the default,** including when the request names only a model.
+- **The owner's words change it.** An effort given for one role leaves the
+  other at High. One given for the whole batch, such as "everything at medium",
+  sets both.
+- **It can name units.** "Planners on model B at medium for #9" sets #9's
+  planner only, and "implementers at xhigh on #9" sets #9's implementer only. A
+  planner model rule that names no effort changes no effort.
+- **Ask before launching anything** when the words give one role two efforts for
+  the same unit.
+- **A candidate's effort is separate.** An effort given with a candidate goes
+  in its trial line and sets neither role. Never add a role's effort to a trial
+  line.
 
 ### Planner Models by Kind
 
@@ -384,9 +404,9 @@ with #41 already planned".
   message says to plan it again.
 - **The batch's settings stand:** the route, wake, machines, guide policy,
   window, caps, and brake, and the launch counts shares use. Don't test the
-  wake, list machines, or read the guide again. Planner model rules apply
-  to the added units, and the message can add rules for them. Candidates do
-  too, under `references/trials.md` §trial-request.
+  wake, list machines, or read the guide again. Each role's effort and the
+  planner model rules apply to the added units, and the message can add rules
+  for them. Candidates do too, under `references/trials.md` §trial-request.
 - **A one-issue batch had no window.** Adding a unit applies the request's
   window, or the default of 3 with the usual Window line.
 - **Record, say, then launch.** Append the units to the ordered list, after
@@ -400,13 +420,44 @@ Write the state file first (`references/state-file.md` §state-file). Then read
 `references/templates.md` §opening-message, send the opening message, and start
 without waiting for a reply.
 
+## Set and Check Each Launch's Effort
+
+These rules cover every planner and implementer launch: first launches,
+relaunches, launches on another machine, and launches after a resume.
+
+- **Find the option first.** Before the opening message, read the launch tool's
+  fields and the host's model listing. Read them again for any other machine a
+  launch targets. Hosts and models name this option differently
+  (`references/machines.md` §host-examples shows one host's names). A listing
+  can be partial, so look up a model it leaves out before you decide that the
+  model takes no effort.
+- **Pass it on every launch.** Send the role's effort through that option, even
+  when it matches the session's effort or the model's default. Naming a model
+  can reset the effort, and leaving the option out lets the host choose.
+- **Launch without it only where the host can't take it.** That's when the tool
+  has no such option, or the model doesn't offer that level. Never swap in
+  another level or model, and never ask for the effort in the brief instead.
+- **Read what took effect.** Right after the launch, read the run's effort from
+  the readback the host offers. Without one, use the launch result, but only
+  where it reports the run's setting. What you sent, a reply that repeats it, a
+  model's default, and the delegate's own word aren't evidence.
+- **Record two things for each launch:** what you sent, or why you sent nothing,
+  and what the host showed, or why it showed nothing. The effort is confirmed
+  only when you sent the role's effort and the host showed the same one.
+  Anything else is a gap, even when you sent nothing and the host shows that
+  effort.
+- **A gap never changes the run.** Don't relaunch, stop, or reconfigure it. It
+  keeps its slot, and you wait on it as usual. When the host shows a different
+  effort, tell the owner in one line. Name every gap in the report.
+
 ## Plan Every Issue
 
 Start one background planner for each issue that isn't marked already planned,
 all at once, through the recorded planner tool; planners don't count against
-the window. If the platform caps concurrent delegates, start the rest as
-earlier planners finish. Read
-`references/templates.md` §planner-brief for the brief and fill-in rules.
+the window. Give each its resolved model, and its effort as Set and Check Each
+Launch's Effort says. If the platform caps concurrent delegates, start the rest
+as earlier planners finish. Read `references/templates.md` §planner-brief for
+the brief and fill-in rules.
 Record each report in the state file as it arrives; record a planner ending
 with neither report nor question as ended without a report, and don't dispatch
 it. When any candidate is named, read `references/trials.md` §trial-launch
@@ -523,9 +574,9 @@ in the state file.
 
 Each implementer works in its own checkout on the plan's branch, started from
 the freshly fetched default-branch tip (or from the base PR's branch when
-Dependencies stacks it on a still-open PR). Launch on the recorded route,
-passing implementer model and effort where supported, and record the thread or
-agent link in the state file at launch.
+Dependencies stacks it on a still-open PR). Launch on the recorded route
+with the implementer model, and with its effort as Set and Check Each Launch's
+Effort says. Record the thread or agent link in the state file at launch.
 
 The kickoff's first line is always `plan-work-unit`'s handoff sentence:
 
@@ -657,6 +708,9 @@ tool; with several, rank them as below.
   every launch, launch nothing: report which limit blocks the queue and ask
   the owner what to change. Never relax a limit or retry a launch to get past
   one.
+- **Set the effort for the chosen machine.** Its models and options can differ
+  from this machine's, so find the option there (Set and Check Each Launch's
+  Effort).
 - **Never move a running implementer.** Record the unit's machine in the state
   file at launch.
 - **Drop a machine on a pre-start failure.** A launch on another machine can

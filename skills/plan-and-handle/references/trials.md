@@ -18,7 +18,8 @@ judge, or record one.
   which gets no planner. Say so in the opening message. It applies if the owner
   later says to plan that unit again.
 - **Effort is optional.** Leave it out of the trial line when the request gives
-  none.
+  none. The planner's or implementer's own effort is the lead's, not the
+  candidate's.
 
 **Ask before launching anything** (and before filing an approved proposal) when:
 
