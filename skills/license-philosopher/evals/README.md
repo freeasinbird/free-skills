@@ -81,9 +81,12 @@ cat "$text"
 ```
 
 The API-success stub returns bundled canonical bytes. A fallback run records
-failed API attempts; the agent then reads the bundled references. Compare both
-resulting texts with those references. Read the transcript to
-confirm the route; files and call logs alone don't prove which file was read.
+failed API attempts; the agent then uses the bundled references, copying them
+directly on the POSIX shell route or reading and writing them without one.
+Compare both resulting texts with those references. Read the transcript to
+confirm the route; files and call logs alone don't prove how the bundled text
+reached the target. On the POSIX shell route, confirm the transcript shows no
+full license body (the opening lines from the verification step are fine).
 
 ## Run and Grade
 

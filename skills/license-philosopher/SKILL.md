@@ -175,25 +175,51 @@ from the canonical text's example notice.
 
 #### Fetch Order
 
-For a new or confirmed replacement license, fetch each required text using
-this priority order. Retained licenses skip this step.
+For a new or confirmed replacement license, write each required text using the
+route that matches your environment. Retained licenses skip this step.
 
-1. **GitHub API** (preferred: canonical and current):
+Where `<fetch-key>` is one of `cc-by-sa-4.0`, `lgpl-3.0`, `mpl-2.0`,
+`gpl-3.0`, or `agpl-3.0`, and `<skill-dir>` is this skill's directory as an
+absolute path:
 
-   ```sh
-   gh api /licenses/<fetch-key> --jq .body
-   ```
+- **When you can run POSIX shell commands:** Write each `<target>` straight to
+  disk with one command per file, without printing the license text or reading
+  the written file back in full. The command tries the GitHub API first and
+  falls back to the bundled copy:
 
-   where `<fetch-key>` is one of: `cc-by-sa-4.0`, `lgpl-3.0`, `mpl-2.0`,
-   `gpl-3.0`, `agpl-3.0`
+  ```sh
+  (
+    [ ! -d "<target>" ] || exit 1
+    tmp="$(mktemp "<target>.XXXXXX")" || exit 1
+    trap 'rm -f "$tmp"' EXIT
+    trap 'rm -f "$tmp"; exit 1' HUP INT TERM
+    { gh api /licenses/<fetch-key> --jq .body >| "$tmp" &&
+        grep -q '[^[:space:]]' "$tmp"; } ||
+      { cp "<skill-dir>/references/licenses/<fetch-key>.txt" "$tmp" &&
+          grep -q '[^[:space:]]' "$tmp"; } || exit 1
+    chmod 644 "$tmp" && mv -f "$tmp" "<target>"
+  )
+  ```
 
-2. **Bundled fallback**: Read from `references/licenses/<fetch-key>.txt`
-   in this skill's directory
+  The command stages the text beside `<target>`, checks that it holds more
+  than whitespace, and replaces `<target>` only then. A nonzero exit means
+  `<target>` wasn't changed and no temporary file remains. If the command
+  exits nonzero, stop and report the failure; don't paste the text by hand.
 
-For LGPL, fetch `gpl-3.0` for `LICENSE` and `lgpl-3.0` for
-`LICENSE.LESSER`. Apply API-first, bundled-fallback order separately to each
-text. Verify both files contain their respective texts before reporting a
-complete bundle. For the other licenses, write the selected text to `LICENSE`.
+- **Without a POSIX shell:** Read `references/licenses/<fetch-key>.txt` from
+  this skill's directory and write `<target>` with your file tools. Use this
+  route when you have no shell or only a non-POSIX shell such as PowerShell,
+  whose `>` redirection can re-encode the text.
+
+For LGPL, write `gpl-3.0` to `LICENSE` and `lgpl-3.0` to `LICENSE.LESSER`,
+applying the route above separately to each file. For the other licenses,
+write the selected text to `LICENSE`.
+
+Verify every written file before reporting the license bundle complete, both
+files for LGPL. On the shell route, read only the opening lines of each target
+(for example with `head -n 3`) and confirm they name the expected license. For
+LGPL, `LICENSE` must open with "GNU GENERAL PUBLIC LICENSE" and
+`LICENSE.LESSER` with "GNU LESSER GENERAL PUBLIC LICENSE".
 
 #### License Files and Notices
 
