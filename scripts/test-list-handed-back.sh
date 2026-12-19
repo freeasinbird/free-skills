@@ -227,6 +227,19 @@ t 64 "empty pr" --repo owner/name --pr ''
 t 64 "pr leading zero" --repo owner/name --pr 07
 t 64 "pr non-numeric" --repo owner/name --pr 7x
 t 64 "base remote leading hyphen" --repo owner/name --base-remote --upload-pack=/x
+t 64 "help with another argument" --help --repo owner/name
+t 64 "short help with another argument" -h --repo owner/name
+mkdir "$TMP/sed-only"
+ln -s "$(command -v sed)" "$TMP/sed-only/sed"
+awk 'NR == 1 { next } /^#/ { print; next } { exit }' "$SCRIPT" > "$TMP/help.want"
+PATH="$TMP/sed-only" "$(command -v bash)" "$SCRIPT" --help > "$TMP/help.out" 2> "$TMP/help.err"
+got=$?
+if [ "$got" -eq 0 ] && [ ! -s "$TMP/help.err" ] && cmp -s "$TMP/help.want" "$TMP/help.out"; then ok
+else bad "--help output or stderr mismatch ($got)"; fi
+PATH="$TMP/sed-only" "$(command -v bash)" "$SCRIPT" -h > "$TMP/h.out" 2> "$TMP/h.err"
+got=$?
+if [ "$got" -eq 0 ] && [ ! -s "$TMP/h.err" ] && cmp -s "$TMP/help.out" "$TMP/h.out"; then ok
+else bad "-h output or stderr mismatch ($got)"; fi
 t 2 "unknown base remote" --repo owner/name --base-remote nosuch
 (cd "$TMP" && PATH="$DEAD:$PATH" bash "$SCRIPT" --repo owner/name) > "$TMP/out" 2>/dev/null
 RC=$?; result

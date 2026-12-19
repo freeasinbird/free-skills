@@ -539,7 +539,19 @@ u "two threads for a branch" "${R[@]}" --thread feat/a=t1 --thread feat/a=t2 --t
 u "seen without a thread" "${R[@]}" --seen feat/a=r
 for v in feat/a feat/a= feat/b=r; do u "seen [$v]" "${R[@]}" --thread feat/a=t1 --thread-state true --seen "$v"; done
 u "two seen tokens for a branch" "${R[@]}" --thread feat/a=t1 --thread-state true --seen feat/a=r --seen feat/a=s
+u "help with another argument" --help --repo owner/name
+u "short help with another argument" -h --repo owner/name
 [ ! -f "$FIX/calls.log" ] && ok || bad "a usage error reads the forge"
+
+mkdir "$TMP/sed-only"
+ln -s "$(command -v sed)" "$TMP/sed-only/sed"
+awk 'NR == 1 { next } /^#/ { print; next } { exit }' "$SCRIPT" > "$TMP/help.want"
+PATH="$TMP/sed-only" "$(command -v "$RUN_BASH")" "$SCRIPT" --help > "$TMP/help.out" 2> "$TMP/help.err"; RC=$?
+if [ "$RC" -eq 0 ] && [ ! -s "$TMP/help.err" ] && cmp -s "$TMP/help.want" "$TMP/help.out"; then ok
+else bad "--help output or stderr mismatch (rc=$RC)"; fi
+PATH="$TMP/sed-only" "$(command -v "$RUN_BASH")" "$SCRIPT" -h > "$TMP/h.out" 2> "$TMP/h.err"; RC=$?
+if [ "$RC" -eq 0 ] && [ ! -s "$TMP/h.err" ] && cmp -s "$TMP/help.out" "$TMP/h.out"; then ok
+else bad "-h output or stderr mismatch (rc=$RC)"; fi
 
 # Names in the safe shape get past the argument checks and reach the pulls
 # read with the name unchanged.

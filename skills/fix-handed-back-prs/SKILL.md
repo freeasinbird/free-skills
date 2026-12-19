@@ -65,7 +65,9 @@ With it, a delegate may read or review, and `babysit-pr`'s conductor may push
 under the limits in Wait. The main session does the rest.
 
 Run every command from the project's checkout, and work in one repository. Fill
-the placeholders in angle brackets, and quote each value for the shell.
+the placeholders in angle brackets, and quote each value for the shell. Both
+`list-handed-back.sh` and `reapprove.sh` print their flags, results, and exit
+codes with `--help`.
 
 ## List
 

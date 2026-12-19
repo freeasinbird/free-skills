@@ -67,5 +67,5 @@ and the workflow runs that got no runner. It also says the owner can rerun
 those runs by hand once runners recover, or start a new batch.
 
 GitHub accepts `gh run rerun <id> --failed` on a run the engine cancelled, as
-`land.sh`'s header records. If GitHub ever refuses it, the phase stops
+`land.sh --help` records. If GitHub ever refuses it, the phase stops
 `rerun-refused`, which hands back like any refused rerun.

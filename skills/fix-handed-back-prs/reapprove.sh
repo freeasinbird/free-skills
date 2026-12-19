@@ -12,6 +12,7 @@
 #     [--pending-ok]         # accept checks that are still running
 #     [--interval 10]        # seconds between the two green reads
 #     [--base-remote NAME]   # override remote resolution for the repository
+#   reapprove.sh --help
 #
 # --head        The head this run verified. Every check is about it, and the
 #               swap is undone if the PR's head moves while it runs.
@@ -63,6 +64,10 @@ usage() {
 }
 
 die_usage() { echo "reapprove.sh: $1" >&2; usage; }
+
+case "${1:-}" in
+  --help|-h) [ $# -eq 1 ] || usage; sed -n '2,/^set -u$/p' "$0" | sed '$d'; exit 0 ;;
+esac
 
 while [ $# -gt 0 ]; do
   opt="$1"

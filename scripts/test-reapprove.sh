@@ -226,6 +226,19 @@ t 64 "huge interval" --repo owner/name --pr 1 --head "$H1" --interval 10000
 t 64 "trailing bare option" --repo owner/name --pr 1 --head
 t 64 "unknown option" --repo owner/name --pr 1 --head "$H1" --force
 t 64 "base remote leading hyphen" --repo owner/name --pr 1 --head "$H1" --base-remote -x
+t 64 "help with another argument" --help --repo owner/name
+t 64 "short help with another argument" -h --repo owner/name
+mkdir "$TMP/sed-only"
+ln -s "$(command -v sed)" "$TMP/sed-only/sed"
+awk 'NR == 1 { next } /^#/ { print; next } { exit }' "$SCRIPT" > "$TMP/help.want"
+PATH="$TMP/sed-only" "$(command -v bash)" "$SCRIPT" --help > "$TMP/help.out" 2> "$TMP/help.err"
+got=$?
+if [ "$got" -eq 0 ] && [ ! -s "$TMP/help.err" ] && cmp -s "$TMP/help.want" "$TMP/help.out"; then ok
+else bad "--help output or stderr mismatch ($got)"; fi
+PATH="$TMP/sed-only" "$(command -v bash)" "$SCRIPT" -h > "$TMP/h.out" 2> "$TMP/h.err"
+got=$?
+if [ "$got" -eq 0 ] && [ ! -s "$TMP/h.err" ] && cmp -s "$TMP/help.out" "$TMP/h.out"; then ok
+else bad "-h output or stderr mismatch ($got)"; fi
 mkdir "$TMP/nogh"
 for tool in dirname sed tr; do ln -s "$(command -v "$tool")" "$TMP/nogh/$tool"; done
 (cd "$MAIN_WORK" && PATH="$TMP/nogh" "$(command -v bash)" "$SCRIPT" --repo owner/name --pr 1 --head "$H1") >/dev/null 2>&1

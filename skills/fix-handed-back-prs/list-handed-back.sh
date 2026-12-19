@@ -8,6 +8,7 @@
 # Usage:
 #   list-handed-back.sh --repo owner/name [--pr N]
 #     [--base-remote NAME]   # override remote resolution for the repository
+#   list-handed-back.sh --help
 #
 # --pr        Check only this PR, open or not.
 #
@@ -70,6 +71,10 @@ usage() {
 }
 
 die_usage() { echo "list-handed-back.sh: $1" >&2; usage; }
+
+case "${1:-}" in
+  --help|-h) [ $# -eq 1 ] || usage; sed -n '2,/^set -u$/p' "$0" | sed '$d'; exit 0 ;;
+esac
 
 while [ $# -gt 0 ]; do
   opt="$1"

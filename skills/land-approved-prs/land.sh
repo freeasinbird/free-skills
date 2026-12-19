@@ -28,6 +28,7 @@
 #     [--prepared <oid>]     # land phase only, not with --dry-run: the
 #                            # prepare result to reuse when the head is
 #                            # rebased
+#   land.sh --help
 #
 # Run each phase from the base-branch checkout, the one merge-cleanup will
 # later rewrite. --repo is required, never defaulted: a bare PR number
@@ -192,6 +193,10 @@ usage() {
   sed -n '2,/^set -u$/p' "$0" | sed '$d' >&2
   exit 64
 }
+
+case "${1:-}" in
+  --help|-h) [ $# -eq 1 ] || usage; sed -n '2,/^set -u$/p' "$0" | sed '$d'; exit 0 ;;
+esac
 
 case "${1:-}" in
   check|land|merge|rerun|prepare|drop) PHASE="$1"; shift ;;
@@ -849,7 +854,7 @@ phase_drop() {
 
 # Ref names cannot contain whitespace or control characters (git
 # check-ref-format), so a tab-separated read is faithful for branch fields;
-# the title, which can hold anything, is read separately where needed.
+# the title, which can hold anything, stays out of @tsv.
 # The ~ sentinel keeps a null field (a deleted fork's owner or repo) from
 # collapsing out of the tab-separated read and shifting every later field:
 # tabs are IFS whitespace, so consecutive tabs read as one separator.
@@ -2664,14 +2669,26 @@ phase_land() {
   ci_wait "$HEAD_OID"
 
   # The CI wait can be long; merge's own guards need the PR as it is now.
-  local base_now
-  fields=$(gh_read pr view "$PR" --repo="$REPO" --json state,headRefOid,baseRefName \
-    --jq '[.state,.headRefOid,.baseRefName] | @tsv') \
+  local base_now reread_title state_line
+  fields=$(gh_read pr view "$PR" --repo="$REPO" --json state,headRefOid,baseRefName,title \
+    --jq '.title, ([.state,.headRefOid,.baseRefName] | @tsv)') \
     || lookup_failed pr-view "could not reread PR $PR before the merge"
-  IFS=$'\t' read -r PR_STATE FORGE_HEAD_OID base_now <<< "$fields"
+  case "$fields" in
+    *$'\n'*) ;;
+    *) lookup_failed pr-view "PR $PR reread returned malformed output" ;;
+  esac
+  state_line="${fields##*$'\n'}"
+  reread_title="${fields%$'\n'*}"
+  while :; do
+    case "$reread_title" in
+      *$'\n') reread_title="${reread_title%$'\n'}" ;;
+      *) break ;;
+    esac
+  done
+  IFS=$'\t' read -r PR_STATE FORGE_HEAD_OID base_now <<< "$state_line"
   [ "$base_now" = "$BASE" ] \
     || stop base-moved "PR $PR now targets $base_now, not $BASE, which land checked the head against; run check and land again"
-  phase_merge
+  phase_merge "$reread_title"
 }
 
 # Record a merged PR until merge-cleanup for it finishes, so a lander that
@@ -2688,11 +2705,16 @@ phase_merge() {
   [ "$PR_STATE" = OPEN ] || stop pr-not-open "PR $PR is $PR_STATE, not OPEN"
   [ "$FORGE_HEAD_OID" = "$HEAD_OID" ] \
     || stop oid-mismatch "the forge reports head $FORGE_HEAD_OID but --head pinned $HEAD_OID; something was pushed since check"
-  # Read the title before the last-moment destructive guards. No forge API
-  # call sits between their final repository-settings refresh and merge.
   local title
-  title=$(gh_read pr view "$PR" --repo="$REPO" --json title --jq .title) \
-    || lookup_failed title "could not read the PR title"
+  if [ $# -ge 1 ]; then
+    title="$1"
+  else
+    # Standalone merge reads the title before the last-moment destructive
+    # guards; land supplies it from its post-CI reread. No forge API call
+    # sits between their final repository-settings refresh and merge.
+    title=$(gh_read pr view "$PR" --repo="$REPO" --json title --jq .title) \
+      || lookup_failed title "could not read the PR title"
+  fi
   { [ -n "$title" ] && [ "$title" != null ]; } \
     || lookup_failed title "the PR title read back empty"
   # check's answers go stale in the gap where the caller verifies its own
