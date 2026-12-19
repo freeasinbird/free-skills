@@ -202,17 +202,51 @@ path (which defaults to `AGENTS.md`):
 The script resolves the canonical sections relative to itself, so it runs
 from any working directory. The AGENTS.md argument resolves from the caller's
 directory instead: run it from the skill directory and a relative project path
-resolves inside the skill, not the project. It performs steps 3 and
+resolves inside the skill, not the project. It performs update steps 3 and
 6's mechanical parts in one deterministic pass, validating markers and
 printing a per-block diff that excludes the nested block, with one
 `ok:`, `drift:`, or `missing:` line per key.
 
-A missing block is tolerated
-as the documented opt-out, unless `--require-all` is passed, which turns
-it into a failure. That flag fits a note-keeping profile (and init's
-post-write check), not a Standard project, whose absent `devlog` block
-would fail it (see Profiles). Review its diffs with the user as step 6
-describes. Without shell access, follow the steps manually as written.
+Follow these rules when running the comparator:
+
+- **Confirm the project root.** Before the run, confirm the working directory
+  is the root of the project being updated. From another checkout that has its
+  own `AGENTS.md`, the script prints valid lines for the wrong file.
+- **Run without `--require-all` in Update Mode.** Update step 1 runs the
+  script without `--require-all`, before reading
+  `references/canonical-sections.md` or reading `AGENTS.md` for meaning. The
+  profile isn't known until step 4, and the flag changes only the exit status,
+  never the lines. A missing block is tolerated by default as the documented
+  opt-out; Init's post-write check keeps its flag rule in §init-write (pass
+  `--require-all` under a note-keeping profile, drop it under Standard).
+- **Read the lines, not the exit status.** In Update Mode, the script exits 1
+  for marker errors, drift, and usage or file errors alike, so decide from the
+  lines rather than the exit status. A comparison is either `marker error:`
+  lines or one status line for each of the ten keys, with a diff above every
+  `drift:` line and no error text from the shell. Any `marker error:` line
+  stops the run under §marker-validation, including one that names the skill's
+  own canonical file. Otherwise, `ok:` needs no read and no change, `drift:`
+  goes to step 6, and `missing:` goes to step 8. Standard's `missing: devlog`
+  is expected and causes no read (see Profiles).
+- **Fall back when output isn't a comparison.** Output that gives neither
+  `marker error:` lines nor all ten status lines is no comparison. That covers
+  a script that won't start, a usage or not-found message, or shell error text
+  mixed into the lines. A `drift:` line with no diff above it also fails this
+  check, since a missing or broken `diff` triggers `drift:` on every key. If
+  the working directory or path is the cause, fix it and run once more.
+  Otherwise, or without shell access, read all of
+  `references/canonical-sections.md` and follow Update Mode's steps manually
+  as written.
+- **Read one section only to show or write it.** On a valid comparison, read a
+  key's `## Section: <key>` part of `references/canonical-sections.md` only
+  when a step shows or writes that key's canonical text. Four places do that:
+  step 6 for a `drift:` key, step 8 for a `missing:` key you offer to insert,
+  a refresh under step 5 or §reviewer-record-audit, and a migration diff under
+  §profile-discovery.
+- **Rerun after an early write.** The comparator's lines describe `AGENTS.md`
+  as step 1 found it. When a step changes a managed block before step 6 (for
+  example, relocating a record and refreshing its block under step 5 or
+  §reviewer-record-audit), run the script again and use the new lines.
 
 ## §reviewer-record-audit
 

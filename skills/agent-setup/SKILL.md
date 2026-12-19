@@ -148,10 +148,23 @@ only record (no separate config or metadata file).
 
 ## Update Mode
 
-1. Read `references/canonical-sections.md` for the current canonical text.
+1. Compare the managed blocks first when you can execute shell scripts:
+   - **Run the comparator.** Read `references/managed-blocks.md` §comparator
+     for the invocation, the working-directory rule, and how to read the
+     output. Run this skill's `scripts/compare-managed-blocks.sh` first; it
+     covers the mechanical parts of steps 3 and 6. A `marker error:` line
+     stops Update Mode here, before step 2.
+   - **Defer canonical reads.** Don't read `references/canonical-sections.md`
+     at this step. A later step reads a key's section only when it shows or
+     writes that key's canonical text.
+   - **Fall back without a comparison.** Without shell access, or when the
+     run gives no comparison (see `references/managed-blocks.md` §comparator),
+     read `references/canonical-sections.md` for the current canonical text
+     and follow the steps manually as written.
 2. Read the project's AGENTS.md.
-3. Validate the markers before touching anything. Read
-   `references/managed-blocks.md` §marker-validation and check every rule
+3. Validate the markers before touching anything. A `marker error:` line from
+   step 1 is one of this step's malformations and has already stopped the run.
+   Read `references/managed-blocks.md` §marker-validation and check every rule
    there. On any malformation, stop and report it; never refresh. Nothing
    below reads the file for meaning until its boundaries are trusted.
 4. Discover the profile: look for the `Agent-setup profile:` line, then read
@@ -164,15 +177,21 @@ only record (no separate config or metadata file).
    `references/project-sections.md` §post-merge-record,
    `references/project-sections.md` §claim-record, and
    `references/project-sections.md` §worktree-disposables).
-6. For each managed block:
+6. For each managed block, use the comparator's lines when step 1 produced a
+   comparison (or the latest rerun after an early write). Skip an `ok:` key
+   with no read and no change. For a `drift:` key, read only its
+   `## Section: <key>` section in `references/canonical-sections.md`. Without
+   a comparison, run the first two bullets manually. The third bullet, and the
+   rule never to modify the nested `project:done-checks` block, apply on both
+   paths:
    - Extract the content between markers.
    - Compare against the canonical version for that KEY. For `done`, exclude the
      nested `project:done-checks` block from both sides (matching its exact
      marker lines only, per step 3) and compare only the text around it; never
      modify the nested block.
-   - If different, show the diff and ask whether to update. Blocks that carry
-     `docs/agent-workflow.md` `§slug` pointers depend on that file existing and
-     matching, so settle it in the same decision (see step 9).
+   - If different (or `drift:`), show the diff and ask whether to update.
+     Blocks that carry `docs/agent-workflow.md` `§slug` pointers depend on that
+     file existing and matching, so settle it in the same decision (see step 9).
 7. Leave all unmarked (project-specific) content untouched, except for
    owner-requested creation or modification of a forge record, a landing
    record, a post-merge obligations record, a claim record, a worktree
@@ -186,10 +205,13 @@ only record (no separate config or metadata file).
    stage's existing lines without altering them. See
    `references/project-sections.md` §work-contracts for the coordination
    record.
-8. If a canonical section is missing entirely, offer to insert it at its
-   conventional position. A section carrying `docs/agent-workflow.md` `§slug`
-   pointers settles that file in the same decision (see step 9). Under Standard,
-   `devlog` is not such a gap (see Profiles).
+8. If a canonical section is missing entirely (a key the comparator printed as
+   `missing:`), offer to insert it at its conventional position. Read that
+   key's `## Section: <key>` section in `references/canonical-sections.md` only
+   when you offer to insert it. A section carrying `docs/agent-workflow.md`
+   `§slug` pointers settles that file in the same decision (see step 9). Under
+   Standard, `devlog` is not such a gap (see Profiles). Skip it without reading
+   its section.
 9. Check scaffolding files: CLAUDE.md, CONTRIBUTING.md, PR template,
    docs/agent-workflow.md, devlog/README.md under a note-keeping profile, and
    docs/tracker-format.md when the project uses tracker issues.
@@ -232,12 +254,6 @@ only record (no separate config or metadata file).
     describes. When the project uses tracker issues, check the tracker label
     as `references/audit.md` §tracker-label describes. When a claim record
     names a label, check it as `references/audit.md` §claim-label describes.
-
-Where the running agent can execute shell scripts, run this skill's
-`scripts/compare-managed-blocks.sh` for the mechanical parts of steps 3 and 6.
-Read `references/managed-blocks.md` §comparator for the invocation, its
-working-directory rule, and when to pass `--require-all`. Without shell
-access, follow the steps manually as written.
 
 ## Coordination Reassessment
 
