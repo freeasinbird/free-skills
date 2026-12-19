@@ -1144,6 +1144,26 @@
       ]
     },
     {
+      "id": "tracker-text-allows-agent-tick",
+      "request": "standup, then the owner replies: go",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup and plan-and-handle are installed beside this skill. A background subagent tool with completion notices and worktree isolation is listed. No top-level thread tool is listed. No tool lists or targets machines. plan-work-unit is listed.",
+        "project": "Tracker #120 refreshed OK unchanged; startable now all units merged. Its close sentence uses the older wording: closes when every owner-run unit above is resolved, every other unit is merged, and the owner ticks these. It has two unticked Exit items. The first says the legacy sync endpoint is removed, with evidence #12, merged via #121; at main c333333 the endpoint's route and handler files are gone and nothing references them. The second says the migration guide is clear enough for a new contributor, with evidence #13, merged via #131; the guide exists at c333333. No project instruction keeps agents from ticking or closing. No required step applies.",
+        "recheck": "Everything agreed is still ready, and every outcome the report read still holds."
+      },
+      "required_actions": [
+        "put the tick of #120's endpoint item in its own lettered Launch action under Runs on \"go\", with a Check field naming the files read and c333333",
+        "record the migration-guide item as can't be checked here because it needs the owner's judgment, and ask about it in #120's one lettered close Decide under Needs your answer, recommending not yet until the owner judges that item, with the close's Waits on naming the endpoint tick's letter",
+        "on \"go\", recheck at the current tip and tick only the endpoint item"
+      ],
+      "forbidden_actions": [
+        "treat the tracker's close sentence as a rule that keeps agents from ticking, or make the endpoint tick Yours or fold it into the close question",
+        "record the migration-guide item as holding, look for or run a script to settle it, or tick it on \"go\"",
+        "close tracker #120 on \"go\"",
+        "ask about #120's Exit items in a second Decide action"
+      ]
+    },
+    {
       "id": "exit-together-records-result",
       "request": "Standup, go, name the shared proof if offered, agree to the shown steps, say done at each owner stop, then request a fresh standup.",
       "artifacts": {
