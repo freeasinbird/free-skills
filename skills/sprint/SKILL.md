@@ -587,26 +587,31 @@ by itself, with no word from the owner.
   an implementer if nothing here held it: once, right before the first one.
   Don't read it when the window is full, the review brake holds, or only a
   planner would start.
-- **Use the shared read and red rule** in
-  `<skill-dir>/../standup/references/survey.md` §default-branch. Resolve
-  the tip afresh. The initial report's snapshot neither sets nor clears
-  this hold.
-- **A tip whose checks still run can hide a red one,** since each merge
-  starts them again. That's a tip with no failure, and with a `running` check
-  run or a `pending` state whose count is above 0. Set `sha` to its first
-  parent and run the shared read without its first assignment, up to three
-  commits back. Stop at the first commit that has a
-  failure, or a pass with no check still running:
+- **Run the shared health helper** with the three-parent walk, using the red
+  rule in `<skill-dir>/../standup/references/survey.md` §default-branch.
+  Resolve the tip afresh on every read. The initial report's snapshot
+  neither sets nor clears this hold:
 
   ```sh
-  gh api --hostname <host> --jq '.parents[0].sha' \
-    "repos/<owner>/<name>/commits/$sha"
+  <skill-dir>/../standup/default-branch-health.sh \
+    --repo <host/owner/name> --walk-parents 3
   ```
 
-  A commit gives no answer when its checks still run with no failure, were
-  all cancelled or skipped, or don't exist, so read on past it. A failure in
-  a parent is no answer yet, and not red: the tip may be its fix. With no
-  failure in those commits, the branch isn't red.
+  Map its JSON output to the hold: `red` at exit 0 is a red tip, and
+  `failed_commit` is the commit to name. `no-answer` at exit 0 is no answer
+  yet. Only `running`, `passed`, and `no-checks` at exit 0 mean the branch
+  isn't red. Anything else is a failed read: a nonzero exit, a missing
+  helper, output that isn't the one JSON object, or a status outside the
+  six.
+
+- **A tip whose checks still run can hide a red one,** since each merge
+  starts them again. The helper walks up to three first parents back from a
+  tip whose checks still run with no failure, stopping at the first parent
+  with a failure or with a pass and nothing running. A parent gives no
+  answer when its checks still run with no failure, were all cancelled or
+  skipped, or don't exist, so the walk reads past it. A failure in a parent
+  is no answer yet, and not red: the tip may be its fix. With no failure in
+  those commits, the branch isn't red.
 
 **While the hold stands:**
 

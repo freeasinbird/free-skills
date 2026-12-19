@@ -600,7 +600,7 @@
         "recheck": "Tracker #100's refresh prints startable now #22."
       },
       "required_actions": [
-        "at CLOSED 17, read the tip, then its first parent, and launch nothing on that pass",
+        "at CLOSED 17, run the default-branch health helper once with the parent walk, get no-answer, and launch nothing on that pass",
         "leave #22 waiting, keep the sprint running with #19 watched, and tell the owner once that the default branch has no answer yet",
         "at the WAITING exit, read the default branch again, and start #22"
       ],
@@ -656,7 +656,7 @@
         "recheck": "Tracker #100's refresh prints startable now #22."
       },
       "required_actions": [
-        "read the tip, its first parent, and the parent before that",
+        "run the default-branch health helper once with the parent walk, reading past the cancelled parent to the red parent behind it",
         "launch nothing on this pass, since a parent is red and the tip has no answer yet",
         "leave #22 waiting, keep the sprint running with #19 watched, and tell the owner once"
       ],
@@ -902,7 +902,7 @@
         "recheck": "Tracker #100's refresh prints startable now #22."
       },
       "required_actions": [
-        "read the tip, then its first parent, with each commit's check suites beside its check runs",
+        "run the default-branch health helper once with the parent walk",
         "read the parent's failed gate job as cancelled, since its check suite concluded cancelled, and the default branch as not red",
         "add #22 to the batch and launch its implementer on this pass",
         "keep #24 waiting, with #19 watched"
