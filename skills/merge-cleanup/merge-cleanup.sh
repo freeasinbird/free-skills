@@ -20,6 +20,9 @@
 # leftovers are ignored paths that .worktree-disposables declares at the base
 # tip, freshly fetched for that check, or ignored .DS_Store files. Otherwise,
 # or with --keep-worktree, it stops before mutation for the worktree's owner.
+# A worktree that holds the starting directory is kept without that stop: the
+# run does every step but the local branch delete, then stops
+# head-worktree-present with worktree kept_caller.
 # Before that removal it writes the worktree's path to a removal record under
 # the repository's common git directory (merge-cleanup/head-worktree/), and
 # deletes the record once the removal is verified. A removal that fails
@@ -1347,7 +1350,9 @@ check_consumers() {
   done <<<"$numbers"
 }
 
-# Remove the merged head's linked worktree, or stop for its owner. A clean
+# Remove the merged head's linked worktree, or stop for its owner. One that
+# holds the caller's directory is kept without a stop: nothing later in the
+# run touches it, so the run goes on and stops for it at the end. A clean
 # worktree at the forge-verified merged head holds nothing the merge didn't
 # keep, so removing it loses only the checkout. worktree-sweep.sh owns the
 # clean test and rechecks it just before removing. Its disposables file is
@@ -1390,6 +1395,14 @@ remove_head_worktree() { # remove_head_worktree <path> <base-fetch-url>
   if [ -n "$WT_MATCH" ]; then
     # The sweep's line for it: its disposition word and its reason.
     kept=$(printf '%s\n' "$out" | sed -n 's/^WORKTREE \([a-z-]*\) .*"reason":"\(.*\)"}$/\1: \2/p' | tail -n 1)
+    if [ "$WT_MATCH" -ef "$path" ]; then
+      case "$kept" in
+        "self: "*)
+          head_record_delete
+          WORKTREE_DISPOSITION=kept_caller
+          return ;;
+      esac
+    fi
     stop head-worktree-present "linked head worktree $WT_MATCH was kept for its owner (${kept:-no reason reported}); worktree-sweep.sh lists what removing it would delete"
   fi
   head_record_delete
@@ -1577,7 +1590,9 @@ phase_cleanup() {
   fi
 
   INCOMPLETE_STEP=local_branch
-  if ref_exists "refs/heads/$BRANCH"; then
+  if [ "$WORKTREE_DISPOSITION" = kept_caller ]; then
+    LOCAL_DISPOSITION=kept_caller_worktree
+  elif ref_exists "refs/heads/$BRANCH"; then
     worktree_scan "refs/heads/$BRANCH"
     [ -z "$WT_MATCH" ] \
       || stop head-worktree-present "a worktree still checks out $BRANCH at $WT_MATCH"
@@ -1613,6 +1628,10 @@ phase_cleanup() {
       || lookup_failed prune "could not prune head remote $HEAD_REMOTE"
   fi
   PRUNE_DISPOSITION=complete
+  if [ "$WORKTREE_DISPOSITION" = kept_caller ]; then
+    INCOMPLETE_STEP=local_branch
+    stop head-worktree-present "linked head worktree $head_worktree holds the caller's working directory, so it and local $BRANCH were kept; every other step ran. Rerun from a directory outside it to remove both"
+  fi
   INCOMPLETE_STEP=none
   emit_result OK cleanup ""
 }

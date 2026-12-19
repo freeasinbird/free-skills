@@ -547,7 +547,8 @@ When merge-cleanup stops `head-worktree-present` because it kept the parent's
 worktree, and the repository doesn't auto-delete merged branches, nothing
 retargets yet, so filter 2 keeps excluding the children. Name them in the batch
 report as waiting on the owner's removal of that worktree; the cleanup run after
-it retargets them.
+it retargets them. A `worktree` value of `kept_caller` is the exception: that
+run already retargeted them.
 
 A child's own `land` rebase drops the parent's pre-rebase commits that match
 what merged.
