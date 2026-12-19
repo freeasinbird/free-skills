@@ -388,6 +388,10 @@ Take these from the refreshed text, not the tracker's own:
   - **Can't be checked here:** Showing it takes a build, a run, a device, or
     anything else this read can't do. A read that fails is recorded as that
     error instead.
+  - **Needs judgment:** The outcome rests on taste, quality, sufficiency, or
+    another call the files can't settle, or you aren't confident that what you
+    read shows it. Record it as can't be checked here, marked as needing
+    judgment, with the reason, so the owner decides it. Never record such an item as holding.
 - **Ticked or double-bordered but not merged:** for each unit that `left` names
   this way, whether its author can write here and each of its acceptance criteria
   holds, checked as an Exit outcome is.
@@ -412,7 +416,7 @@ on them. A failed search goes under Not yet. Use the remedies in
 `references/report.md` §actions.
 
 **Look for a script only for an unticked item with settled evidence and an
-outcome reading can't establish.** Read only relevant project instructions,
+outcome reading can't establish, and never for one that needs judgment.** Read only relevant project instructions,
 README or verification guide, script manifest, and the setup, scripts, and
 calls they identify at the tip (`references/report.md` §checks). Never scan
 the repository, fetch a checkout, or execute anything for discovery. No

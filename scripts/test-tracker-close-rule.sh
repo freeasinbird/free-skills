@@ -25,7 +25,7 @@ close_paragraph=$(awk '
 }
 
 close_flat=$(tr -s '[:space:]' ' ' <<< "$close_paragraph")
-required='closes when every owner-run unit above is resolved, every other unit is merged, and the owner ticks these:'
+required='closes when every owner-run unit above is resolved, every other unit is merged, and each item below is ticked. An agent ticks an item it has verified; the owner decides any that needs judgment:'
 if ! grep -Fq "$required" <<< "$close_flat"; then
   printf 'close sentence is missing: %s\n' "$required" >&2
   exit 1
