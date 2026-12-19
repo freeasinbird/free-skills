@@ -15,3 +15,6 @@ ea0f2698cc61f295962ba63220cd0e188223803b
 
 # Rename await-pr-review to babysit-pr
 6652fd5b6bc9111e4a7e16ad18347145e9e844c8
+
+# Split babysit-pr checks-only rules out of detection.md
+f13bb5aba28113cf2c8db37036b9ad6a31595989
