@@ -468,6 +468,7 @@ pr_full() {
   jq -n --arg s "$1" --arg h "$2" --arg b "$3" --arg o "$4" \
         --argjson f "$5" --arg ow "$6" --arg rn "$7" \
     '{state:$s, headRefName:$h, baseRefName:$b, headRefOid:$o,
+      title:"T",
       isCrossRepository:$f,
       headRepositoryOwner:{login:$ow}, headRepository:{name:$rn},
       url:"https://github.invalid/owner/name/pull/83"}' \
@@ -2592,6 +2593,76 @@ jq '.baseRefName = "release"' "$FIX/pr-full.json" > "$FIX/pr-next.json"
 run_sm "${LAND[@]}" --head "$FEAT_OID"
 want_rc 2
 want_out 'STOP base-moved'
+want_no_call 'pr merge'
+
+scenario "land reads the PR title in its post-CI reread and preserves it verbatim"
+land_setup; land_fixtures
+: > "$FIX/pr-next-armed"
+jq --arg t 'Fix C:\tmp "x"  now' '.title = $t' "$FIX/pr-full.json" > "$FIX/pr-next.json"
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_rc 0
+want_out 'OK land'
+want_call '--subject=Fix C:\tmp "x"  now (#83) --body='
+want_calls 1 '--json state,headRefOid,baseRefName,title '
+want_no_call '--json title '
+
+scenario "an empty title in land's post-CI reread fails closed without a second read"
+land_setup; land_fixtures
+: > "$FIX/pr-next-armed"
+jq '.title = ""' "$FIX/pr-full.json" > "$FIX/pr-next.json"
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_rc 4
+want_out 'LOOKUP_FAILED title'
+want_no_call 'pr merge'
+want_no_call '--json title '
+
+scenario "a null title in land's post-CI reread fails closed without a second read"
+land_setup; land_fixtures
+: > "$FIX/pr-next-armed"
+jq '.title = null' "$FIX/pr-full.json" > "$FIX/pr-next.json"
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_rc 4
+want_out 'LOOKUP_FAILED title'
+want_no_call 'pr merge'
+want_no_call '--json title '
+
+scenario "a newline-only title in land's post-CI reread fails closed"
+land_setup; land_fixtures
+: > "$FIX/pr-next-armed"
+jq --arg t $'\n\n' '.title = $t' "$FIX/pr-full.json" > "$FIX/pr-next.json"
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_rc 4
+want_out 'LOOKUP_FAILED title'
+want_no_call 'pr merge'
+want_no_call '--json title '
+
+scenario "a null-with-newline title in land's post-CI reread fails closed"
+land_setup; land_fixtures
+: > "$FIX/pr-next-armed"
+jq --arg t $'null\n' '.title = $t' "$FIX/pr-full.json" > "$FIX/pr-next.json"
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_rc 4
+want_out 'LOOKUP_FAILED title'
+want_no_call 'pr merge'
+want_no_call '--json title '
+
+scenario "a PR that closed during the CI wait with a null title still stops pr-not-open"
+land_setup; land_fixtures
+: > "$FIX/pr-next-armed"
+jq '.state = "CLOSED" | .title = null' "$FIX/pr-full.json" > "$FIX/pr-next.json"
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP pr-not-open'
+want_no_call 'pr merge'
+want_no_call '--json title '
+
+scenario "a failed post-CI reread ends LOOKUP_FAILED pr-view"
+land_setup; land_fixtures
+echo 'state,headRefOid,baseRefName,title' > "$FIX/fail-reread"
+echo 'gh: Not Found (HTTP 404)' > "$FIX/gh-stderr"
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_rc 4
+want_out 'LOOKUP_FAILED pr-view'
 want_no_call 'pr merge'
 
 scenario "a dry run on a behind head reports not-on-tip and changes nothing"
