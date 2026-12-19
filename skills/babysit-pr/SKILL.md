@@ -21,7 +21,7 @@ address what they report, and converge so the user doesn't have to keep
 checking. The project's review-response conventions still govern commits,
 replies, resolution, and handoff. A `none` reviewer record skips routing and
 review and waits on CI checks only
-(`references/detection.md` §declared-no-reviewer).
+(`references/checks-only.md` §declared-no-reviewer).
 
 ## Authorization
 
@@ -125,7 +125,7 @@ terminal completion merely to wait
 **Main-owned fallback only:** after the `Conductor skipped` line, pick the
 cheapest mechanism in `references/detection.md` §main-owned-mechanisms that
 re-enters the main agent. Start with a qualifying host PR event watcher
-(`references/detection.md` §host-event-watcher), then follow that ladder's
+(`references/checks-only.md` §host-event-watcher), then follow that ladder's
 order, such as a background script run or a scheduled API or connector poll.
 
 Under either owner, keep one active watch per PR and reviewer per
@@ -133,7 +133,7 @@ Under either owner, keep one active watch per PR and reviewer per
 completion, incomplete coverage is not quiet, and `unresolved_threads` above
 zero means the round is not clean. A PR that can't merge cleanly ends the
 wait under either owner and on the checks-only path too: hand it back per
-`references/detection.md` §merge-conflict, never as ready.
+`references/checks-only.md` §merge-conflict, never as ready.
 
 ## 4. Address Feedback
 

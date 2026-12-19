@@ -140,7 +140,7 @@ Signals to read:
 - Keep one active watch per PR and reviewer, and replace it after each push
   rather than leaving two alive.
 - `MERGE_CONFLICT`, or a conflicting merge state in the connector loop, ends
-  the exchange per `references/detection.md` §merge-conflict. Make no rebase
+  the exchange per `references/checks-only.md` §merge-conflict. Make no rebase
   or push for it.
 
 When the spawn message says the reviewer is unrecorded, discover and record
@@ -256,4 +256,4 @@ self-merge.
 
 A merge conflict ends the exchange without quiescence. Emit the terminal
 ledger then, marked not ready, with the conflict report from
-`references/detection.md` §merge-conflict.
+`references/checks-only.md` §merge-conflict.
