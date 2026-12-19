@@ -463,6 +463,10 @@ When the base branch is checked out in another linked worktree, it instead
 directs the caller to rerun with that worktree as `--checkout` rather than
 remove it.
 
+A worktree kept because it holds the caller's directory doesn't stop the
+preflight: the run does every step that doesn't touch it, then stops at the
+end.
+
 ---
 
 ## §worktree-remove-destroys

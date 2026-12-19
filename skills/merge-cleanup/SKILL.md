@@ -96,13 +96,18 @@ still leaves a current base. It leaves an absent base branch for the owner
 to create and keeps `branch.<name>` config.
 
 Before any of that, it removes the linked worktree holding the head branch
-only when that worktree is clean, at the merged head, and doesn't hold your
-working directory; otherwise it stops `head-worktree-present` for the owner.
-Ignored paths that `.worktree-disposables` declares at the base tip, fetched
-just before that check, don't make the worktree dirty. A removal that fails
-partway can delete the worktree's registration and leave its directory. The
-script writes the path down before it removes anything, so that run and every
-rerun stop `head-worktree-orphaned` until the directory is gone.
+only when that worktree is clean and at the merged head; otherwise it stops
+`head-worktree-present` for the owner. Ignored paths that
+`.worktree-disposables` declares at the base tip, fetched just before that
+check, don't make the worktree dirty. A removal that fails partway can
+delete the worktree's registration and leave its directory. The script writes
+the path down before it removes anything, so that run and every rerun stop
+`head-worktree-orphaned` until the directory is gone.
+
+A head worktree that holds your working directory is never removed, and it
+doesn't stop the run early, even when it's dirty or locked. The script does
+every step that doesn't touch it, keeps it and the local branch, and stops
+`head-worktree-present` at the end.
 
 It calls `base-landing-plan.sh --format nul` internally; never parse that
 helper's JSON to recreate the sequence. `worktree-inventory.sh
@@ -124,10 +129,16 @@ Exit 64 is a usage error, and exit 69 a missing runtime, which may print no
 ledger. Every JSON payload carries every step's disposition. Report completed
 ones even when a later step stopped: a resynced base isn't a failed cleanup
 because remote deletion was refused. The `worktree` field reads
-`removed_clean` after a removal and `owner_removal_required` after the stop.
-A `local_branch` value ending in `_config_retained` means the ref is gone and
-same-named branch config was left on purpose; don't report it as config
-removal.
+`removed_clean` after a removal, `owner_removal_required` after the stop, and
+`kept_caller` when it holds your working directory. A `local_branch` value
+ending in `_config_retained` means the ref is gone and same-named branch
+config was left on purpose; don't report it as config removal.
+
+With `kept_caller`, report the worktree and local branch as left; every other
+step's disposition stands. Don't `cd` out and rerun from this session, which
+may return to that directory. A later run from another directory removes
+both when the worktree is clean, as does the owner's worktree sweep from
+another directory followed by a rerun.
 
 `STOP bad-record` means the base's `.worktree-disposables` breaks the file's
 grammar; the worktree and remote head stay in place until the owner fixes the

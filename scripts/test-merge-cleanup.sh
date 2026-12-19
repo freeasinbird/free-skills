@@ -809,20 +809,36 @@ want_out 'was kept: --keep-worktree'
 want_ref "$ORIGIN" refs/heads/feature
 [ -e "$HEAD_WT" ] && ok || bad "kept linked head worktree was removed"
 
-SCENARIO="a clean head worktree the caller stands in is kept before mutation"
+SCENARIO="the dirty head worktree the caller stands in is kept while every other step runs"
 setup_same merge
 git -C "$WORK" switch -q main
 git -C "$WORK" branch -f feature origin/feature
 HEAD_WT="$SCEN/head-wt"
 git -C "$WORK" worktree add -q "$HEAD_WT" feature
 mkdir "$HEAD_WT/sub"
+echo draft >"$HEAD_WT/sub/untracked.txt"
 RUN_REPO=acme/repo; HEAD_REMOTE_ARG="--head-remote origin"
 RUN_FROM="$HEAD_WT/sub" run_cleanup
 want_rc 2
 want_out 'STOP head-worktree-present'
-want_out "self: the caller's directory"
-want_ref "$ORIGIN" refs/heads/feature
-[ -e "$HEAD_WT" ] && ok || bad "the caller's own head worktree was removed"
+want_out '"worktree":"kept_caller"'
+want_out '"base_resync":"resynced"'
+want_out '"remote_branch":"deleted"'
+want_out '"local_branch":"kept_caller_worktree"'
+want_out '"prune":"complete"'
+want_out '"incomplete_step":"local_branch"'
+want_no_ref "$ORIGIN" refs/heads/feature
+want_ref "$WORK/.git" refs/heads/feature
+[ -e "$HEAD_WT/sub/untracked.txt" ] && ok || bad "the caller's own dirty head worktree lost a file"
+want_no_record
+rm "$HEAD_WT/sub/untracked.txt"
+SCENARIO="a rerun from outside the kept caller worktree finishes the cleanup"
+run_cleanup
+want_rc 0
+want_out '"worktree":"removed_clean"'
+want_out '"remote_branch":"already_absent"'
+want_no_ref "$WORK/.git" refs/heads/feature
+[ ! -e "$HEAD_WT" ] && ok || bad "the rerun left the head worktree"
 
 SCENARIO="a failed remote check removes no head worktree"
 setup_same merge
