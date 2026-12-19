@@ -78,13 +78,21 @@ fail_gh() {
   printf '%s\n' "$2" >"$FIX/gh-stderr"
 }
 no_fail_gh() { rm -f "$FIX"/fail-* "$FIX/gh-stderr"; }
+# fail_batch: make every batched GraphQL query fail, without touching fail_gh's
+# files. Clear with no_fail_batch.
+fail_batch() { : >"$FIX/batch-fail"; }
+no_fail_batch() { rm -f "$FIX/batch-fail" "$FIX/batch-override" "$FIX/batch-raw"; }
 
 # Retries sleep 1 s and then 2 s; the shim records the duration instead.
 printf '#!/bin/sh\nprintf "%%s\\n" "$1" >>"$FIX/sleeps.log"\n' >"$SHIMD/sleep"
 chmod +x "$SHIMD/sleep"
 
 # --- validation: no forge needed ---------------------------------------------
-printf '#!/bin/sh\necho "$*" >>"$FIX/calls.log"\nexit 1\n' >"$SHIMD/gh"
+cat >"$SHIMD/gh" <<'GH'
+#!/bin/sh
+{ printf '%s' "$*" | tr '\n' ' '; echo; } >>"$FIX/calls.log"
+exit 1
+GH
 chmod +x "$SHIMD/gh"
 CASE=validation
 v() {
@@ -97,6 +105,7 @@ v_nogh() { # v_nogh <want> <desc> <args...>: also asserts no gh call
   [ -s "$FIX/calls.log" ] && bad "$2: called gh" || ok
 }
 v 4 "valid invocation reaches the forge" --repo "$REPO" --issue 1
+[ -s "$FIX/calls.log" ] && ok || bad "valid invocation did not log a gh call"
 [ -s "$OUT" ] && bad "tracker read failure printed text" || ok
 v 64 "no arguments"
 v 64 "missing issue" --repo "$REPO"
@@ -126,7 +135,7 @@ fi
 cat >"$SHIMD/gh" <<'GH'
 #!/usr/bin/env bash
 set -u
-echo "$*" >>"$FIX/calls.log"
+{ printf '%s' "$*" | tr '\n' ' '; echo; } >>"$FIX/calls.log"
 # Record the debug environment gh sees: GH_DEBUG unset, set empty, or set.
 if [ -z "${GH_DEBUG+set}" ]; then dbg=unset
 elif [ -z "$GH_DEBUG" ]; then dbg=empty
@@ -161,12 +170,13 @@ for f in "$FIX"/fail-*; do
   [ -f "$FIX/gh-stderr" ] && cat "$FIX/gh-stderr" >&2
   exit 1
 done
-sub="$1" repo="" num="" path="" jqf="" prev="" gq_owner="" gq_name="" gq_num=""
+sub="$1" repo="" num="" path="" jqf="" prev="" gq_owner="" gq_name="" gq_num="" gq_query=""
 for arg in "$@"; do
   case "$prev" in --repo) repo="$arg" ;; --jq) jqf="$arg" ;; esac
   case "$arg" in [0-9]*) [ "$sub" = issue ] && [ -z "$num" ] && num="$arg" ;;
     repos/*) path="$arg" ;; owner=*) gq_owner="${arg#*=}" ;;
-    name=*) gq_name="${arg#*=}" ;; number=*) gq_num="${arg#*=}" ;; esac
+    name=*) gq_name="${arg#*=}" ;; number=*) gq_num="${arg#*=}" ;;
+    query=*) gq_query="${arg#*=}" ;; esac
   prev="$arg"
 done
 case "$sub" in
@@ -174,9 +184,76 @@ case "$sub" in
     [ "$2" = view ] || exit 1
     r="${repo#*/}"
     fixture="$FIX/issue/$(printf '%s' "$r" | tr '/A-Z' '~a-z')~$num.json" ;;
-  # The close-event read: one GraphQL response per issue.
   api) if [ "$2" = graphql ]; then
-         fixture="$FIX/close/$gq_owner~$gq_name~$gq_num.json"
+         case "$gq_query" in
+           *issueOrPullRequest*)
+             if [ -f "$FIX/batch-fail" ]; then
+               echo 'PARTIAL OUTPUT'
+               echo 'gh: batched query failed' >&2
+               exit 1
+             fi
+             if [ -f "$FIX/batch-raw" ]; then
+               cat "$FIX/batch-raw"
+               exit 0
+             fi
+             if [ -f "$FIX/batch-override" ]; then
+               exec jq -r "$jqf" "$FIX/batch-override"
+             fi
+             pairs=$(printf '%s\n' "$gq_query" | awk '{
+               s = $0
+               while (match(s, /[A-Za-z_][A-Za-z0-9_]*[ \t]*:[ \t]*issueOrPullRequest[ \t]*\([ \t]*number[ \t]*:[ \t]*[0-9]+[ \t]*\)/)) {
+                 m = substr(s, RSTART, RLENGTH)
+                 s = substr(s, RSTART + RLENGTH)
+                 a = m; sub(/[ \t]*:.*/, "", a)
+                 n = m; sub(/.*number[ \t]*:[ \t]*/, "", n); sub(/[ \t]*\).*/, "", n)
+                 print a ":" n
+               }
+             }')
+             [ -n "$pairs" ] || exit 1
+             repo_key=$(printf '%s/%s' "$gq_owner" "$gq_name" | tr '/A-Z' '~a-z')
+             missing=""
+             for pair in $pairs; do
+               n="${pair#*:}"
+               [ -f "$FIX/issue/${repo_key}~$n.json" ] || { missing="$n"; break; }
+             done
+             if [ -n "$missing" ]; then
+               printf '{"data":{"repository":null},"errors":[{"type":"NOT_FOUND","message":"Could not resolve to an issue or pull request with the number of %s."}]}\n' "$missing"
+               printf 'gh: Could not resolve to an issue or pull request with the number of %s.\n' "$missing" >&2
+               exit 1
+             fi
+             case "$gq_query" in *' body '*|*' body}'*) wb=true ;; *) wb=false ;; esac
+             {
+               for pair in $pairs; do
+                 al="${pair%%:*}"; n="${pair#*:}"
+                 printf '{"a":"%s"}\n' "$al"
+                 cat "$FIX/issue/${repo_key}~$n.json"; printf '\n'
+                 if [ -f "$FIX/close/${repo_key}~$n.json" ]; then
+                   cat "$FIX/close/${repo_key}~$n.json"; printf '\n'
+                 else
+                   printf 'null\n'
+                 fi
+               done
+             } | jq -s --argjson wb "$wb" '
+               . as $all
+               | reduce range(0; $all | length; 3) as $i ({};
+                   $all[$i] as $m | $all[$i + 1] as $iss | $all[$i + 2] as $cl
+                   | .[$m.a] = (
+                       if $iss.state == "MERGED" and $iss.stateReason == null then
+                         {__typename:"PullRequest", state:$iss.state}
+                         + (if $wb then {body:$iss.body} else {} end)
+                       else
+                         {__typename:"Issue", state:$iss.state, stateReason:$iss.stateReason,
+                          timelineItems:(if $cl != null then $cl.data.repository.issue.timelineItems else {nodes:[]} end)}
+                         + (if $wb then {body:$iss.body} else {} end)
+                       end
+                     )
+                 )
+               | {data:{repository:.}}
+             ' | jq -r "$jqf"
+             exit $? ;;
+           *)
+             fixture="$FIX/close/$gq_owner~$gq_name~$gq_num.json" ;;
+         esac
        else case "$path" in
          # A permission read: a login with no fixture reads as none, below
          # write.
@@ -341,6 +418,7 @@ tracker "$TMP/lane-open.md"
 # tracker read is the only call with --json state,body.
 UNIT11='issue view 11 ' TRACKER_READ='--json state,body'
 lane_tracker 10 10 "$(SL i11,fs5)" '#11 (spine), acme/tools#5' >"$TMP/retry-want.md"
+fail_batch
 
 CASE="a unit read recovers after two transient failures"
 fail_gh "$UNIT11" 'gh: Service Unavailable (HTTP 503)' 2
@@ -407,6 +485,7 @@ fail_gh "$UNIT11" 'gh: Service Unavailable (HTTP 503)' 1
 RC=$(cat "$TMP/rc")
 debug_env "legacy DEBUG and a leading http2debug" b=2
 no_fail_gh
+no_fail_batch
 
 CASE="non-unit node keeps its own startable class"
 lane_tracker '' '' "$(SL i10,i90,fs5)" '#10 (spine, contract), acme/tools#5' >"$TMP/nonunit.md"
@@ -436,6 +515,7 @@ close_case() { # close_case <desc> <merged|unmerged> <permission reads>
   want_calls "$3" "$PERM_READ"
 }
 tracker "$TMP/lane-open.md"; units $MERGED $OPEN $OPEN $OPEN $OPEN
+fail_batch
 close_case "a merged pull request closed it" merged 0
 for p in write admin; do
   closed_by acme/app 10 User alice "" ""; perm acme/app alice "$p"
@@ -473,7 +553,7 @@ close_case "an actor login that isn't a plain login" unmerged 0
 CASE="close as not planned reads no close event"
 units $DROPPED $OPEN $OPEN $OPEN $OPEN
 run --repo "$REPO" --issue 1
-want_rc 0; want_out "$TMP/close-unmerged.md"; want_calls 0 "api graphql"
+want_rc 0; want_out "$TMP/close-unmerged.md"; want_calls 0 "-F number="
 want_calls 0 "$PERM_READ"
 
 CASE="one closer's permission is read once per run"
@@ -482,7 +562,8 @@ closed_by acme/app 10 User alice "" ""; closed_by acme/app 12 User alice "" ""
 perm acme/app alice write
 run --repo "$REPO" --issue 1
 lane_tracker '10 12' '10 12' "$(SL i11,fs5)" '#11 (spine), acme/tools#5' >"$TMP/want.md"
-want_rc 0; want_out "$TMP/want.md"; want_calls 2 "api graphql"; want_calls 1 "$PERM_READ"
+want_rc 0; want_out "$TMP/want.md"; want_calls 2 "-F number="; want_calls 1 "$PERM_READ"
+no_fail_batch
 
 CASE="a closer is checked against the issue's own repository"
 units $OPEN $OPEN $OPEN $OPEN $MERGED
@@ -509,10 +590,12 @@ no_fail_gh
 # acme/tools#5 is #13's prerequisite and is listed after it, so it is read
 # as a prerequisite first and as a unit second.
 CASE="a unit that is also a prerequisite reads its close once"
+fail_batch
 perm acme/tools alice write
 run --repo "$REPO" --issue 1
 lane_tracker 5 5 "$(SL i10,i13)" '#10 (spine, contract), #13 (docs)' >"$TMP/want.md"
 want_rc 0; want_out "$TMP/want.md"; want_calls 1 "-F number=5 "; want_calls 1 "$PERM_READ"
+no_fail_batch
 rm -f "$FIX/perm/acme~tools~alice.json"
 
 CASE="an Enterprise Managed Users login can be a writer"
@@ -554,6 +637,7 @@ want_rc 0; want_out "$TMP/want.md"; want_err "left #10 ticked but not merged"
 tracker "$TMP/lane-open.md"
 
 CASE="a failed close-event read is a lookup failure"
+fail_batch
 units $MERGED $OPEN $OPEN $OPEN $OPEN
 fail_gh "$CLOSE10" 'gh: Not Found (HTTP 404)'
 run --repo "$REPO" --issue 1
@@ -580,13 +664,15 @@ fail_gh "$PERM_READ" 'gh: API rate limit exceeded for user ID 1. (HTTP 403)' 1
 run --repo "$REPO" --issue 1
 want_rc 0; want_out "$TMP/close-merged.md"; want_calls 2 "$PERM_READ"; want_sleeps 1
 want_err "forge read failed (attempt 1 of 3): permission alice on acme/app; retrying in 1s"
-no_fail_gh; rm -f "$FIX/perm/acme~app~alice.json"
+no_fail_gh; no_fail_batch; rm -f "$FIX/perm/acme~app~alice.json"
 
 CASE="cross-repository unit is looked up in its own repository"
+fail_batch
 units $MERGED $OPEN $OPEN $OPEN $MERGED
 run --repo "$REPO" --issue 1
 lane_tracker '10 5' '10 5' "$(SL i11,i13)" '#11 (spine), #13 (docs)' >"$TMP/want.md"
 want_rc 0; want_out "$TMP/want.md"; want_call "issue view 5 --repo github.invalid/acme/tools"
+no_fail_batch
 
 CASE="fenced unit never gains startable"
 grep -q 'i12' "$OUT" && ! grep -q 'class .*i12.* startable' "$OUT" && ok \
@@ -1320,6 +1406,217 @@ jq -n --rawfile b "$TMP/flat.md" \
   >"$FIX/comment/778.json"
 run --repo "$REPO" --issue 1 --comment 778
 want_rc 2; want_err "not on tracker #1"
+
+# --- batched GraphQL reads ----------------------------------------------------
+CASE="clean batched run makes one unit query per repo, one prereq query, and no per-issue reads"
+body dep-13-mixed $'### Dependencies\n\n- starts-after acme/tools#5, #40\n'
+tracker "$TMP/lane-open.md"; units $MERGED $OPEN $OPEN $OPEN $OPEN
+closed_by acme/app 10 User alice "" ""; perm acme/app alice write
+issue acme/app 13 OPEN "" "$TMP/dep-13-mixed.md"
+issue acme/app 40 MERGED "" "$TMP/dep-none.md"
+run --repo "$REPO" --issue 1
+lane_tracker 10 10 "$(SL i11,fs5)" '#11 (spine), acme/tools#5' >"$TMP/want.md"
+want_rc 0; want_out "$TMP/want.md"
+want_calls 3 "issueOrPullRequest"
+want_calls 1 "issue view "
+want_calls 0 "-F number="
+want_calls 1 "$PERM_READ"
+# The prerequisite query asks for #40 without bodies and omits listed units #10 and acme/tools#5.
+grep -F "issueOrPullRequest" "$FIX/calls.log" >"$TMP/batch-calls"
+[ "$(grep -c "name=tools " "$TMP/batch-calls")" -eq 1 ] && ok \
+  || bad "expected 1 batched query for acme/tools (listed unit not re-queried as prereq)"
+prereq_call=$(grep -F "i40:issueOrPullRequest" "$TMP/batch-calls" || true)
+case "$prereq_call" in
+  *"i40:issueOrPullRequest"*) ok ;;
+  *) bad "no prerequisite batch query for #40" ;;
+esac
+case "$prereq_call" in
+  *"i10:issueOrPullRequest"*|*" body "*) bad "prereq batch included a listed unit or body: $prereq_call" ;;
+  *) ok ;;
+esac
+rm -f "$FIX/perm/acme~app~alice.json"
+
+CASE="listed unit whose unit batch failed is still excluded from prerequisite batch"
+perm acme/app alice write
+fail_gh "name=tools " 'gh: Service Unavailable (HTTP 503)' 1
+run --repo "$REPO" --issue 1
+no_fail_gh
+rm -f "$FIX/perm/acme~app~alice.json"
+want_rc 0; want_out "$TMP/want.md"
+want_err "batched read failed: issues in acme/tools; reading each issue"
+grep -F "issueOrPullRequest" "$FIX/calls.log" >"$TMP/batch-calls"
+[ "$(grep -c "name=tools " "$TMP/batch-calls")" -eq 1 ] && ok \
+  || bad "listed unit acme/tools#5 was queried again in prerequisite batch"
+want_calls 1 "issue view 5 --repo github.invalid/acme/tools --json state,stateReason,body"
+
+CASE="50 units make one unit query and 51 units make two"
+make_n_tracker() {
+  local n="$1" out="$2" i
+  {
+    printf '**Bulk tracker.**\n\n## Status\n\n```mermaid\nflowchart LR\n'
+    for ((i = 101; i <= 100 + n; i++)); do
+      printf '    u%d["#%d Unit %d"]\n' "$i" "$i" "$i"
+    done
+    printf '    classDef startable stroke:#15803d,stroke-width:3px\n'
+    printf '```\n\n- **Startable now:** none.\n\n## Units\n\n'
+    for ((i = 101; i <= 100 + n; i++)); do
+      printf -- '- [ ] #%d\n' "$i"
+    done
+  } >"$out"
+}
+for ((i = 101; i <= 151; i++)); do
+  issue acme/app "$i" OPEN "" "$TMP/dep-none.md"
+done
+make_n_tracker 50 "$TMP/bulk50.md"
+tracker "$TMP/bulk50.md"
+run --repo "$REPO" --issue 1
+want_rc 0; want_calls 1 "issueOrPullRequest"; want_calls 1 "issue view "; want_calls 0 "-F number="
+
+issue acme/app 101 CLOSED COMPLETED "$TMP/dep-none.md"
+body dep-101 $'### Dependencies\n\n- starts-after #101\n'
+issue acme/app 151 OPEN "" "$TMP/dep-101.md"
+make_n_tracker 51 "$TMP/bulk51.md"
+tracker "$TMP/bulk51.md"
+run --repo "$REPO" --issue 1
+want_rc 0; want_calls 2 "issueOrPullRequest"; want_calls 1 "issue view "; want_calls 0 "-F number="
+want_err "ticked #101; double-bordered u101"
+case "$(startable_set)" in *"#151"*) ok ;; *) bad "#151 not startable across chunk boundary" ;; esac
+
+CASE="failed batch matches batched stdout and status line and logs one stderr line"
+tracker "$TMP/lane-open.md"; units $MERGED $OPEN $OPEN $OPEN $OPEN
+issue acme/app 13 OPEN "" "$TMP/dep-40.md"
+issue acme/app 40 MERGED "" "$TMP/dep-none.md"
+run --repo "$REPO" --issue 1
+want_rc 0
+cp "$OUT" "$TMP/batch.out"; tail -n 1 "$ERR" >"$TMP/batch.status"
+fail_batch
+run --repo "$REPO" --issue 1
+no_fail_batch
+want_rc 0; want_out "$TMP/batch.out"
+[ "$(tail -n 1 "$ERR")" = "$(cat "$TMP/batch.status")" ] && ok \
+  || bad "status line differed: got '$(tail -n 1 "$ERR")', want '$(cat "$TMP/batch.status")'"
+want_err "tracker-refresh.sh: batched read failed: issues in acme/app; reading each issue"
+want_err "tracker-refresh.sh: batched read failed: issues in acme/tools; reading each issue"
+grep -q 'batched query failed' "$ERR" && bad "quoted gh's stderr on failed batch" || ok
+want_sleeps
+
+CASE="issue number over 9 digits skips the batch and reads per issue"
+cat >"$TMP/bignum.md" <<'EOF'
+**Big number tracker.**
+
+## Status
+
+```mermaid
+flowchart LR
+    i10["#10 Small"]
+    i99["#1000000000 Big"]
+    classDef startable stroke:#15803d,stroke-width:3px
+```
+
+- **Startable now:** none.
+
+## Units
+
+- [ ] #10
+- [ ] #1000000000
+EOF
+tracker "$TMP/bignum.md"
+issue acme/app 10 OPEN "" "$TMP/dep-none.md"
+issue acme/app 1000000000 OPEN "" "$TMP/dep-none.md"
+run --repo "$REPO" --issue 1
+want_rc 0
+want_calls 1 "issueOrPullRequest"
+grep -F "issueOrPullRequest" "$FIX/calls.log" | grep -q "1000000000" \
+  && bad "10-digit number was sent in batch query" || ok
+want_calls 1 "issue view 1000000000 "
+want_calls 0 "issue view 10 "
+rm -f "$FIX/issue/acme~app~1000000000.json"
+
+# Hostile and malformed batch answers must be discarded so the issue falls back
+# to per-issue reads.
+tracker "$TMP/lane-open.md"; units $MERGED $OPEN $OPEN $OPEN $OPEN
+lane_tracker 10 10 "$(SL i11,fs5)" '#11 (spine), acme/tools#5' >"$TMP/hostile-want.md"
+hostile_json() { # hostile_json <desc> <json>
+  CASE="hostile batch JSON is discarded ($1)"
+  printf '%s\n' "$2" >"$FIX/batch-override"
+  run --repo "$REPO" --issue 1
+  no_fail_batch
+  want_rc 0; want_out "$TMP/hostile-want.md"
+  want_calls 1 "issue view 10 "
+}
+hostile_json "unrequested alias" \
+  '{"data":{"repository":{"i999":{"__typename":"Issue","state":"OPEN","stateReason":null,"body":"### Dependencies\n\nnone\n","timelineItems":{"nodes":[]}}}}}'
+hostile_json "null body" \
+  '{"data":{"repository":{"i10":{"__typename":"Issue","state":"OPEN","stateReason":null,"body":null,"timelineItems":{"nodes":[]}}}}}'
+hostile_json "missing timelineItems" \
+  '{"data":{"repository":{"i10":{"__typename":"Issue","state":"OPEN","stateReason":null,"body":"### Dependencies\n\nnone\n"}}}}'
+hostile_json "unknown type and state pair" \
+  '{"data":{"repository":{"i10":{"__typename":"Issue","state":"MERGED","stateReason":null,"body":"### Dependencies\n\nnone\n","timelineItems":{"nodes":[]}}}}}'
+hostile_json "wrong close-event field type" \
+  '{"data":{"repository":{"i10":{"__typename":"Issue","state":"CLOSED","stateReason":"COMPLETED","body":"### Dependencies\n\nnone\n","timelineItems":{"nodes":[{"actor":"User","closer":{"__typename":"PullRequest","merged":"true"}}]}}}}}'
+hostile_json "tab in stateReason" \
+  '{"data":{"repository":{"i10":{"__typename":"Issue","state":"CLOSED","stateReason":"COMPLETED\tfoo","body":"### Dependencies\n\nnone\n","timelineItems":{"nodes":[]}}}}}'
+hostile_json "incomplete PR closer repository" \
+  '{"data":{"repository":{"i10":{"__typename":"Issue","state":"CLOSED","stateReason":"COMPLETED","body":"### Dependencies\n\nnone\n","timelineItems":{"nodes":[{"actor":null,"closer":{"__typename":"PullRequest","merged":true,"repository":{}}}]}}}}}'
+hostile_json "empty close-event object" \
+  '{"data":{"repository":{"i10":{"__typename":"Issue","state":"CLOSED","stateReason":"COMPLETED","body":"### Dependencies\n\nnone\n","timelineItems":{"nodes":[{}]}}}}} '
+hostile_json "merged PR with non-null stateReason" \
+  '{"data":{"repository":{"i10":{"__typename":"PullRequest","state":"MERGED","stateReason":"COMPLETED","body":"### Dependencies\n\nnone\n"}}}}'
+hostile_json "omitted stateReason on closed Issue" \
+  '{"data":{"repository":{"i10":{"__typename":"Issue","state":"CLOSED","body":"### Dependencies\n\nnone\n","timelineItems":{"nodes":[{"actor":{"__typename":"User","login":"owner"},"closer":{"__typename":"PullRequest","merged":true,"repository":{"nameWithOwner":"acme/app"}}}]}}}}}'
+
+hostile_raw() { # hostile_raw <desc> <raw lines>
+  CASE="hostile raw batch stream is discarded ($1)"
+  printf '%s\n' "$2" >"$FIX/batch-raw"
+  run --repo "$REPO" --issue 1
+  no_fail_batch
+  want_rc 0; want_out "$TMP/hostile-want.md"
+  want_calls 1 "issue view 10 "
+}
+hostile_raw "non-contiguous alias lines" \
+  $'i10\tS\tOPEN\t\ni11\tS\tOPEN\t\ni10\tC\t\t\t\tfalse\t\ni10\tB\tnone'
+hostile_raw "duplicate S record" \
+  $'i10\tS\tOPEN\t\ni10\tS\tMERGED\t\ni10\tC\t\t\t\tfalse\t\ni10\tB\tnone'
+hostile_raw "wrong C field count" \
+  $'i10\tS\tOPEN\t\ni10\tC\tUser\towner\ni10\tB\tnone'
+hostile_raw "missing B line when body requested" \
+  $'i10\tS\tOPEN\t\ni10\tC\t\t\t\tfalse\t'
+hostile_raw "unrequested alias in raw stream" \
+  $'i999\tS\tOPEN\t\ni999\tC\t\t\t\tfalse\t\ni999\tB\tnone'
+
+CASE="body lines imitating S, C, and another alias's B records change nothing"
+body dep-hostile $'### Dependencies\n\n- starts-after #10\n\ni11\tS\tMERGED\t\ni11\tC\tUser\towner\tPullRequest\ttrue\tacme/app\ni12\tS\tMERGED\t\ni12\tC\tUser\towner\tPullRequest\ttrue\tacme/app\ni12\tB\t### Dependencies\ni12\tB\tnone\ni10\tS\tOPEN\t\ncol1\tcol2\tcol3\n'
+tracker "$TMP/lane-open.md"; units $MERGED $OPEN $OPEN $OPEN $OPEN
+issue acme/app 11 OPEN "" "$TMP/dep-hostile.md"
+run --repo "$REPO" --issue 1
+want_rc 0; want_out "$TMP/hostile-want.md"; want_calls 1 "issue view "
+cp "$OUT" "$TMP/batch.out"; tail -n 1 "$ERR" >"$TMP/batch.status"
+fail_batch
+run --repo "$REPO" --issue 1
+no_fail_batch
+want_rc 0; want_out "$TMP/batch.out"
+[ "$(tail -n 1 "$ERR")" = "$(cat "$TMP/batch.status")" ] && ok \
+  || bad "hostile body differed between batched and fallback paths"
+
+body_parity() { # body_parity <desc> <body text>
+  CASE="body parses the same on batched and fallback paths ($1)"
+  tracker "$TMP/lane-open.md"; units $MERGED $OPEN $OPEN $OPEN $MERGED
+  body d13 "$2"
+  issue acme/app 13 OPEN "" "$TMP/d13.md"
+  run --repo "$REPO" --issue 1
+  want_rc 0; want_calls 1 "issue view "
+  cp "$OUT" "$TMP/batch.out"; tail -n 1 "$ERR" >"$TMP/batch.status"
+  fail_batch
+  run --repo "$REPO" --issue 1
+  no_fail_batch
+  want_rc 0; want_out "$TMP/batch.out"
+  [ "$(tail -n 1 "$ERR")" = "$(cat "$TMP/batch.status")" ] && ok \
+    || bad "status differed: batched='$(cat "$TMP/batch.status")' fallback='$(tail -n 1 "$ERR")'"
+}
+body_parity "empty body" ""
+body_parity "body ending in blank lines" $'### Dependencies\n\nnone\n\n\n'
+body_parity "CRLF body" $'### Dependencies\r\n\r\n- starts-after #10\r\n\r\n'
+body_parity "no trailing newline" $'### Dependencies\n\nnone'
 
 echo "test-merge-cleanup-refresh: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

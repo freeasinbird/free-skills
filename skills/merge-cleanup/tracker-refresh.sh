@@ -21,12 +21,16 @@
 #     closed as completed by a pull request merged in the issue's repository
 #     or by an account that can write to that repository. Any other close is
 #     not merged: a close as not planned, a close by a bot, a deleted
-#     account, or a user below write, or a close with no close event. An unmerged closed pull request, or an open issue or pull
-#     request, is not merged. The issue's last close event and its user
-#     actor's permission are read only for an issue closed as completed,
-#     each once per run, and a failure of either read is a lookup failure
-#     like any other. A permission the forge withholds for want of push
-#     access counts as no writer.
+#     account, or a user below write, or a close with no close event. An
+#     unmerged closed pull request, or an open issue or pull request, is not
+#     merged. Units and open units' prerequisites are read in batched GraphQL
+#     queries per repository that return each issue's last close event with
+#     its state; the close event and its user actor's permission are used
+#     only for an issue closed as completed. When a batch fails or omits a
+#     usable record, the script falls back to per-issue reads, each once per
+#     run, and a failure of a per-issue or permission read is a lookup
+#     failure like any other. A permission the forge withholds for want of
+#     push access counts as no writer.
 #   - Tick every merged unit's line and double-border its node. Never remove a
 #     tick or a double border; one that issue state does not support is left
 #     and reported.
@@ -55,10 +59,12 @@
 # line; it begins `OK unchanged` when the tracker already matches its
 # refresh and `OK changed` otherwise, then lists what was ticked and
 # double-bordered, the startable set, and anything left that issue state
-# does not support. A forge read that fails transiently (a timeout, a
-# dropped connection, truncated JSON, a 5xx, a rate limit) is tried up to
-# three times; each retry first logs one stderr line naming the read, so
-# those lines come before the status line. Exit codes:
+# does not support. A batched query is tried once; on failure it logs one
+# stderr line before the status line and falls back to per-issue reads. A
+# per-issue, tracker, comment, or permission read that fails transiently (a
+# timeout, a dropped connection, truncated JSON, a 5xx, a rate limit) is
+# tried up to three times; each retry first logs one stderr line naming the
+# read, so those lines come before the status line. Exit codes:
 #   0   refreshed text printed, whether or not anything changed
 #   2   STOP: the tracker is closed, the comment is not on it, or the text is
 #       not on the shared tracker format (including a unit line, class line,
@@ -142,6 +148,8 @@ lookup_failed() { echo "tracker-refresh.sh: LOOKUP_FAILED $1" >&2; exit 4; }
 # Copied, not shared: each skill installs on its own, so merge-cleanup
 # must not depend on land-approved-prs. Keep the classification, bound,
 # and backoff in step with that copy.
+# Batched GraphQL reads try once and fall back to per-issue gh_read calls on
+# failure, logging one stderr line without quoting gh's stderr.
 # GH_ERR holds one attempt's stderr only to classify the failure; it is
 # never printed, since gh's error text can carry a response body. GH_OUT
 # holds one attempt's output, so a retry never follows a failed attempt's
@@ -884,6 +892,226 @@ AWK
 # refusal for that reason is an answer, not a failed read: the closer can't
 # be shown to write here, and the close counts as unmerged. Cached per
 # issue, since a unit can also be another unit's prerequisite.
+BATCH_JQ_CORE='select((.data | type) == "object" and (.data.repository | type) == "object")
+| .data.repository | to_entries[]
+| select((.key | type) == "string" and (.key | test("^i[0-9]+$")) and (.value | type) == "object")
+| .key as $k | .value as $v
+| ($v.__typename) as $t | ($v.state) as $s
+| select(
+    (($t == "Issue" and ($s == "OPEN" or $s == "CLOSED"))
+     or ($t == "PullRequest" and ($s == "OPEN" or $s == "CLOSED" or $s == "MERGED") and $v.stateReason == null))
+    and ($t != "Issue" or (
+      ($v | has("stateReason"))
+      and ($v.stateReason == null or (($v.stateReason | type) == "string" and ($v.stateReason | test("[\t\r\n\\\\]") | not)))
+      and ($v.timelineItems | type) == "object"
+      and ($v.timelineItems.nodes | type) == "array"
+      and ($v.timelineItems.nodes | length) <= 1
+      and (($v.timelineItems.nodes | length) == 0 or (
+        ($v.timelineItems.nodes[0] | type) == "object"
+        and ($v.timelineItems.nodes[0] | has("actor"))
+        and ($v.timelineItems.nodes[0] | has("closer"))
+        and ($v.timelineItems.nodes[0].actor == null or (
+          ($v.timelineItems.nodes[0].actor | type) == "object"
+          and ($v.timelineItems.nodes[0].actor.__typename | type) == "string"
+          and ($v.timelineItems.nodes[0].actor.__typename | length) > 0
+          and ($v.timelineItems.nodes[0].actor.__typename | test("[\t\r\n\\\\]") | not)
+          and ($v.timelineItems.nodes[0].actor.login | type) == "string"
+          and ($v.timelineItems.nodes[0].actor.login | length) > 0
+          and ($v.timelineItems.nodes[0].actor.login | test("[\t\r\n\\\\]") | not)
+        ))
+        and ($v.timelineItems.nodes[0].closer == null or (
+          ($v.timelineItems.nodes[0].closer | type) == "object"
+          and ($v.timelineItems.nodes[0].closer.__typename | type) == "string"
+          and ($v.timelineItems.nodes[0].closer.__typename | length) > 0
+          and ($v.timelineItems.nodes[0].closer.__typename | test("[\t\r\n\\\\]") | not)
+          and (if $v.timelineItems.nodes[0].closer.__typename == "PullRequest" then
+            ($v.timelineItems.nodes[0].closer.merged | type) == "boolean"
+            and ($v.timelineItems.nodes[0].closer.repository | type) == "object"
+            and ($v.timelineItems.nodes[0].closer.repository.nameWithOwner | type) == "string"
+            and ($v.timelineItems.nodes[0].closer.repository.nameWithOwner | length) > 0
+            and ($v.timelineItems.nodes[0].closer.repository.nameWithOwner | test("[\t\r\n\\\\]") | not)
+          else
+            $v.timelineItems.nodes[0].closer.merged == null
+            and $v.timelineItems.nodes[0].closer.repository == null
+          end)
+        ))
+      ))
+    ))'
+BATCH_JQ_EMIT='| ([$k, "S", $s, (if $t == "Issue" then ($v.stateReason // "") else "" end)] | @tsv),
+  (if $t == "Issue" then ($v.timelineItems.nodes[0] // {}) else {} end
+   | [$k, "C", (.actor.__typename // ""), (.actor.login // ""), (.closer.__typename // ""), ((.closer.merged // false) | tostring), (.closer.repository.nameWithOwner // "")] | @tsv)'
+BATCH_JQ_BODY="$BATCH_JQ_CORE"' and ($v.body | type) == "string")
+'"$BATCH_JQ_EMIT"',
+  (($v.body + "\n") | split("\n")[:-1][] | "\($k)\tB\t\(.)")'
+BATCH_JQ_NOBODY="$BATCH_JQ_CORE"')
+'"$BATCH_JQ_EMIT"
+
+IFS= read -r -d '' BATCH_SPLIT_AWK <<'AWK' || true
+BEGIN {
+  m = split(aliases, arr, " ")
+  for (i = 1; i <= m; i++) {
+    if (arr[i] ~ /^i[0-9]+$/) REQ[arr[i]] = substr(arr[i], 2)
+  }
+  cur = ""
+}
+{
+  a = $1
+  if (a != cur) {
+    if (cur != "") CLOSED_ALIAS[cur] = 1
+    cur = a
+    if (a in CLOSED_ALIAS) BAD[a] = 1
+  }
+  if (!(a in REQ)) next
+  if (a in BAD) next
+  kind = $2
+  if (kind == "S") {
+    if (NF != 4 || SC[a] != 0 || CC[a] != 0 || BC[a] != 0) { BAD[a] = 1; next }
+    if ($3 !~ /^(OPEN|CLOSED|MERGED)$/ || ($3 == "MERGED" && $4 != "")) { BAD[a] = 1; next }
+    if ($4 ~ /[\r\\]/) { BAD[a] = 1; next }
+    SC[a] = 1
+    ST[a] = $3
+    RS_VAL[a] = $4
+  } else if (kind == "C") {
+    if (NF != 7 || SC[a] != 1 || CC[a] != 0 || BC[a] != 0) { BAD[a] = 1; next }
+    if ($6 != "true" && $6 != "false") { BAD[a] = 1; next }
+    if (($3 $4 $5 $7) ~ /[\r\\]/) { BAD[a] = 1; next }
+    CC[a] = 1
+    C1[a] = $3; C2[a] = $4; C3[a] = $5; C4[a] = $6; C5[a] = $7
+  } else if (kind == "B") {
+    if (!want_body || NF < 3 || SC[a] != 1 || CC[a] != 1) { BAD[a] = 1; next }
+    BC[a]++
+    BL[a, BC[a]] = substr($0, length(a) + 4)
+  } else {
+    BAD[a] = 1
+  }
+}
+END {
+  for (a in REQ) {
+    if (a in BAD) continue
+    if (SC[a] != 1 || CC[a] != 1) continue
+    if (want_body) { if (BC[a] < 1) continue }
+    else { if (BC[a] != 0) continue }
+    sf = outdir "/" (want_body ? "bbody." : "bmeta.") safe "." REQ[a]
+    print ST[a] > sf
+    print RS_VAL[a] > sf
+    if (want_body) {
+      for (j = 1; j <= BC[a]; j++) print BL[a, j] > sf
+    }
+    close(sf)
+    cf = outdir "/bclose." safe "." REQ[a]
+    print C1[a] > cf
+    print C2[a] > cf
+    print C3[a] > cf
+    print C4[a] > cf
+    print C5[a] > cf
+    close(cf)
+  }
+}
+AWK
+
+batch_chunk() {
+  local or="$1" want_body="$2" safe="$3" chunk_file="$4"
+  local query="" aliases="" num body_issue="" body_pr="" jqf="" f
+  local chunk_dir="$TMPD/bchunk"
+  if [ "$want_body" -eq 1 ]; then
+    body_issue=" body"
+    body_pr=" body"
+    jqf="$BATCH_JQ_BODY"
+  else
+    jqf="$BATCH_JQ_NOBODY"
+  fi
+  while IFS= read -r num; do
+    [ -n "$num" ] || continue
+    aliases="${aliases:+$aliases }i$num"
+    query="${query:+$query }i$num:issueOrPullRequest(number:$num){__typename ... on Issue{state stateReason${body_issue} timelineItems(itemTypes:[CLOSED_EVENT],last:1){nodes{... on ClosedEvent{actor{__typename login} closer{__typename ... on PullRequest{merged repository{nameWithOwner}}}}}}} ... on PullRequest{state${body_pr}}}"
+  done <"$chunk_file"
+  [ -n "$query" ] || return 0
+  query="query(\$owner:String!,\$name:String!){repository(owner:\$owner,name:\$name){$query}}"
+  if ! GH_DEBUG= GODEBUG="$GH_GODEBUG" gh api graphql --hostname "$FORGE_HOST" \
+    -f owner="${or%/*}" -f name="${or#*/}" -f query="$query" \
+    --jq "$jqf" </dev/null >"$GH_OUT" 2>"$GH_ERR"; then
+    echo "tracker-refresh.sh: batched read failed: issues in $or; reading each issue" >&2
+    return 0
+  fi
+  rm -rf "$chunk_dir" && mkdir -p "$chunk_dir" || return 0
+  if ! awk -F '\t' -v aliases="$aliases" -v want_body="$want_body" \
+    -v safe="$safe" -v outdir="$chunk_dir" "$BATCH_SPLIT_AWK" "$GH_OUT"; then
+    rm -rf "$chunk_dir"
+    echo "tracker-refresh.sh: batched read failed: issues in $or; reading each issue" >&2
+    return 0
+  fi
+  for f in "$chunk_dir"/*; do
+    [ -e "$f" ] || continue
+    mv "$f" "$TMPD/"
+  done
+  rm -rf "$chunk_dir"
+}
+
+batch_read() {
+  local or="$1" want_body="$2" nums_file="$3"
+  local safe count=0 chunk_file="$TMPD/bnums.chunk" num
+  safe=$(printf '%s' "$or" | tr '/' '~')
+  : >"$chunk_file"
+  while IFS= read -r num; do
+    case "$num" in ''|0*|*[!0-9]*) continue ;; esac
+    [ "${#num}" -le 9 ] || continue
+    printf '%s\n' "$num" >>"$chunk_file"
+    count=$((count + 1))
+    if [ "$count" -eq 50 ]; then
+      batch_chunk "$or" "$want_body" "$safe" "$chunk_file"
+      : >"$chunk_file"
+      count=0
+    fi
+  done <"$nums_file"
+  if [ "$count" -gt 0 ]; then
+    batch_chunk "$or" "$want_body" "$safe" "$chunk_file"
+  fi
+}
+
+batch_keys() {
+  local want_body="$1" keys_file="$2" or
+  [ -s "$keys_file" ] || return 0
+  awk -F '#' '
+    NF == 2 && $1 ~ /^[^\/]+\/[^\/]+$/ && !seen[$1]++ { print $1 }
+  ' "$keys_file" >"$TMPD/brepos"
+  while IFS= read -r or; do
+    [ -n "$or" ] || continue
+    awk -F '#' -v target="$or" '
+      NF == 2 && $1 == target && $2 ~ /^[1-9][0-9]*$/ && length($2) <= 9 && !seen[$2]++ { print $2 }
+    ' "$keys_file" >"$TMPD/bnums"
+    [ -s "$TMPD/bnums" ] || continue
+    batch_read "$or" "$want_body" "$TMPD/bnums"
+  done <"$TMPD/brepos"
+}
+
+prefetch_batches() {
+  local key shown or num safe bbody rel prereq
+  awk -F '\t' '{ print $1 }' "$TMPD/units" >"$TMPD/unit-keys"
+  batch_keys 1 "$TMPD/unit-keys"
+  : >"$TMPD/prereqs"
+  while IFS="$(printf '\t')" read -r key shown; do
+    or="${key%#*}"; num="${key##*#}"
+    safe=$(printf '%s' "$or" | tr '/' '~')
+    bbody="$TMPD/bbody.$safe.$num"
+    [ -f "$bbody" ] || continue
+    [ "$(sed -n 1p "$bbody")" = OPEN ] || continue
+    tail -n +3 "$bbody" >"$TMPD/pre-body"
+    awk -v mode=deps -v base="$or" -v self="$key" -v unit="$shown" "$AWK_PROG" \
+      "$TMPD/pre-body" >"$TMPD/pre-deps" 2>/dev/null || continue
+    while IFS="$(printf '\t')" read -r rel prereq; do
+      [ "$rel" = starts-after ] || continue
+      printf '%s\n' "$prereq" >>"$TMPD/prereqs"
+    done <"$TMPD/pre-deps"
+  done <"$TMPD/units"
+  [ -s "$TMPD/prereqs" ] || return 0
+  awk -F '\t' '
+    NR == FNR { listed[$1] = 1; next }
+    !($1 in listed) && !seen[$1]++ { print $1 }
+  ' "$TMPD/units" "$TMPD/prereqs" >"$TMPD/prereqs-uniq"
+  [ -s "$TMPD/prereqs-uniq" ] || return 0
+  batch_keys 0 "$TMPD/prereqs-uniq"
+}
+
 closed_state() {
   local or="$1" num="$2" ev actor login closer merged perm cache
   cache="$TMPD/closed.$(printf '%s' "$or" | tr '/' '~').$num"
@@ -892,13 +1120,18 @@ closed_state() {
   printf '%s' "$STATE" >"$cache"
 }
 closed_state_read() {
-  local or="$1" num="$2" ev actor login closer merged perm
-  ev="$TMPD/close"
-  gh_read "close event $or#$num" api graphql --hostname "$FORGE_HOST" \
-    -f owner="${or%/*}" -f name="${or#*/}" -F number="$num" \
-    -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){timelineItems(itemTypes:[CLOSED_EVENT],last:1){nodes{... on ClosedEvent{actor{__typename login} closer{__typename ... on PullRequest{merged repository{nameWithOwner}}}}}}}}}' \
-    --jq '.data.repository.issue.timelineItems.nodes[0] // {} | (.actor.__typename // ""), (.actor.login // ""), (.closer.__typename // ""), ((.closer.merged // false) | tostring), (.closer.repository.nameWithOwner // "")' \
-    >"$ev" || lookup_failed "close event $or#$num"
+  local or="$1" num="$2" ev bclose actor login closer merged perm
+  bclose="$TMPD/bclose.$(printf '%s' "$or" | tr '/' '~').$num"
+  if [ -f "$bclose" ]; then
+    ev="$bclose"
+  else
+    ev="$TMPD/close"
+    gh_read "close event $or#$num" api graphql --hostname "$FORGE_HOST" \
+      -f owner="${or%/*}" -f name="${or#*/}" -F number="$num" \
+      -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){timelineItems(itemTypes:[CLOSED_EVENT],last:1){nodes{... on ClosedEvent{actor{__typename login} closer{__typename ... on PullRequest{merged repository{nameWithOwner}}}}}}}}}' \
+      --jq '.data.repository.issue.timelineItems.nodes[0] // {} | (.actor.__typename // ""), (.actor.login // ""), (.closer.__typename // ""), ((.closer.merged // false) | tostring), (.closer.repository.nameWithOwner // "")' \
+      >"$ev" || lookup_failed "close event $or#$num"
+  fi
   actor=$(sed -n 1p "$ev"); login=$(sed -n 2p "$ev")
   closer=$(sed -n 3p "$ev"); merged=$(sed -n 4p "$ev")
   # A pull request merged in another repository can close an issue here, and
@@ -927,20 +1160,34 @@ closed_state_read() {
 # path is given, save the issue body there. Cached per key, so a
 # prerequisite shared by several units is read once.
 issue_state() {
-  local key="$1" body="${2:-}" or num cache raw
+  local key="$1" body="${2:-}" or num safe cache raw bbody bmeta
   or="${key%#*}"; num="${key##*#}"
-  cache="$TMPD/state.$(printf '%s' "$key" | tr '/#' '~@')"
+  safe=$(printf '%s' "$or" | tr '/' '~')
+  cache="$TMPD/state.${safe}@$num"
   if [ -z "$body" ] && [ -f "$cache" ]; then STATE=$(cat "$cache"); return; fi
-  raw="$TMPD/raw"
+  bbody="$TMPD/bbody.$safe.$num"
+  bmeta="$TMPD/bmeta.$safe.$num"
   if [ -n "$body" ]; then
-    gh_read "issue $key" issue view "$num" --repo "$FORGE_HOST/$or" \
-      --json state,stateReason,body --jq '.state, (.stateReason // ""), .body' >"$raw" \
-      || lookup_failed "issue $key"
+    if [ -f "$bbody" ]; then
+      raw="$bbody"
+    else
+      raw="$TMPD/raw"
+      gh_read "issue $key" issue view "$num" --repo "$FORGE_HOST/$or" \
+        --json state,stateReason,body --jq '.state, (.stateReason // ""), .body' >"$raw" \
+        || lookup_failed "issue $key"
+    fi
     tail -n +3 "$raw" >"$body"
   else
-    gh_read "issue $key" issue view "$num" --repo "$FORGE_HOST/$or" \
-      --json state,stateReason --jq '.state, (.stateReason // "")' >"$raw" \
-      || lookup_failed "issue $key"
+    if [ -f "$bbody" ]; then
+      raw="$bbody"
+    elif [ -f "$bmeta" ]; then
+      raw="$bmeta"
+    else
+      raw="$TMPD/raw"
+      gh_read "issue $key" issue view "$num" --repo "$FORGE_HOST/$or" \
+        --json state,stateReason --jq '.state, (.stateReason // "")' >"$raw" \
+        || lookup_failed "issue $key"
+    fi
   fi
   case "$(sed -n 1p "$raw") $(sed -n 2p "$raw")" in
     "CLOSED COMPLETED") closed_state "$or" "$num" ;;
@@ -983,6 +1230,7 @@ else
 fi
 
 awk -v mode=scan -v repo="$REPO_LC" "$AWK_PROG" "$TEXT" >"$TMPD/units" || exit $?
+prefetch_batches
 
 FACTS="$TMPD/facts"
 : >"$FACTS"
