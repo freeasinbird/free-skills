@@ -462,43 +462,28 @@ missing, or future. Never substitute edits, handoff markers, or prior reports.
 
 ## §default-branch
 
-For the survey use the command's first assignment as the shared tip read.
-Run the remainder with that SHA. Independent callers run the whole block.
+Run the read-only helper once with no parent walk:
 
-- **Resolve the tip to one commit,** and read that commit's check runs, its
-  check suites, and its statuses. This prints one conclusion per check run,
-  then the combined status with its count. Any failed read makes the whole
-  command exit nonzero, and that is a failed read, whatever it printed:
+```sh
+<skill-dir>/default-branch-health.sh --repo <host/owner/name>
+```
 
-  ```sh
-  sha=$(gh api --hostname <host> --jq .object.sha \
-    "repos/<owner>/<name>/git/ref/heads/<default-branch>") &&
-  runs=$(gh api --hostname <host> --paginate \
-    --jq '.check_runs[] | "\(.check_suite.id) \(.conclusion // "running")"' \
-    "repos/<owner>/<name>/commits/$sha/check-runs?per_page=100") &&
-  suites=$(gh api --hostname <host> --paginate \
-    --jq '.check_suites[] | select(.conclusion == "cancelled") | .id' \
-    "repos/<owner>/<name>/commits/$sha/check-suites?per_page=100") &&
-  printf '%s\n' "$runs" | awk -v suites="$(printf '%s' "$suites" | tr '\n' ' ')" '
-    BEGIN { n = split(suites, ids); for (i = 1; i <= n; i++) gone[ids[i]] }
-    NF {
-      if ($1 in gone && $2 ~ /^(failure|timed_out|startup_failure)$/) $2 = "cancelled"
-      print $2
-    }' &&
-  gh api --hostname <host> --jq '"\(.state) \(.total_count)"' \
-    "repos/<owner>/<name>/commits/$sha/status"
-  ```
+Run it with `--help` for its JSON fields and exit codes. Sprint passes
+`--walk-parents` to walk first parents; standup never passes it. For the
+survey, use the helper's `tip` field as the shared tip read that §overall
+uses, also after a failed read when `tip` isn't `null`.
 
 - **Red means a failure.** A check run that concluded `failure`, `timed_out`,
   or `startup_failure` is red. So is a combined status of `failure` or
   `error`. A cancelled or skipped check isn't, and neither is a commit with
   no checks. A status count of 0 means no statuses, whatever the state says.
-- **A failure inside a cancelled check suite reads as cancelled,** and the
-  command prints it that way. A gate job that needs a cancelled job concludes
-  `failure`, though nothing failed.
+- **A failure inside a cancelled check suite reads as cancelled.** A gate
+  job that needs a cancelled job concludes `failure`, though nothing failed.
+  The helper reads check runs before check suites and applies this join.
 
 Standup reports the branch and tip only. Never search parents, wait, or
-gate a launch. Report unavailable for a missing capability and unreadable
-for a failed read, discarding partial check output. Otherwise report failed
-first, then still running (`running` or a positive-count `pending`), then
-passed (a successful run or positive-count success), else no conclusive checks.
+gate a launch. Map an exit-0 object's `status` to the report words: `red`
+to failed, `running` to still running, `passed` to passed, and `no-checks`
+to no conclusive checks. Report unavailable on exit 69 or a missing helper.
+Report unreadable on any other nonzero exit, or on output that isn't that
+object with one of those four statuses, discarding partial check output.
