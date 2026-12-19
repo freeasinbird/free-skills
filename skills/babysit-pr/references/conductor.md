@@ -70,7 +70,8 @@ judgment call.
 The brief file carries the operating contract, so the spawn message need not
 repeat it. The conductor must be able to act from the spawn message plus that
 one file without parent conversation history; it opens `detection.md`,
-`review-response.md`, and this reference only where the brief points to them.
+`checks-only.md`, `review-response.md`, and this reference only where the
+brief points to them.
 It reads the referenced project conventions itself. Keep its reports compact:
 finding ID, one-line disposition, final pushed SHA or issue, checks status,
 and only enough context to decide a surfaced call.
@@ -280,7 +281,7 @@ locally verifiable triage push. It emits the terminal ledger only at quiescence:
 
 A merge conflict ends the exchange too, without quiescence. Stop waiting and
 emit the terminal ledger marked not ready, with the conflict report from
-`references/detection.md` §merge-conflict. Make no rebase or push for it.
+`references/checks-only.md` §merge-conflict. Make no rebase or push for it.
 
 Past the final triage push, a new blocker reopens fix rounds. New non-blockers
 take terminal dispositions only (defer or decline), so a reviewer producing one
@@ -341,7 +342,7 @@ Don't declare the PR ready while any of these holds:
 - The reviewer is known to be in progress
 - Review or snapshot coverage is incomplete or broken
 - A required check is failed or incomplete
-- The merge state is conflicting per `references/detection.md`
+- The merge state is conflicting per `references/checks-only.md`
   §merge-conflict
 - The base is stale
 

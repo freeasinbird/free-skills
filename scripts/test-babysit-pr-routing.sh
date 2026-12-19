@@ -9,6 +9,7 @@ convergence_eval="$repo_root/skills/babysit-pr/evals/convergence-eval.json"
 conductor="$repo_root/skills/babysit-pr/references/conductor.md"
 cost_model="$repo_root/skills/babysit-pr/references/cost-model.md"
 detection="$repo_root/skills/babysit-pr/references/detection.md"
+checks_only="$repo_root/skills/babysit-pr/references/checks-only.md"
 review_response="$repo_root/skills/babysit-pr/references/review-response.md"
 
 line_count=$(wc -l < "$skill" | tr -d ' ')
@@ -132,7 +133,7 @@ for case in cases:
         raise SystemExit(f"{case['id']}: invalid expected_owner {expected!r}")
 
     # An owner's `none` reviewer record skips the review exchange before the
-    # gate (detection.md §declared-no-reviewer), whatever the grants say, and
+    # gate (checks-only.md §declared-no-reviewer), whatever the grants say, and
     # leaves only the required-checks wait; nothing else skips it, so a
     # missing record still routes as before.
     declared_none = case.get("declared_no_reviewer", False)
@@ -916,7 +917,7 @@ for required in \
   'Conductor skipped: <specific failed grant or allowed exception>.' \
   'a host PR event watcher, or a predicted clean or one-shot review is not an exception' \
   'Main-owned fallback only:' \
-  '(`references/detection.md` §host-event-watcher)' \
+  '(`references/checks-only.md` §host-event-watcher)' \
   'scheduled API or connector poll' \
   'bounded foreground API or connector polling' \
   'current task contract at spawn' \
@@ -1072,6 +1073,16 @@ for required in \
   'Retain the snapshot across re-armed wakes' \
   'Carry the request-artifact token' \
   'apply the watcher'"'"'s request rule by hand' \
+  '1. A qualifying host PR event watcher' \
+  '(`references/checks-only.md` §host-event-watcher).' \
+  'misses a completion signal the active reviewer uses, or has no deadline wake' \
+  'for the final snapshot, falls through to item 2 (`watch-review.sh`).'; do
+  if ! grep -Fq -- "$required" "$detection"; then
+    printf 'detection.md is missing: %s\n' "$required" >&2
+    exit 1
+  fi
+done
+for required in \
   '## §declared-no-reviewer' \
   "No automated reviewer: the project's reviewer record is none." \
   'Waiting on CI checks only.' \
@@ -1112,12 +1123,9 @@ for required in \
   'state showing no conflict per §merge-conflict.' \
   'still-computing merge state again before passing.' \
   'at the delayed confirming read, not at arming. Cancel the host watcher' \
-  'before starting `gh pr checks --watch`.' \
-  '1. A qualifying host PR event watcher (§host-event-watcher).' \
-  'misses a completion signal the active reviewer uses, or has no deadline wake' \
-  'for the final snapshot, falls through to item 2 (`watch-review.sh`).'; do
-  if ! grep -Fq -- "$required" "$detection"; then
-    printf 'detection.md is missing: %s\n' "$required" >&2
+  'before starting `gh pr checks --watch`.'; do
+  if ! grep -Fq -- "$required" "$checks_only"; then
+    printf 'checks-only.md is missing: %s\n' "$required" >&2
     exit 1
   fi
 done
