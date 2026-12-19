@@ -11,6 +11,7 @@
 #   list-ready.sh --repo owner/name --release <id>
 #   list-ready.sh --repo owner/name --cleaned <num>
 #     [--base-remote NAME]   # override remote resolution for the repository
+#   list-ready.sh --help
 #
 # --run       List the ready PRs and take or refresh the lock for run <id>.
 #             An empty list releases the lock and ends the batch.
@@ -69,6 +70,10 @@ usage() {
 }
 
 die_usage() { echo "list-ready.sh: $1" >&2; usage; }
+
+case "${1:-}" in
+  --help|-h) [ $# -eq 1 ] || usage; sed -n '2,/^set -u$/p' "$0" | sed '$d'; exit 0 ;;
+esac
 
 while [ $# -gt 0 ]; do
   opt="$1"

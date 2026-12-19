@@ -128,6 +128,21 @@ t 64 "cleaned with pushed" --repo owner/name --cleaned 7 --pr 1 --pushed "$OID"
 t 64 "cleaned with leading zero" --repo owner/name --cleaned 07
 t 64 "cleaned non-numeric" --repo owner/name --cleaned x
 t 64 "base remote leading hyphen" --repo owner/name --run r1 --base-remote --upload-pack=/x
+t 64 "help with another argument" --help --repo owner/name
+t 64 "short help with another argument" -h --repo owner/name
+
+mkdir "$TMP/sed-only"
+ln -s "$(command -v sed)" "$TMP/sed-only/sed"
+awk 'NR == 1 { next } /^#/ { print; next } { exit }' "$SCRIPT" > "$TMP/help.want"
+PATH="$TMP/sed-only" "$(command -v bash)" "$SCRIPT" --help > "$TMP/help.out" 2> "$TMP/help.err"
+got=$?
+if [ "$got" -eq 0 ] && [ ! -s "$TMP/help.err" ] && cmp -s "$TMP/help.want" "$TMP/help.out"; then ok
+else bad "--help output or stderr mismatch ($got)"; fi
+PATH="$TMP/sed-only" "$(command -v bash)" "$SCRIPT" -h > "$TMP/h.out" 2> "$TMP/h.err"
+got=$?
+if [ "$got" -eq 0 ] && [ ! -s "$TMP/h.err" ] && cmp -s "$TMP/help.out" "$TMP/h.out"; then ok
+else bad "-h output or stderr mismatch ($got)"; fi
+
 t 2 "an unknown base remote stops" --repo owner/name --run r1 --base-remote nosuch
 git -C "$WORK" remote add fork "$TMP/srv/forker/name.git"
 (cd "$WORK" && PATH="$DEAD:$PATH" bash "$SCRIPT" --repo owner/name --run r1 --base-remote fork) > "$TMP/out" 2>/dev/null

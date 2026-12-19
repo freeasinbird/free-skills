@@ -4,7 +4,7 @@
 
 `wait-for-handoff.sh` ships beside `SKILL.md`. Run it as a background command,
 so that its exit wakes you. It watches the forge and, where it can, the
-threads. Its header is the full contract.
+threads. Run it with `--help` for the full contract.
 
 ```text
 wait-for-handoff.sh --repo <owner/name> [--branch <name>]...

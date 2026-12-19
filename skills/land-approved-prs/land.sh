@@ -28,6 +28,7 @@
 #     [--prepared <oid>]     # land phase only, not with --dry-run: the
 #                            # prepare result to reuse when the head is
 #                            # rebased
+#   land.sh --help
 #
 # Run each phase from the base-branch checkout, the one merge-cleanup will
 # later rewrite. --repo is required, never defaulted: a bare PR number
@@ -192,6 +193,10 @@ usage() {
   sed -n '2,/^set -u$/p' "$0" | sed '$d' >&2
   exit 64
 }
+
+case "${1:-}" in
+  --help|-h) [ $# -eq 1 ] || usage; sed -n '2,/^set -u$/p' "$0" | sed '$d'; exit 0 ;;
+esac
 
 case "${1:-}" in
   check|land|merge|rerun|prepare|drop) PHASE="$1"; shift ;;

@@ -9,6 +9,7 @@
 #     [--issue <number>]... [--thread <branch>=<thread-id>]...
 #     [--thread-state <command>] [--seen <branch>=<token>]...
 #     [--interval <seconds>] [--max-rounds <n>]
+#   wait-for-handoff.sh --help
 #
 # At least one --branch or --issue is required.
 #
@@ -80,6 +81,10 @@ usage() {
 }
 
 die_usage() { echo "wait-for-handoff.sh: $1" >&2; usage; }
+
+case "${1:-}" in
+  --help|-h) [ $# -eq 1 ] || usage; sed -n '2,/^set -u$/p' "$0" | sed '$d'; exit 0 ;;
+esac
 
 # Print the safe-shape rule a branch name breaks, or nothing. A name can come
 # from issue text and reaches gh's arguments, so the script accepts only this

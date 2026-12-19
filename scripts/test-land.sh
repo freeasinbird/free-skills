@@ -110,9 +110,31 @@ t 64 "cap leading zeros" check --pr 83 --repo owner/name --cap-minutes 08
 t 64 "cap beyond arithmetic bound" check --pr 83 --repo owner/name --cap-minutes 10000000
 t 64 "base-remote leading hyphen" land --pr 83 --repo owner/name --head "$OID" --base-remote --upload-pack=/x
 t 64 "head-remote leading hyphen" land --pr 83 --repo owner/name --head "$OID" --head-remote -r
+t 64 "help with another argument" --help extra
+t 64 "short help with another argument" -h extra
+t 64 "phase followed by help" land --help
+
+# Help: prints the header on stdout, exits 0, needs only sed (no gh or git).
+BASH_BIN=$(command -v bash)
+mkdir "$TMP/sed-only"
+ln -s "$(command -v sed)" "$TMP/sed-only/sed"
+awk 'NR == 1 { next } /^#/ { print; next } { exit }' "$SCRIPT" > "$TMP/help.want"
+PATH="$TMP/sed-only" "$BASH_BIN" "$SCRIPT" --help > "$TMP/help.out" 2> "$TMP/help.err"
+got=$?
+if [ "$got" -eq 0 ] && [ ! -s "$TMP/help.err" ] && cmp -s "$TMP/help.want" "$TMP/help.out"; then
+  pass=$((pass + 1))
+else
+  fail=$((fail + 1)); echo "FAIL ($got != 0): --help output or stderr mismatch" >&2
+fi
+PATH="$TMP/sed-only" "$BASH_BIN" "$SCRIPT" -h > "$TMP/h.out" 2> "$TMP/h.err"
+got=$?
+if [ "$got" -eq 0 ] && [ ! -s "$TMP/h.err" ] && cmp -s "$TMP/help.out" "$TMP/h.out"; then
+  pass=$((pass + 1))
+else
+  fail=$((fail + 1)); echo "FAIL ($got != 0): -h output or stderr mismatch" >&2
+fi
 
 # Missing gh: preflight must exit 69 immediately.
-BASH_BIN=$(command -v bash)
 NOGH=$(mktemp -d)
 MISSING_GH_ERR="$TMP/missing-gh.err"
 PATH="$NOGH" "$BASH_BIN" "$SCRIPT" check --pr 83 --repo owner/name \

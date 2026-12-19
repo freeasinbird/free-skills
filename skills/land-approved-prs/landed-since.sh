@@ -8,6 +8,7 @@
 #   landed-since.sh --repo owner/name --pr N [--since <40-hex-oid>]
 #     [--through <40-hex-oid>]
 #     [--base-remote NAME]   # override remote resolution for the repository
+#   landed-since.sh --help
 #
 # Without --since, the range starts at the PR's original fork point: the
 # common ancestor of the default-branch parents of every commit the PR has
@@ -57,6 +58,10 @@ usage() {
 }
 
 die_usage() { echo "landed-since.sh: $1" >&2; usage; }
+
+case "${1:-}" in
+  --help|-h) [ $# -eq 1 ] || usage; sed -n '2,/^set -u$/p' "$0" | sed '$d'; exit 0 ;;
+esac
 
 while [ $# -gt 0 ]; do
   opt="$1"

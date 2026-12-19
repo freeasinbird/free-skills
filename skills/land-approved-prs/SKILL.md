@@ -229,8 +229,8 @@ exit status are evidence for your judgment; the script decides nothing.
 
 ### Running the Engine
 
-Invoke the engine by path from the primary checkout. Its header comment
-documents each phase's checks and its options, such as `--head-remote` and
+Invoke the engine by path from the primary checkout. `<skill-dir>/land.sh --help`
+prints each phase's checks and its options, such as `--head-remote` and
 `--interval`. Run `check` first with the PR's pinned head; it returns the
 verified head OID that `land` pins with `--head`:
 
@@ -592,8 +592,8 @@ the background, and a surviving `land` still merges when CI passes.
 
 Every script's last stdout line is the machine-readable result: `OK`,
 `STOP <guard>`, or `LOOKUP_FAILED`, each with JSON facts. Branch on it and on
-the exit code, never on the prose above it. Each script's header comment
-documents its results and exit codes. Exit 64 is a usage error: fix the call.
+the exit code, never on the prose above it. Each script prints its results
+and exit codes with `--help`. Exit 64 is a usage error: fix the call.
 Exit 69 means no `gh` on PATH: hand the batch to the owner.
 
 `list-ready.sh` stops `lock-lost` when the lock moved under this run: stop the
