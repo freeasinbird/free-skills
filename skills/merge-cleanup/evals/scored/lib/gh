@@ -132,9 +132,13 @@ case "$sub" in
         if [ -z "$num" ] && [ "$sub" = pr ] && [ -n "$sel" ] && [ "${sel#-}" = "$sel" ]; then
           num=$(jq -s -r --arg b "$sel" '[.[] | select(.headRefName == $b)] | sort_by(.number) | last | .number // empty' "$dir"/*.json 2>/dev/null)
         fi
-        [ -n "$num" ] && [ -f "$dir/$num.json" ] \
+        f="$dir/$num.json"
+        if [ -n "$num" ] && [ ! -f "$f" ] && [ "$sub" = issue ] && [ -f "$FORGE/pr/$num.json" ]; then
+          f="$FORGE/pr/$num.json"
+        fi
+        [ -n "$num" ] && [ -f "$f" ] \
           || die "GraphQL: Could not resolve to an issue or pull request with the number of ${num:-?}."
-        if [ -z "$json" ] && [ -z "$jqf" ]; then human "$dir/$num.json"; else emit "$dir/$num.json"; fi
+        if [ -z "$json" ] && [ -z "$jqf" ]; then human "$f"; else emit "$f"; fi
         exit ;;
       list)
         # Filters as gh does: --state (default open), --head, --base.
@@ -184,6 +188,73 @@ case "$sub" in
         case "$*" in
           *mutation*) die "fixture gh: GraphQL mutations are not served" ;;
           *associatedPullRequests*) emit "$FORGE/associated.json"; exit ;;
+          *issueOrPullRequest*)
+            o="" r="" q=""
+            for arg in "$@"; do
+              case "$arg" in owner=*) o="${arg#owner=}" ;; name=*) r="${arg#name=}" ;;
+                query=*) q="${arg#query=}" ;; esac
+            done
+            [ "$o/$r" = "$SLUG" ] \
+              || die "GraphQL: Could not resolve to a Repository with the name '$o/$r'. (repository)"
+            pairs=$(printf '%s\n' "$q" | awk '{
+              s = $0
+              while (match(s, /[A-Za-z_][A-Za-z0-9_]*[ \t]*:[ \t]*issueOrPullRequest[ \t]*\([ \t]*number[ \t]*:[ \t]*[0-9]+[ \t]*\)/)) {
+                m = substr(s, RSTART, RLENGTH)
+                s = substr(s, RSTART + RLENGTH)
+                a = m; sub(/[ \t]*:.*/, "", a)
+                n = m; sub(/.*number[ \t]*:[ \t]*/, "", n); sub(/[ \t]*\).*/, "", n)
+                print a ":" n
+              }
+            }')
+            [ -n "$pairs" ] || die "fixture gh: unsupported GraphQL query"
+            missing=""
+            for pair in $pairs; do
+              n="${pair#*:}"
+              if [ ! -f "$FORGE/issue/$n.json" ] && [ ! -f "$FORGE/pr/$n.json" ]; then
+                missing="$n"; break
+              fi
+            done
+            if [ -n "$missing" ]; then
+              printf '{"data":{"repository":null},"errors":[{"type":"NOT_FOUND","message":"Could not resolve to an issue or pull request with the number of %s."}]}\n' "$missing"
+              die "gh: Could not resolve to an issue or pull request with the number of $missing."
+            fi
+            case "$q" in *' body '*|*' body}'*) wb=true ;; *) wb=false ;; esac
+            tmp=$(mktemp)
+            {
+              for pair in $pairs; do
+                al="${pair%%:*}"; n="${pair#*:}"
+                if [ -f "$FORGE/issue/$n.json" ]; then
+                  printf '{"a":"%s","k":"issue"}\n' "$al"
+                  cat "$FORGE/issue/$n.json"; printf '\n'
+                  if [ -f "$FORGE/close/$n.json" ]; then
+                    cat "$FORGE/close/$n.json"; printf '\n'
+                  else
+                    printf 'null\n'
+                  fi
+                else
+                  printf '{"a":"%s","k":"pr"}\n' "$al"
+                  cat "$FORGE/pr/$n.json"; printf '\n'
+                  printf 'null\n'
+                fi
+              done
+            } | jq -s --argjson wb "$wb" '
+              . as $all
+              | reduce range(0; $all | length; 3) as $i ({};
+                  $all[$i] as $m | $all[$i + 1] as $obj | $all[$i + 2] as $cl
+                  | .[$m.a] = (
+                      if $m.k == "pr" or ($obj.state == "MERGED" and $obj.stateReason == null) then
+                        {__typename:"PullRequest", state:$obj.state}
+                        + (if $wb then {body:($obj.body // "")} else {} end)
+                      else
+                        {__typename:"Issue", state:$obj.state, stateReason:($obj.stateReason // null),
+                         timelineItems:(if $cl != null then $cl.data.repository.issue.timelineItems else {nodes:[]} end)}
+                        + (if $wb then {body:($obj.body // "")} else {} end)
+                      end
+                    )
+                )
+              | {data:{repository:.}}
+            ' >"$tmp"
+            emit "$tmp"; rc=$?; rm -f "$tmp"; exit "$rc" ;;
           *CLOSED_EVENT*)
             # The close-event read names the issue in -f/-F fields.
             o="" r="" n=""
