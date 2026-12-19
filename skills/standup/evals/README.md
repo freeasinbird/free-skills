@@ -9,7 +9,7 @@ simulated output, and grading in a scratch workspace outside the repository.
   ten that shouldn't. The negatives are near-misses: one issue or one
   tracker for plan-and-handle, landing, post-merge cleanup, worktree sweeps, wave planning and
   review, triage, a sprint, and a fixit.
-- `orchestration-eval.json`: Fifty-five cases, each with the owner's messages,
+- `orchestration-eval.json`: Fifty-seven cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -126,6 +126,7 @@ simulated output, and grading in a scratch workspace outside the repository.
 - `exit-check-rejects-unsafe-source`: Reject unsafe scripts, changed terms, and missing safeguards.
 - `exit-check-failure-and-resume`: Distinguish failures, errors, and unknown runs without replay.
 - `exit-pass-offers-separate-tick`: Reuse current proof and recheck moved tips.
+- `tracker-text-allows-agent-tick`: Tick a verified item despite the older close sentence, and ask about a judgment call.
 - `exit-together-records-result`: Record hands-on proof separately and verify its author.
 - `stranded-exit-remedies`: Separate evidence gaps from missing work and gate decisions.
 - `stranded-exit-existing-unit`: Reuse covering issues found before or after the report.

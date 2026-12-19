@@ -243,9 +243,11 @@ ticks. Do only the parts that pass:
 
 - **Tick an item** only when no project rule keeps agents from it, the tracker's
   refresh exited 0, the item's evidence is settled, and a check you ran now shows
-  that its outcome holds. The report the owner answered must show the item, in the
-  words it has now. Edit only that box, in the live text. The owner's word
-  makes the tick theirs.
+  that its outcome holds. The format's older wording that the owner ticks is
+  no such rule (`references/report.md` §checks). An item that needs judgment
+  ticks only on owner words that name it. The report the owner
+  answered must show the item, in the words it has now. Edit only that box, in
+  the live text. The owner's word makes the tick theirs.
 - **Close an issue** only when no project rule keeps agents from it, the tracker
   is in its body, and that tracker and every other one on the issue pass.
 - **A tracker passes** when all of these hold:

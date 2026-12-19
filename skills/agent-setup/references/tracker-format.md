@@ -95,14 +95,21 @@ as merged under Refresh.
 
 ## exit
 
-`## Exit` holds the tracker-level gate only: three to six checklist bullets the
-owner ticks at close, each ending with `Evidence: #N`, the unit whose merge
+`## Exit` holds the tracker-level gate only: three to six checklist bullets,
+each an observable outcome ending with `Evidence: #N`, the unit whose merge
 supplies the proof, or `Evidence: #N, then #M` when the proof lands in steps.
 Per-unit exit criteria stay off the tracker; each unit
 issue's acceptance section owns them. A change that alters what an open
 tracker's Exit bullet asks for rewords that bullet, unticked, in the same
-work unit and names the change in its PR, so the owner never faces a gate
-that can't be met.
+work unit and names the change in its PR, so no one faces a gate that can't
+be met.
+
+An agent may tick a bullet that's truly met: its evidence has merged, and a
+check the agent made at the default branch's tip shows the outcome as stated.
+A bullet that rests on judgment, such as quality or sufficiency, or one the
+agent can't confirm, goes to the owner as a question and stays unticked until
+they answer. Trackers written with the older close sentence, which says the
+owner ticks the items, follow this rule too.
 
 ## notes
 
@@ -209,7 +216,8 @@ flowchart LR
 ## Exit
 
 <Tracker name> closes when every owner-run unit above is resolved, every other
-unit is merged, and the owner ticks these:
+unit is merged, and each item below is ticked. An agent ticks an item it has
+verified; the owner decides any that needs judgment:
 
 - [ ] <Observable outcome.> Evidence: #<C>.
 - [ ] <Observable outcome.> Evidence: #<B>.

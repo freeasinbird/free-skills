@@ -507,6 +507,7 @@ checked here. Recommend one answer, the first that fits:
 | Unticked with closed-unmerged or missing evidence          | Not yet, name the stranded remedy and evidence gap                       |
 | Unticked with settled evidence but false outcome           | Not yet, name the stranded remedy and proof                              |
 | Latest Exit run unknown, or didn't pass on this evidence   | Not yet, report the result and what the owner can do                     |
+| Unticked with settled evidence, and it needs judgment      | Not yet: the owner judges the named item, and says what they decided     |
 | Unticked with a saved command pass (§checks)               | Not yet, name the separate Launch tick by letter                         |
 | Unticked with settled evidence and an eligible Exit check  | Not yet, run the check by letter                                         |
 | Unticked and still needs verification                      | Not yet, name Together if eligible, else the concrete Yours step and why |
@@ -525,6 +526,14 @@ checked here. Recommend one answer, the first that fits:
   merge only for File. Wait on that update instead of the choice itself.
 - **A check alone never supplies a tick.** Use just the required step action
   when it already covers the check.
+- **Tick what passes while the close waits.** When the close isn't Launch and
+  no unit closed unmerged, give each unticked item that passes its tick check
+  (§checks) its own Launch tick, as on an unfinished tracker. Leave it out of
+  the close's question, and name its letter in the close's `Waits on`.
+- **A judgment item ticks only on the owner's words.** Name the item and what
+  to judge in the evidence. The owner's answer must name the item, as in
+  "the guide item holds", for the tick to go past its "can't be checked here"
+  (`references/run.md` §close-checks).
 
 The last two rows are Launch only when the close check passed: every unit merged,
 and every item holds. A ticked item that can't be checked here, or a unit that
@@ -732,7 +741,10 @@ default branch's tip, and record what you read and the commit in `Check`:
 
 - **A tick passes** when no project rule keeps agents from it, the tracker's
   refresh exited 0, the item's evidence is settled, and its outcome holds at the
-  tip (`references/survey.md` §overall).
+  tip (`references/survey.md` §overall). The tracker format's older wording
+  that the owner ticks Exit items is no such rule, whether in a tracker's close
+  sentence or in a project's copy of the format. The format now lets agents
+  tick a verified item.
 - **A later nonpass voids any earlier pass** for that item, including
   when a tick's rerun fails. Under Not yet give the result, commit, and
   any stranded remedy, and restore neither Launch offer by itself.
