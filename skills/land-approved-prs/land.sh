@@ -373,8 +373,8 @@ physical_dir() { # physical_dir <path>
 # byte-faithful.
 remote_urls_newline_free() { # remote_urls_newline_free <remote>
   local raw
-  raw=$(git config --null --get-all "remote.$1.url" 2>/dev/null; printf x)
-  raw="$raw$(git config --null --get-all "remote.$1.pushurl" 2>/dev/null; printf x)"
+  raw=$(git config --null --get-all "remote.$1.url" 2>/dev/null | tr -d '\0'; printf x)
+  raw="$raw$(git config --null --get-all "remote.$1.pushurl" 2>/dev/null | tr -d '\0'; printf x)"
   case "$raw" in *$'\n'*) return 1 ;; esac
   return 0
 }

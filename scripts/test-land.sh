@@ -1777,6 +1777,7 @@ want_call "commits/$FEAT_OID/status"
 want_call "git/ref/heads/main"
 want_call "--match-head-commit=$FEAT_OID"
 [ "$(remote_feat)" = "$FEAT_OID" ] && ok || bad "an on-tip land rewrote the remote branch"
+want_no_err 'ignored null byte'
 
 scenario "land merges with no queue on a plan-gated private repository"
 land_setup; land_fixtures
