@@ -6,35 +6,47 @@
 # owns the recheck, the class, and the fix.
 #
 # Usage:
-#   list-handed-back.sh --repo owner/name [--pr N]
+#   list-handed-back.sh --repo owner/name [--pr N]...
 #     [--base-remote NAME]   # override remote resolution for the repository
 #   list-handed-back.sh --help
 #
-# --pr        Check only this PR, open or not.
+# --pr        Check only these PRs, open or not; repeatable. The script
+#             fetches the default branch, reads the landing record, and scans
+#             worktrees once for the whole call. Each distinct PR appears
+#             once, under "handed_back" or "left_out", in the order named
+#             within each list; exact repeats are read once. If any named
+#             PR's read fails, the whole call ends with LOOKUP_FAILED
+#             (exit 4) and prints no OK list line.
 #
-# A PR qualifies when it is open, carries the landing record's hand-back
-# label, lacks its approval label, and its timeline shows the lander's paired
-# swap (paired_swap in handed-back-lib.sh). Every other PR that carries the
-# hand-back label, or that --pr named, is listed under "left_out" with its
-# reason: pr-not-open, no-hand-back-label, approval-present, or
-# no-paired-swap, and with the PR's "state" (OPEN, CLOSED, or MERGED),
-# "head_oid", and "labels" (an array of label names) as read. A draft, a
-# fork head, or a stacked base is reported, not refused.
+# A PR qualifies for "handed_back" when it is open, carries the landing
+# record's hand-back label, lacks its approval label, and its timeline shows
+# the lander's paired swap (paired_swap in handed-back-lib.sh): one account
+# adding the hand-back label and removing an approval that counted (added by
+# an account at or above Approver permission), within 60 seconds. Every other
+# PR that carries the hand-back label, or that --pr named, is listed under
+# "left_out" with its reason: pr-not-open, no-hand-back-label,
+# approval-present, or no-paired-swap, and with the PR's "state" (OPEN,
+# CLOSED, or MERGED), "head_oid", and "labels" (an array of label names) as
+# read. A draft, a fork head, or a stacked base is reported, not refused.
 #
 # For each qualifying PR:
+#   draft, base, cross_repository
+#                     Facts from the PR as read; none is refused.
 #   head_at_handback  The newest CI run or force-push at or before the event
 #                     that added the hand-back label, read the way
 #                     list-ready.sh filter 4 reads evidence; null when there
 #                     is none. "head_moved" is true when the head differs
 #                     from it or a force-push followed the hand-back, and
 #                     null when the earlier head is unknown and no force-push
-#                     followed. It is unknown too when "swap_undone"
-#                     is true: the removed approval was one re-approval that
-#                     lasted ten minutes or less, as reapprove.sh leaves when
-#                     it undoes a swap.
-#   head_at_approval  The same, for the event that added the removed approval.
-#                     A push after it and before the hand-back is the lander's
-#                     own, or one nobody approved.
+#                     followed. When "swap_undone" is true (the removed
+#                     approval was one re-approval that lasted ten minutes or
+#                     less, as reapprove.sh leaves when it undoes a swap),
+#                     both "head_at_handback" and "head_at_approval" are null
+#                     (unknown), and "head_moved" is null unless a force-push
+#                     followed the hand-back.
+#   head_at_approval  The same, for "approved_at" (when the removed approval
+#                     was added). A push after it and before the hand-back is
+#                     the lander's own, or one nobody approved.
 #   comment_url       The swap actor's latest comment in the 10 minutes
 #                     before the swap, or null. Its text is never printed: it
 #                     is the thread's, and the session reads it there.
@@ -48,8 +60,15 @@
 #                     hold work that exists nowhere else.
 #   labels            The PR's label names as read.
 #
-# "read_at" is the UTC time, to the second, just after the PR rows were
-# read.
+# Top-level fields of the OK list JSON object: "repo", "default_branch",
+# "tip", "remote", "approval", "approval_rule" (the record's wording on who
+# adds the approval label), "hand_back", "approver_permission", "reviewer"
+# (the record's automated reviewer, or "none"), "read_at", "handed_back",
+# and "left_out".
+#
+# "read_at" is the UTC time, to the second, taken just before the first PR
+# row is read, so it marks the start of the reads. Rows in a multi-PR call
+# can reflect different moments.
 #
 # The landing record is read from AGENTS.md at the fetched default-branch
 # tip. The script takes no lock and writes nothing to the forge, to a branch,
@@ -63,7 +82,8 @@
 # (GitHub CLI) not found on PATH.
 set -u
 
-REPO="" PR="" BASE_REMOTE_OPT=""
+REPO="" BASE_REMOTE_OPT=""
+PRS=()
 
 usage() {
   sed -n '2,/^set -u$/p' "$0" | sed '$d' >&2
@@ -71,6 +91,15 @@ usage() {
 }
 
 die_usage() { echo "list-handed-back.sh: $1" >&2; usage; }
+
+add_pr() {
+  local val="$1" existing
+  case "$val" in ''|0*|*[!0-9]*) die_usage "--pr must be a PR number without leading zeros" ;; esac
+  for existing in ${PRS[@]+"${PRS[@]}"}; do
+    [ "$existing" = "$val" ] && return 0
+  done
+  PRS+=("$val")
+}
 
 case "${1:-}" in
   --help|-h) [ $# -eq 1 ] || usage; sed -n '2,/^set -u$/p' "$0" | sed '$d'; exit 0 ;;
@@ -86,7 +115,7 @@ while [ $# -gt 0 ]; do
   val="$2"; shift 2
   case "$opt" in
     --repo) REPO="$val" ;;
-    --pr) PR="$val" ; [ -n "$val" ] || die_usage "--pr requires a number" ;;
+    --pr) add_pr "$val" ;;
     --base-remote) BASE_REMOTE_OPT="$val" ;;
   esac
 done
@@ -96,7 +125,6 @@ case "$REPO" in
   ?*/?*) ;;
   *) die_usage "--repo must be owner/name" ;;
 esac
-case "$PR" in 0*|*[!0-9]*) die_usage "--pr must be a PR number without leading zeros" ;; esac
 case "$BASE_REMOTE_OPT" in -*) die_usage "remote names must not begin with a hyphen" ;; esac
 
 command -v gh >/dev/null 2>&1 || {
@@ -282,12 +310,40 @@ describe() { # prints the PR's lines and appends its JSON to $TMPD/listed
 
 # --- the list --------------------------------------------------------------------
 
+read_named_pr() {
+  local pr="$1" line count=0
+  ROW=""
+  gh_read pr view "$pr" --repo "$REPO" --json "$PR_FIELDS" --jq "$PR_ROW" > "$TMPD/one" \
+    || lookup_failed pr-read "could not read PR $pr"
+  while IFS= read -r line || [ -n "$line" ]; do
+    [ -n "$line" ] || continue
+    count=$((count + 1))
+    if [ "$count" -eq 1 ]; then ROW="$line"
+    else lookup_failed pr-read "the forge returned more than one row for PR $pr"
+    fi
+  done < "$TMPD/one"
+  [ "$count" -eq 1 ] || lookup_failed pr-read "the forge returned nothing for PR $pr"
+  pr_row "$pr" "$ROW"
+}
+
+classify_pr() {
+  check_handed_back
+  if [ -n "$REASON" ]; then
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$PR_NUM" "$REASON" "$PR_STATE" "$PR_HEAD" "$(labels_json)" "$DETAIL" >> "$TMPD/left"
+  else
+    describe
+  fi
+}
+
 : > "$TMPD/prs"; : > "$TMPD/listed"; : > "$TMPD/left"
 load_worktrees
-if [ -n "$PR" ]; then
-  gh_read pr view "$PR" --repo "$REPO" --json "$PR_FIELDS" --jq "$PR_ROW" > "$TMPD/prs" \
-    || lookup_failed pr-read "could not read PR $PR"
-  [ -s "$TMPD/prs" ] || lookup_failed pr-read "the forge returned nothing for PR $PR"
+READ_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+NAMED_ROWS=()
+if [ "${#PRS[@]}" -gt 0 ]; then
+  for (( i = 0; i < ${#PRS[@]}; i++ )); do
+    read_named_pr "${PRS[i]}"
+    NAMED_ROWS[i]="$ROW"
+  done
 else
   gh_read pr list --repo "$REPO" --state open --limit 1000 \
     --json "$PR_FIELDS" --jq ".[] | $PR_ROW" > "$TMPD/prs" \
@@ -297,22 +353,23 @@ else
   [ "$(grep -c . "$TMPD/prs")" -lt 1000 ] \
     || lookup_failed pr-list "$REPO has 1000 or more open PRs, so the list may be cut short; name PRs with --pr"
 fi
-READ_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 echo "landing record: approval $APPROVAL by $PERMISSION or higher, hand-back $HANDBACK, reviewer $REVIEWER"
 echo "handed back:"
-while IFS= read -r row; do
-  [ -n "$row" ] || continue
-  pr_row "$PR" "$row"
-  # An unnamed PR without the hand-back label was never in question.
-  if [ -z "$PR" ] && ! has_label "$HANDBACK" "$PR_LABELS"; then continue; fi
-  check_handed_back
-  if [ -n "$REASON" ]; then
-    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$PR_NUM" "$REASON" "$PR_STATE" "$PR_HEAD" "$(labels_json)" "$DETAIL" >> "$TMPD/left"
-  else
-    describe
-  fi
-done < "$TMPD/prs"
+if [ "${#PRS[@]}" -gt 0 ]; then
+  for (( i = 0; i < ${#PRS[@]}; i++ )); do
+    pr_row "${PRS[i]}" "${NAMED_ROWS[i]}"
+    classify_pr
+  done
+else
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    pr_row "" "$row"
+    # An unnamed PR without the hand-back label was never in question.
+    if ! has_label "$HANDBACK" "$PR_LABELS"; then continue; fi
+    classify_pr
+  done < "$TMPD/prs"
+fi
 [ -s "$TMPD/listed" ] || echo "  (none)"
 echo "left out:"
 left_json=""
