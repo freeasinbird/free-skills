@@ -26,10 +26,13 @@ merged. It ends at a stop, at its end time, or when no agreed unit is left.
 contains this file. Read `<skill-dir>/../standup/SKILL.md` first, and follow
 it and its references for the survey, the report, the agreement, the run, and
 the final report. Its agreement boundary and its Authorization section govern
-a sprint too. Include the project snapshot from
-`<skill-dir>/../standup/references/survey.md` §overall in the initial report
-and every full report the owner requests, never on a pass.
-Where this file is silent, standup decides.
+a sprint too. Use `<skill-dir>/../standup/standup-survey.sh --mode full`
+(including `<skill-dir>/../standup/references/survey.md` §overall) for the
+initial report and every full report the owner requests. Never run the project
+snapshot on a pass; use `--mode recheck` when refreshing trackers and
+occupancy on a pass, and keep sprint's own fresh `--walk-parents 3` branch
+read and per-PR `gh pr view` reads separate. Where this file is silent,
+standup decides.
 
 Sprint adds four things, and changes nothing else:
 

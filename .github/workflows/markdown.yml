@@ -88,6 +88,7 @@ jobs:
           - test-reapprove.sh
           - test-run-scored-eval.sh
           - test-sprint-branch-read.sh
+          - test-standup-survey.sh
           - test-tracker-close-rule.sh
           - test-trial-records.sh
           - test-wait-for-handoff.sh

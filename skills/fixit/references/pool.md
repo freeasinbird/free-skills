@@ -7,38 +7,49 @@ that the list was made from.
 
 ## §gather
 
-1. **Read the open issues once,** and note the time of the read from the
-   machine's clock, in UTC:
+1. **Run standup's discovery and occupancy mode once** into a fresh folder in
+   `<workspace>`:
 
    ```sh
-   gh issue list --repo <host/owner/name> --state open --limit 1000 \
-     --json number,title,body,labels,author,createdAt,reactionGroups \
-     > <workspace>/issues.json
+   <skill-dir>/../standup/standup-survey.sh --repo <host/owner/name> \
+     --workspace <workspace> --mode fixit
    ```
 
-   When the list comes back at its limit, raise the limit and read it again.
+   Pass `--tracker <N>` or `--comment-tracker <N:ID>` for any tracker named by
+   the owner or a project record, and optional `--default-branch <name>` if
+   already known. This mode saves `issues.json` (with `reactionGroups`) and
+   `prs.json`, takes one UTC `survey_at` time, runs content-based tracker
+   discovery and author-permission checks (`survey.md` §trackers), checks
+   local worktrees, and skips tracker refreshes, `worktree-sweep.sh`, report
+   PRs, and default-branch health. It does not require `merge-cleanup`. If
+   `<skill-dir>/../standup/standup-survey.sh` is missing or not executable,
+   stop as a missing list requirement (`SKILL.md`, Requirements).
 
-2. **Find the tracked units** with the content rule and the author-permission
-   rule in the `§trackers` section of
-   `<skill-dir>/../standup/references/survey.md`. Use only those two rules, the
-   rule for a tracker kept in a comment, and the rule for a `tracker` label that
-   the content rule misses. Run no tracker refresh. A tracker's units are the
-   issues named on the lines under its `## Units` heading, whatever their state
-   there. A tracker that section calls Not surveyed, because its author can't
-   write here, tracks nothing.
-
-   An unreadable tracker's units count as tracked too. So do the issues under the
-   `## Units` heading of an open issue that has a `tracker` label but that the
-   content rule misses. Where such an issue has no `## Units` heading, name it in
-   the list, and say that its units couldn't be read.
+2. **Collect the tracked units** from the summary's `trackers` section (which
+   applies the content, author-permission, comment-tracker, and malformed
+   `tracker`-label rules in `<skill-dir>/../standup/references/survey.md`
+   §trackers without running any tracker refresh). Tracked units come from
+   verified trackers, unreadable trackers, and malformed `tracker`-labeled
+   issues; rejected `not_surveyed` imitations track nothing. For any named
+   comment tracker (`--comment-tracker <N:ID>`), read that comment's body from
+   `detail.json` below, or via
+   `gh api --hostname <host> repos/<owner>/<name>/issues/comments/<ID> --jq .body`
+   when its host issue isn't in `detail.json`. Count every local issue under
+   its `## Units` heading as tracked, and subtract those issues from
+   `outside_issue_numbers`. Name any remaining tracker whose units still
+   couldn't be read (such as a malformed `tracker`-labeled issue or comment
+   tracker with no `## Units` heading) in the list.
 
 3. **Find what's occupied** with the `§occupancy` section there, up to its
-   ready set, which a fixit doesn't use. Check every open issue that no tracker
-   lists, and every issue, tracked or not, that §exclusive pairs with one. Every
-   unit of a batch running in this session is occupied, whatever its plan's state.
-   A source that can't be read for an issue leaves that issue out as unverified.
-   Its holder-standing step runs too. Take a claim's author from the comment
-   query below.
+   ready set, which a fixit doesn't use, starting from the helper's
+   `occupancy_prs`, `worktrees`, and `permissions`. Check every open issue
+   that no tracker lists, and every issue, tracked or not, that §exclusive
+   pairs with one. Every unit of a batch running in this session is occupied,
+   whatever its plan's state. A source that can't be read or came back capped
+   for an issue leaves that issue out as unverified. Its holder-standing step
+   runs too: take a claim's author from the comment query below and batch any
+   uncached claim authors or `exclusive-with` staters through
+   `standup-survey.sh --mode permissions --login <user>`.
 
 4. **In a fix pass, read the pool labels** (§selector), and the repository's
    labels with
