@@ -163,6 +163,8 @@ Run each suite when its stated trigger applies.
   `canonical-sections.md` changed (`./scripts/test-pr-body-current-rule.sh`)
 - Default-branch read test green when standup's `default-branch-health.sh`
   changed (`./scripts/test-sprint-branch-read.sh`)
+- Standup survey matrix green when standup's `standup-survey.sh` changed
+  (`./scripts/test-standup-survey.sh`)
 - Tracker close-rule test green when the template's close sentence or the
   owner-run definition in `tracker-format.md` changed
   (`./scripts/test-tracker-close-rule.sh`)
