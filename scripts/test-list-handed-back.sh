@@ -98,11 +98,15 @@ fixture='' default=''
 case "$sub:$verb:$api" in
   pr:list:*) fixture="$FIX/prs.json" ;;
   pr:view:*)
-    jq --argjson n "${num:-0}" '.[] | select(.number == $n)' "$FIX/prs.json" > "$FIX/one.json"
-    if ! grep -q . "$FIX/one.json"; then
-      echo "GraphQL: Could not resolve to a PullRequest with the number of $num." >&2; exit 1
-    fi
-    fixture="$FIX/one.json" ;;
+    if [ -f "$FIX/view-$num.json" ]; then
+      fixture="$FIX/view-$num.json"
+    else
+      jq --argjson n "${num:-0}" '.[] | select(.number == $n)' "$FIX/prs.json" > "$FIX/one.json"
+      if ! grep -q . "$FIX/one.json"; then
+        echo "GraphQL: Could not resolve to a PullRequest with the number of $num." >&2; exit 1
+      fi
+      fixture="$FIX/one.json"
+    fi ;;
   api::*/issues/*/timeline*)
     n="${api#*/issues/}"; n="${n%%/*}"; fixture="$FIX/timeline-$n.json"; default='[]' ;;
   api::*/issues/*/comments*)
@@ -226,6 +230,9 @@ t 64 "repo injection" --repo 'a/b?x=1'
 t 64 "empty pr" --repo owner/name --pr ''
 t 64 "pr leading zero" --repo owner/name --pr 07
 t 64 "pr non-numeric" --repo owner/name --pr 7x
+t 64 "first invalid pr is rejected before a second" --repo owner/name --pr 7x --pr 8
+t 64 "second invalid pr is rejected" --repo owner/name --pr 8 --pr 08
+t 64 "second empty pr is rejected" --repo owner/name --pr 8 --pr ''
 t 64 "base remote leading hyphen" --repo owner/name --base-remote --upload-pack=/x
 t 64 "help with another argument" --help --repo owner/name
 t 64 "short help with another argument" -h --repo owner/name
@@ -330,6 +337,54 @@ lh --pr 2; expect_left 2 no-hand-back-label "a named PR without the label is lef
 lh --pr 3; expect_left 3 no-hand-back-label "a named approved PR is left out"
 lh --pr 1; expect_listed 1 "a named PR that qualifies"
 lh --pr 99; expect_lookup pr-read "a PR that doesn't exist"
+
+lh --pr 1 --pr 2
+expect_listed 1 "a multi-PR call keeps the qualifying PR"
+expect_left 2 no-hand-back-label "a multi-PR call keeps the left-out PR with its reason"
+expect '.left_out[0] | [.state, .head_oid, .labels]' "[\"OPEN\",\"$H2\",[]]" \
+  "a left-out PR in a multi-PR call carries its state, head, and labels"
+
+lh --pr 1 --pr 99
+expect_lookup pr-read "a failed second named PR fails the whole call"
+if [[ "$(field .detail)" == *99* ]]; then ok
+else bad "failed second named PR detail omits 99: $LAST"; fi
+if grep -q '^OK list ' "$TMP/out"; then bad "a failed multi-PR call emitted OK list"
+else ok; fi
+
+new_repo
+handed_back 1 feat/one "$H1"
+handed_back 2 feat/two "$H2"
+pr_add 3 feat/three "$H1" '[]'
+pr_add 4 feat/four "$H2" '["approved"]'
+: > "$FIX/calls.log"
+lh --pr 4 --pr 2 --pr 3 --pr 1 --pr 2 --pr 4
+expect_listed 2,1 "named qualifying PRs preserve order and skip exact repeats"
+expect '[.left_out[].number]' '[4,3]' "named left-out PRs preserve order and skip exact repeats"
+if [ "$(grep -c '^api repos/owner/name ' "$FIX/calls.log")" -eq 1 ]; then ok
+else bad "multi-PR call read the default branch more than once: $(cat "$FIX/calls.log")"; fi
+if [ "$(grep -c '^pr view ' "$FIX/calls.log")" -eq 4 ]; then ok
+else bad "multi-PR call did not view each distinct PR once: $(cat "$FIX/calls.log")"; fi
+
+jq '.[] | select(.number == 3)' "$FIX/prs.json" > "$FIX/view-2.json"
+lh --pr 1 --pr 2
+expect_lookup pr-read "a second reply with the wrong PR number fails"
+if grep -q '^OK list ' "$TMP/out"; then bad "wrong-number second reply emitted OK list"
+else ok; fi
+
+jq '.[] | select(.number == 2 or .number == 1)' "$FIX/prs.json" > "$FIX/view-2.json"
+lh --pr 1 --pr 2
+expect_lookup pr-read "a multi-row reply for a named PR fails"
+if grep -q '^OK list ' "$TMP/out"; then bad "multi-row reply emitted OK list"
+else ok; fi
+
+: > "$FIX/view-2.json"
+lh --pr 1 --pr 2
+expect_lookup pr-read "an empty reply for a second named PR fails"
+if [[ "$(field .detail)" == *2* ]]; then ok
+else bad "empty reply detail omits PR 2: $LAST"; fi
+if grep -q '^OK list ' "$TMP/out"; then bad "empty reply emitted OK list"
+else ok; fi
+rm -f "$FIX/view-2.json"
 
 new_repo
 handed_back 1 feat/one "$H1"; pr_set 1 '.labels += [{name:"approved"}]'
