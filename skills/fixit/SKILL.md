@@ -57,6 +57,7 @@ requirement from what the session lists and what is installed.
 - **To list:** a shell with `awk` and `sort`, a `gh` with write access to this
   repository (reading an author's permission needs it), and `standup`
   installed beside this skill, with
+  `<skill-dir>/../standup/standup-survey.sh` and
   `<skill-dir>/../standup/references/survey.md`.
 - **To run:** `plan-and-handle`, listed in this session or installed as
   `<skill-dir>/../plan-and-handle/SKILL.md`, and its own requirements met.

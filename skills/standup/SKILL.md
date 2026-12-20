@@ -68,8 +68,9 @@ Follow this procedure:
 requirement from what the session lists and what is installed.
 
 - **To survey:** a shell, `awk`, a `gh` with write access to this repository
-  (reading an author's permission needs it), and `merge-cleanup` installed
-  beside this skill, with `<skill-dir>/../merge-cleanup/tracker-refresh.sh` and
+  (reading an author's permission needs it), `<skill-dir>/standup-survey.sh`,
+  and `merge-cleanup` installed beside this skill, with
+  `<skill-dir>/../merge-cleanup/tracker-refresh.sh` and
   `<skill-dir>/../merge-cleanup/tracker-write.sh`.
 - **To run an Exit check:** a shell that can make a fresh clone at the current
   default tip, remove remotes, clear credentials and configuration, and stop
@@ -174,21 +175,36 @@ the owner's reply to the report (`references/run.md` §other-repository).
 
 ## Survey
 
-Read `references/survey.md` §trackers and find and refresh every open tracker.
-Then read `references/survey.md` §occupancy to find what's underway, compute
-the ready set, and find which ready units are already planned. Last, read
-`references/survey.md` §overall for the project-wide lines, the Exit checks, and
-the review queue, even with no trackers. Thread listing and the skills
-suggested in Next moves are optional.
+Run the bundled read-only survey helper once to gather the mechanical reads
+into a fresh private directory under the session's temporary workspace:
+
+```sh
+<skill-dir>/standup-survey.sh --repo <host/owner/name> \
+  --workspace <workspace> --mode full
+```
+
+Pass `--tracker <N>` or `--comment-tracker <N:ID>` for any tracker named by
+the owner or a project record, and optional `--max-jobs <N>` to bound
+concurrent refreshes. Run `<skill-dir>/standup-survey.sh --help` for its
+modes, JSON fields, artifact paths, and exit codes. Use `--mode permissions`
+with `--login <user>` for a second batched lookup of claim authors or
+`exclusive-with` staters not already cached in `permissions`.
+
+Then read `references/survey.md` §trackers, §occupancy, §planned, §overall,
+and §default-branch to apply the rules that stay with you: readiness
+filtering, `exclusive-with` and `stacked-on` checks, claim and plan reads,
+host threads, Exit outcomes, and the review queue, even with no trackers.
+Thread listing and the skills suggested in Next moves are optional.
 
 The survey reads the forge, the local worktree list, and the host's thread
 list where it has one. It fetches nothing, runs no build, and writes only to
 the session's temporary workspace.
 
-Do the survey in your own context. Where the platform supports delegation and
-there are many trackers, a delegate may read trackers and comments and return
-the facts. Where it doesn't, read them yourself, a few at a time. No delegate
-decides what is ready, and none may write anywhere but the session's workspace.
+Do the survey and every readiness decision in your own context. Where the
+platform supports delegation and there are many trackers or open units, a
+delegate may read comments or saved artifacts and return the facts. Where it
+doesn't, read them yourself, a few at a time. No delegate decides what is
+ready, and none may write anywhere but the session's workspace.
 
 ## Report
 
