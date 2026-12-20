@@ -72,42 +72,30 @@ codes with `--help`.
 ## List
 
 ```sh
-<skill-dir>/list-handed-back.sh --repo <owner/name> [--pr <n>]
+<skill-dir>/list-handed-back.sh --repo <owner/name> [--pr <n> ...]
 ```
 
-`--pr` checks one PR the owner named; run it once per named PR.
-`--base-remote <name>` says which remote to use when the script stops
-`remote-ambiguous`. The script reads the record at the fetched default-branch
-tip and writes nothing to the forge. Its last line is `OK list <json>`.
+Pass every PR the owner named with repeatable `--pr <n>` in one call; omit
+`--pr` to list every open handed-back PR. Pass `--base-remote <name>` when
+the script stops `remote-ambiguous`. Run
+`<skill-dir>/list-handed-back.sh --help` for qualification rules, JSON fields,
+and exit codes.
 
-- **`handed_back`** holds the PRs that qualify: open, hand-back label on,
-  approval label off, and the lander's paired swap in the timeline. That's one
-  account adding the hand-back label and removing an approval that counted,
-  within 60 seconds.
-- **`left_out`** names every other PR that carries the hand-back label or was
-  named, with its `reason`: `pr-not-open`, `no-hand-back-label`,
-  `approval-present`, or `no-paired-swap`. Report each one and leave it alone.
-  Each entry also carries the PR's `state`, `head_oid`, and `labels` as read.
-- **`comment_url`** is the lander's comment, and `null` means none was found in
-  the ten minutes before the swap. Then read the thread.
-- **`head_at_handback`** and **`head_moved`** say whether the head moved since.
-  Each is a lead from CI runs and force-pushes (see Classify).
-- **`head_at_approval`** is the same for `approved_at`, when the approval that the
-  swap removed was added.
-- **`labels`** on a `handed_back` entry are its label names as read.
-- **`swap_undone`** is `true` when this hand-back looks like `reapprove.sh`
-  undoing its own swap, so both heads are unknown.
-- **`draft`** and **`base`** are facts, and refuse nothing. A draft can't land,
-  so say in the report that the owner has to mark it ready.
-- **`reviewer`** is the record's automated reviewer, or `none`.
-- **`approval_rule`** is the record's wording on who adds the approval label.
-- **`read_at`** is the UTC time of the read, to the second.
+- **`left_out`:** Report every excluded PR with its `reason` and leave it
+  alone.
+- **`comment_url`:** When it's `null`, read the thread to find the hand-back
+  reason.
+- **Head evidence:** Treat `head_at_handback`, `head_at_approval`, and
+  `head_moved` as leads from CI runs and force-pushes, not proof on their own
+  (see Classify).
+- **`draft`:** A draft can't land, so say in the report that the owner has to
+  mark it ready.
 
 Save the output in the session's workspace and work from it. Take both label
 names from it, never from this file or from memory. When the list picked the
-remote with `--base-remote`, pass the same one to every
-script. On any other `STOP`, or on `LOOKUP_FAILED`, report it and stop: there's
-no set to work on.
+remote with `--base-remote`, pass the same one to every later script. On any
+other `STOP`, or on `LOOKUP_FAILED`, report it and stop: there's no set to
+work on.
 
 ## Triage
 
@@ -291,27 +279,25 @@ re-approval, with the reason, and any other PR as hand-back kept.
 
 ## Swap
 
-Before the swap, finish every push, stop any watch this run started on the PR,
-and finish its record. Run the list again with `--pr`: when the PR is under
-`left_out`, or its `handed_back_at` isn't the one you triaged, a newer decision
-replaced that hand-back, so stop this PR and report it. Then run this for each
-authorized PR, from the main session:
+Before each swap, finish every push, stop any watch this run started on the PR,
+and finish its record. Run the list for that single PR (`--pr <n>`) right
+before its `reapprove.sh` call; never batch this check across PRs. When
+the PR is under `left_out`, or its `handed_back_at` isn't the one you triaged,
+a newer decision replaced that hand-back, so stop this PR and report it. Then
+run this for each authorized PR, from the main session:
 
 ```sh
 <skill-dir>/reapprove.sh --repo <owner/name> --pr <n> --head <verified-head>
 ```
 
-It checks that the PR still qualifies, the head is `--head`, the acting account
-meets the record's permission, and the head is green, then swaps both labels in
-one edit and rereads them. Green means that every check run and commit status
-finished as success, neutral, or skipped, at least one exists, and two reads
-`--interval` seconds apart (10 by default) agree. `--base-remote` works as it
-does in the list.
+Run `<skill-dir>/reapprove.sh --help` for the script's pre-swap checks, label
+swap and reread behavior, exit codes, and optional flags (`--interval`,
+`--base-remote`, `--pending-ok`). Pass `--base-remote` when the list used it.
 
 **`--pending-ok` skips only the wait for pending checks.** Pass it only for a PR
 the owner told this session, in their own words, to swap before its checks
-finish. Failed and missing checks still refuse. The word holds for that PR's later heads
-that this run verified.
+finish. Failed and missing checks still refuse. The word holds for that PR's
+later heads that this run verified.
 
 **Never swap the labels by hand,** and never work around a refusal. Act on the
 last line:
@@ -348,13 +334,19 @@ last line:
 ## Recheck
 
 A landing batch or a person can act on a PR while this run works on another.
-After every swap and watch has finished, run the list once with `--pr <n>` for
-each PR this run re-approved, pushed to, or reran checks on, triage's rerun
-included. Pass `--base-remote` when the list used it.
+After every swap and watch has finished, run the list once, passing `--pr <n>`
+for every PR this run re-approved, pushed to, or reran checks on, triage's
+rerun included. Skip the call when no PR is in that set. Pass
+`--base-remote` to every recheck call when the list used it.
 
-Compare each result with what this run last left: the labels it left, the last
-head it pushed or triaged, and the `handed_back_at` it triaged. Flag each of
-these:
+When a multi-PR call returns `LOOKUP_FAILED` or no result line, run the list
+once per PR with a single `--pr <n>` and use each PR's own outcome. A `STOP`
+applies to the whole call, so don't retry per PR; report a failed final read
+with that guard for every affected PR.
+
+Compare each PR's result with what this run last left: the labels it left, the
+last head it pushed or triaged, and the `handed_back_at` it triaged. Flag each
+of these:
 
 - **A new hand-back:** The PR is under `handed_back` after a re-approval, or
   its `handed_back_at` isn't the one triaged. A reversal that `reapprove.sh`
@@ -365,8 +357,9 @@ these:
 
 **Make no label edit, push, or rerun from what the recheck finds.** A new
 hand-back needs a new decision, so give it no swap, rework, or new class in
-this run, and recommend a new run of this skill for it. On `LOOKUP_FAILED`, any `STOP`, or no
-result line, the PR's final read failed: report what failed.
+this run, and recommend a new run of this skill for it. When a PR's final read
+returns `LOOKUP_FAILED`, any `STOP`, or no result line, its final read failed:
+report what failed, never `as left`.
 
 ## Report
 
