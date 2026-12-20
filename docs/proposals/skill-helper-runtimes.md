@@ -1,14 +1,17 @@
 # Choosing a Runtime for Skill Helpers
 
-**Proposal for [#689](https://github.com/freeasinbird/free-skills/issues/689),
-pending owner approval.** Keep Bash 3.2 and BWK-compatible `awk` as the
+**Adopted after [#689](https://github.com/freeasinbird/free-skills/issues/689).**
+See the [decision](../../devlog/2026-12-20-0940-skill-helper-runtimes.md)
+and [current checks](../project-checks.md#python-helpers).
+
+Keep Bash 3.2 and BWK-compatible `awk` as the
 default. Allow Python 3.9+ with only the standard library for helpers
 that would otherwise implement a decoder or coordinate batches of
 interdependent records. Budget one prerequisite probe and one Python
 process for the whole batch. Require no standalone `jq` alongside Python.
 
-Only two existing helpers meet the proposed threshold. Neither needs a
-rewrite now. This assessment changes no project rules, checks, or installs.
+Two helpers met the threshold at assessment time. Adoption leaves both
+implementations and their prerequisites unchanged.
 
 ## When Python Would Earn Its Cost
 
@@ -239,8 +242,8 @@ That separate result cannot predict a survey speedup from changing languages.
    Exercise missing, old, and broken interpreters, import shadowing,
    missing `jq`, malformed data, and exit propagation with controlled
    paths. Check that Python works without `jq` and 69 causes no writes.
-8. **Check documented flags both ways.** The structure checker recognizes
-   Python launchers but discovers only shell and JavaScript scripts.
+8. **Check documented flags both ways.** At assessment time the structure
+   checker recognized Python launchers but discovered only shell and JavaScript scripts.
    For paired launchers, inspect the Python entry point's AST for
    literal `argparse` declarations such as
    `parser.add_argument("-r", "--repo")`. Disable abbreviation, make

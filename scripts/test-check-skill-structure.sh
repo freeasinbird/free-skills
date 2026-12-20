@@ -312,6 +312,104 @@ t 0 'a 20-line description is not a paragraph finding' "$root"
 
 # --- flag parity ------------------------------------------------------------
 
+python_pair() {
+  lines "$root/demo/SKILL.md" '' 'Requires python3 3.9+. Stop on exit 69.'
+  cat >"$root/demo/report.sh" <<'SH'
+#!/bin/bash
+unavailable() {
+  echo 'Python 3.9+ with the required standard library is unavailable. See SKILL.md.' >&2
+  exit 69
+}
+python=$(command -v python3) || unavailable
+[[ $python == /* ]] || unavailable
+if [[ $OSTYPE == darwin* && $python -ef /usr/bin/python3 ]]; then
+  /usr/bin/xcode-select -p >/dev/null 2>&1 || unavailable
+fi
+"$python" -I -S -c 'import argparse, sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1 || unavailable
+script=$0
+[[ $script == /* ]] || script=$PWD/$script
+exec "$python" -I -S "${script%.sh}.py" "$@"
+SH
+  chmod +x "$root/demo/report.sh"
+  lines "$root/demo/report.py" 'import argparse' \
+    'parser = argparse.ArgumentParser(allow_abbrev=False, add_help=False)' "$@" \
+    'args = parser.parse_args()'
+}
+
+root=$(tree flags-python)
+python_pair 'parser.add_argument(' '    "-r", "--repo", help="See --old")'
+lines "$root/demo/report.py" 'raise RuntimeError("the checker ran a helper")'
+lines "$root/demo/SKILL.md" '' '```sh' './report.sh -r x --repo y' '```'
+mkdir -p "$root/demo/evals"
+lines "$root/demo/evals/report.py" 'parser.add_argument("--eval")'
+lines "$root/demo/evals/README.md" '```sh' 'python3 report.py --eval' '```'
+t 0 'Python aliases belong to the public launcher, excluding help text and evals' "$root"
+
+root=$(tree flags-python-undocumented)
+python_pair 'parser.add_argument("--repo")'
+mkdir -p "$root/demo/evals"
+lines "$root/demo/evals/README.md" 'Pass --repo.'
+t 1 'undocumented Python option points to its declaration' "$root" 'report.py:3: flags: --repo'
+
+root=$(tree flags-python-invented)
+python_pair 'parser.add_argument("--verbose", action="store_true")'
+lines "$root/demo/SKILL.md" '' '```sh' '<skill-dir>/report.sh --verbose --other' '```'
+t 1 'an invented launcher option is rejected' "$root" 'flags: --other is passed'
+
+root=$(tree python-bypass)
+python_pair
+lines "$root/demo/SKILL.md" '' '```sh' 'python3 -I -S report.py' '```'
+t 1 'examples cannot bypass the prerequisite check' "$root" 'python: run the prerequisite launcher'
+
+root=$(tree flags-python-alias)
+python_pair 'parser.add_argument("-r", "--repo")'
+lines "$root/demo/SKILL.md" 'Pass --repo.'
+t 1 'a long flag does not document its short alias' "$root" 'flags: -r is parsed'
+
+root=$(tree flags-python-computed)
+python_pair 'parser.add_argument("--" + name)'
+t 1 'computed options cannot escape flag checks' "$root" 'python: use literal argument names'
+
+root=$(tree python-parser-alias)
+python_pair 'add = parser.add_argument' 'add("--repo")'
+t 1 'an alias cannot hide declarations' "$root" 'python: call add_argument directly'
+
+root=$(tree python-import)
+python_pair 'import tomllib'
+t 1 'newer interpreter modules cannot raise the floor' "$root" 'python: unverified Python 3.9 module: tomllib'
+
+root=$(tree python-from-import)
+python_pair 'from concurrent import futures'
+t 1 'a parent import cannot stand in for a submodule probe' "$root" 'python: use direct module imports'
+
+root=$(tree python-subparser)
+python_pair 'parser.add_subparsers().add_parser("run")'
+t 1 'subparsers cannot add implicit help or abbreviations' "$root" 'python: subparsers'
+
+root=$(tree python-dynamic)
+python_pair 'module = __import__(name)'
+t 1 'dynamic imports cannot bypass the prerequisite probe' "$root" 'python: use static imports'
+
+root=$(tree python-launcher)
+python_pair 'import json'
+t 1 'the prerequisite probe must cover new imports' "$root" 'report.sh:1: python: .*argparse, json, sys'
+
+root=$(tree python-launcher-crlf)
+python_pair
+awk '{printf "%s\r\n", $0}' "$root/demo/report.sh" >"$root/crlf"
+cat "$root/crlf" >"$root/demo/report.sh"
+t 1 'a CRLF launcher cannot run under Bash' "$root" 'report.sh:1: python: use PYTHON_LAUNCHER'
+
+root=$(tree python-unpaired)
+lines "$root/demo/report.py" 'import argparse' 'parser = argparse.ArgumentParser(allow_abbrev=False, add_help=False)'
+t 1 'a bare Python helper has no safe prerequisite check' "$root" 'python: missing executable launcher'
+
+root=$(tree python-fallback)
+python_pair
+sed 's/Requires python3.*$/<!-- python3 3.9 exit 69 -->/' "$root/demo/SKILL.md" >"$root/hidden.md"
+mv "$root/hidden.md" "$root/demo/SKILL.md"
+t 1 'a hidden prerequisite leaves callers without a fallback' "$root" 'python: document python3'
+
 root=$(tree flags-documented)
 demo_sh "$root" '--pr'
 lines "$root/demo/SKILL.md" '' 'Pass `--pr <n>` to name the PR.'
