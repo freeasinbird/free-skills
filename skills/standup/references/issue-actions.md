@@ -26,10 +26,21 @@ the approval, for that text only.
    `<skill-dir>/../plan-and-handle/references/request-sources.md` (its
    approved-proposals section): report it with the error, and never retry it.
 
-For stranded work, fill in the owner's tracker paste text as soon as the
-number is verified, including for a duplicate found in step 1.
-Drop the filing wait for that duplicate. An unclear number keeps the update
-waiting. Never edit the tracker or start work on filing authority alone.
+**A filing for a stranded Exit item also connects the issue** when the report
+showed both writes. Follow `references/exit-and-close.md` §exit-edit, which
+previews the edit before step 3 and writes it once the number is verified:
+
+- **When step 1 finds a duplicate,** make no edit, since its lines differ from the
+  ones the owner agreed to. For an open issue, offer to link it, under the next
+  free letter.
+- **When the filing works and the edit doesn't,** report the issue as filed but
+  not connected. Offer the link the same way, and never file it again. That
+  offer replaces the first action, which is then finished.
+- **An unclear number** leaves the edit waiting on the owner.
+- **Where the edit is Yours,** fill the verified number into its paste text, or
+  the open duplicate's number with that issue's own title and edges.
+
+Filing or connecting an issue never starts work on it.
 
 The rest of "What to file" there holds too: invent no proposal, and leave
 acceptance to planning.

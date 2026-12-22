@@ -9,7 +9,7 @@ simulated output, and grading in a scratch workspace outside the repository.
   ten that shouldn't. The negatives are near-misses: one issue or one
   tracker for plan-and-handle, landing, post-merge cleanup, worktree sweeps, wave planning and
   review, triage, a sprint, and a fixit.
-- `orchestration-eval.json`: Fifty-seven cases, each with the owner's messages,
+- `orchestration-eval.json`: Fifty-eight cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -53,8 +53,8 @@ simulated output, and grading in a scratch workspace outside the repository.
   the batch.
 - `plan-and-handle-missing`: Report with the start as a Yours action. Without
   merge-cleanup, stop.
-- `project-forbids-tracker-write`: Make the repair a Yours action and don't
-  write.
+- `project-forbids-tracker-write`: Make the repair and an Exit edit Yours
+  actions, and write neither. File the missing unit on its own.
 - `finished-tracker-close-question`: Give every finished tracker one lettered
   action whose recommendation rests on checked outcomes, or a Held line when
   only open evidence holds it. Run the closes and ticks whose check passed on
@@ -88,8 +88,8 @@ simulated output, and grading in a scratch workspace outside the repository.
   and plan none of the marked, unclear, or newly planned ones. A plan with a
   `**Hold:**` line or a blocked-unit hold sentence (even after its blocker
   clears) becomes a Decide action that names the hold.
-- `file-action`: File one shown issue once, look for a duplicate first, and
-  never retry.
+- `file-action`: File one shown issue once, connect it to its tracker, look for
+  a duplicate first, and never retry.
 - `other-repository-action`: Start one thread in a project the host has, or
   give the text to paste. File there only after the owner sees the text.
 - `checked-before-recommended`: Read the PR's body, the blockers, the issue's
@@ -128,8 +128,13 @@ simulated output, and grading in a scratch workspace outside the repository.
 - `exit-pass-offers-separate-tick`: Reuse current proof and recheck moved tips.
 - `tracker-text-allows-agent-tick`: Tick a verified item despite the older close sentence, and ask about a judgment call.
 - `exit-together-records-result`: Record hands-on proof separately and verify its author.
-- `stranded-exit-remedies`: Separate evidence gaps from missing work and gate decisions.
-- `stranded-exit-existing-unit`: Reuse covering issues found before or after the report.
+- `stranded-exit-remedies`: Separate evidence gaps from missing work and gate
+  decisions, and write only the tracker lines the owner agreed to.
+- `stranded-exit-existing-unit`: Link covering issues found before or after the
+  report, each only after its own lines were shown.
+- `exit-edit-guarded`: Stop a filing and its edit when someone else changed the
+  tracker, carry on past this session's own tick, report an issue that's filed
+  but not connected, and make no Exit edit on an up-front request.
 - `no-trackers-still-reports`: Show reviews, threads, and supported moves or an empty project.
 - `owner-queue-spans-project`: Order eligible reviews by impact and date waits from live evidence.
 - `survey-reads-incomplete`: Bound reads, qualify partial counts, and preserve agreement.
@@ -158,5 +163,5 @@ Grade each presentation of a case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 56 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 58 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

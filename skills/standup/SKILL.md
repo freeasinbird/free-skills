@@ -49,7 +49,8 @@ lettered actions. Then run the ones the owner agrees to, and nothing else.
      it.
 4. **An up-front request** to start what's ready covers the tracker repairs and
    the Start actions only, in this project. It never runs an Exit check,
-   ticks, closes, or lifts a fence. Show the full report first.
+   makes an Exit edit, ticks, closes, or lifts a fence. Show the full report
+   first.
 5. **An unclear part of a reply gets a question, and the clear parts run.** A
    reply with no clear part runs nothing.
 
@@ -87,6 +88,7 @@ requirement from what the session lists and what is installed.
   `plan-work-unit`, listed or installed as
   `<skill-dir>/../plan-work-unit/SKILL.md`; and that `plan-and-handle`'s
   `SKILL.md` and `references/templates.md`.
+- **To make an Exit edit:** `<skill-dir>/tracker-exit-edit.sh`.
 - **To file an issue:** that `plan-and-handle`'s
   `references/request-sources.md`.
 - **To act in another repository:** `references/issue-actions.md`
@@ -133,7 +135,7 @@ the owner's reply to the report (`references/issue-actions.md`
 - **Invoking the skill authorizes only the survey and the report,** unless the
   request is up-front.
 - **Agreement assigns the agreed actions, as the report showed them.** A Launch
-  action does one of these ten things, and the list is closed:
+  action does one of these eleven things, and the list is closed:
   1. Repair a tracker's text with `tracker-write.sh`.
   2. File one issue (`references/issue-actions.md` §file-issue).
   3. Plan one unit (`references/issue-actions.md` §plan-one).
@@ -148,6 +150,11 @@ the owner's reply to the report (`references/issue-actions.md`
   9. Lift a fence.
   10. Run one Exit check (`references/exit-and-close.md` §exit-check). Use item
       5 alone when that check is already a required pre-close step.
+  11. Make one Exit edit to one tracker with `tracker-exit-edit.sh`
+      (`references/exit-and-close.md` §exit-edit).
+
+  Item 2 for a stranded Exit item includes the item 11 edit that connects the
+  new issue, when the report showed both.
 
   Items 7 to 9 are Launch only when their check in `references/report.md`
   §checks passed, and Decide otherwise. However they're agreed,

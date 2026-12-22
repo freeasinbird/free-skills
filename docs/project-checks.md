@@ -245,6 +245,9 @@ Run each suite when its stated trigger applies.
 - Tracker close-rule test green when the template's close sentence or the
   owner-run definition in `tracker-format.md` changed
   (`./scripts/test-tracker-close-rule.sh`)
+- Exit-edit matrix green when standup's `tracker-exit-edit.sh` or
+  merge-cleanup's `tracker-refresh.sh` changed
+  (`./scripts/test-tracker-exit-edit.sh`)
 - Council rung 3 contract test green when the Rung 3 Contract in
   `skills/council/SKILL.md` changed
   (`./scripts/test-council-rung-3-contract.sh`)
