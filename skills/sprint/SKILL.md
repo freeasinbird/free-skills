@@ -177,12 +177,12 @@ Read the owner's reply under standup's `references/run.md`, in its
   you recommend". The sprint's letter or "the sprint" covers the sprint
   action alone. It covers no other Launch action, including an Exit check.
   A wake grants no agreement to an Exit check. Even at sprint launch,
-  defer any new tick offer under standup's `references/run.md`, in its
-  `§exit-check` section.
+  defer any new tick offer under standup's `references/exit-and-close.md`, in
+  its `§exit-check` section.
 - **A Together action stays standup's.** Neither "go", the sprint's letter,
   nor "do what you recommend" runs one, and a wake never runs or resumes one.
-  Only the owner's own naming of it does, under standup's `references/run.md`,
-  in its `§together` section.
+  Only the owner's own naming of it does, under standup's
+  `references/together.md`, in its `§together` section.
 - **A unit or a tracker that the owner names covers only that unit,** or only
   that tracker's listed units. The rest of the list stays unagreed, under the
   same letter.
