@@ -4,8 +4,8 @@ The rules every run needs are here. Four more files hold the rules for single
 kinds of action. Open the matching file before you show such an action's terms,
 before you run it, and before you act on a reply about it:
 
-- **`references/exit-and-close.md`:** An Exit check, a tick, a close, or a
-  fence lift.
+- **`references/exit-and-close.md`:** An Exit check, a tick, a close, a fence
+  lift, or an Exit edit.
 - **`references/together.md`:** A Together action. Once you've shown its steps, also
   open this before you act on any reply at all, until the action is finished.
 - **`references/issue-actions.md`:** An action that files an issue, plans one
@@ -41,6 +41,9 @@ an earlier report's file. Never save or carry Next moves as actions. Record:
   command, source paths and commit, effects, pass condition, limit, agreement,
   and start mark. Save the tested commit, result, and evidence as known.
   Carry the pass and rerun terms forward with the separate tick offer.
+- **For each Exit edit:** save the paths of its base and edited copy, the printed
+  lines, and its result. A filing and the edit that connects it are two starts,
+  each with its own mark and result.
 - **For a Together action:** the step list as you showed it, the owner's words
   that agreed to it, and a start mark and a result for each step
   (`references/together.md` §together).
@@ -117,9 +120,10 @@ since one message can cover several:
   request's planned marks and planner models too.
 - **A name or a group** works like a letter: "runs on go", "the repairs",
   "#12". Any words that pick out an action or a unit do. A group covers its
-  Launch actions, as a range does, carried ones included. Naming Needs your
-  answer without an answer gets asked which answers. Naming the Together group
-  runs none of its actions: say that each needs its own name.
+  Launch actions, as a range does, carried ones included. "The repairs" are the
+  text repairs, never an Exit edit. Naming Needs your answer without an answer
+  gets asked which answers. Naming the Together group runs none of its actions:
+  say that each needs its own name.
 - **An answer** runs one Decide action: "B yes", "do what you recommend on B", or
   the answer in the owner's words, such as "close #90". Naming the action without
   an answer, such as "and the close question", gets asked which answer.
@@ -207,11 +211,13 @@ owner hasn't answered. A Decide action in the latest report isn't one by itself.
 
 **Agreement covers the fields the owner read.** If an action's request, its
 effect, or a Decide answer changes, it needs a new word. Compare with the report
-the owner answered. Four changes don't count: dropping units, the limit's own
-adjustment at launch, joining a batch that's running (§limit), and filling in the
-number of a new issue that it waits on. A unit whose plan state no
-longer matches its request would change it. Drop the unit, and leave it open under
-its letter.
+the owner answered. Five changes don't count: dropping units, the limit's own
+adjustment at launch, joining a batch that's running (§limit), a new issue's
+number, and this session's own tracker writes. The number may be filled in where
+the action files that issue or waits on it. For the writes, follow
+`references/exit-and-close.md` §exit-edit. A unit whose plan state no
+longer matches its request would change it. Drop the unit, and leave it open
+under its letter.
 
 An Exit check targets the default tip at execution. A tip move alone
 doesn't change that request. Changed item wording, setup, command, limit,
@@ -229,9 +235,9 @@ another agent sent.
 **Up-front agreement.** A request such as "standup, and start whatever's ready"
 or "start what's ready" agrees to the tracker repairs and the Start actions
 before you list them, and to nothing else. It ticks, closes, and lifts nothing,
-even where the check passed, and runs no Together action. "Standup" alone,
-"what's startable", and "where are we" don't. Send the whole report first, then go on without
-waiting. A limit in the request ("just the first three", "don't touch the
+even where the check passed. It makes no Exit edit and runs no Together action.
+"Standup" alone, "what's startable", and "where are we" don't. Send the whole
+report first, then go on without waiting. A limit in the request ("just the first three", "don't touch the
 trackers") limits what runs. A model rule in the request is the owner's.
 
 While the latest report has a Start action, and no unit of it has started, been
@@ -250,8 +256,8 @@ report, and stop.
 
 1. **Recheck what was agreed,** once for everything that starts now. Right before
    the first action, read the issue list again and find the trackers again, as
-   `references/survey.md` says. Refresh each tracker with an agreed repair, each
-   one that lists an agreed unit, and each one an answer touches.
+   `references/survey.md` says. Refresh each tracker with an agreed repair or Exit
+   edit, each one that lists an agreed unit, and each one an answer touches.
    Skip the project snapshot defined in §overall.
    - **Apply the start checks again,** from these new reads: every ready-set rule,
      the occupancy checks, and the plan-state test. For a unit on no surveyed
@@ -271,8 +277,10 @@ report, and stop.
    answer agreed to each, under `references/exit-and-close.md` §close-checks: the
    ticks, then the close. Carry out each other Decide answer as the item of the
    closed list it names.
-4. **Repair trackers** (below).
-5. **File issues** (`references/issue-actions.md` §file-issue).
+4. **Repair trackers** (below). Then make each Exit edit that needs no filing
+   (`references/exit-and-close.md` §exit-edit).
+5. **File issues** (`references/issue-actions.md` §file-issue), each followed at
+   once by the Exit edit that connects it, where it has one.
 6. **Plan single units** (`references/issue-actions.md` §plan-one).
 7. **Run required steps** (§required-step).
 8. **Act in other repositories** (`references/issue-actions.md`
@@ -295,7 +303,7 @@ outside this sequence, under `references/together.md` §together.
 Add `--comment <ID>` for a tracker kept in a comment. Read the result from its
 one `RESULT` line. `noop` and `written` mean done. Report any other result, or a
 missing line, with the reason on stderr, and don't retry it on your own. Don't
-write the tracker any other way.
+write a repair any other way.
 
 Where the project has its own Startable now rule, follow "Apply a project's
 own Startable now rule" in `<skill-dir>/../merge-cleanup/SKILL.md`, which
@@ -343,7 +351,8 @@ a recheck of its own. The whole action waits, a close's ticks included.
 | What it waits on                     | It's finished when                               |
 | ------------------------------------ | ------------------------------------------------ |
 | A repair                             | It's written, or there was nothing to write      |
-| An issue to file                     | It has its number                                |
+| An issue to file                     | It has its number, and any edit is `written`     |
+| An Exit edit                         | Its result is `written`                          |
 | A unit to plan                       | Its planner reports `#N planned`, in any form    |
 | A Start action                       | Every unit of it has merged                      |
 | A required step                      | Its skill reports its end, with a pass           |

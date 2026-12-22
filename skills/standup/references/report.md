@@ -122,10 +122,10 @@ moves, skip a PR whose merge a path to close already shows, and omit the move
 if none remain. If a skill is missing, keep the line, count, and evidence and
 name the missing skill.
 
-- **`fixit`:** Give the verified unoccupied outside count after pending
-  tracker updates are excluded, if positive. If occupancy failed, give
-  the outside total instead, "occupancy not verified", and how many await
-  updates. Omit if all await updates. With incomplete membership qualify
+- **`fixit`:** Give the verified unoccupied outside count, if positive. Leave
+  out each issue whose tracker edit is still pending, whoever makes it. If
+  occupancy failed, give the outside total instead, "occupancy not verified",
+  and how many await updates. Omit if all await updates. With incomplete membership qualify
   the total and never claim a free count. Leave occupancy rechecks and
   classification to `fixit`.
 - **`fix the hand-backs`:** Open PRs with the recorded hand-back label.
@@ -271,6 +271,8 @@ any other field that doesn't apply.
   before any runs (`references/together.md` §together).
 - **An issue to file** has its whole title and body in `Request`, or in the
   filing answer for Decide.
+- **An Exit edit** has every line its preview printed in `Request`, or in the
+  matching answer for Decide (`references/exit-and-close.md` §exit-edit).
 - **Your own words.** Compose requests, questions, and outcomes yourself.
   Preserve exact gate wording in owner paste text and use only repository
   commands for Exit checks.
@@ -323,37 +325,47 @@ list. A tick, a close, or a fence lift still runs only under
 **Stranded Exit remedies** (`references/survey.md` §overall):
 
 1. **Merged work supplies the evidence.** If it proves the outcome or only
-   a run or device can settle it, give Yours the corrected Exit line.
-   Point `Evidence:` at the merged unit or PR. Keep other valid evidence,
-   wording, and box state. Show the proof or say what remains unproven.
-   File nothing. After correction, route any remaining verification as usual.
-2. **An open issue covers it.** Link it and offer a Yours action for only
-   the missing tracker changes below. If linked correctly, wait on it.
+   a run or device can settle it, offer a Launch edit that points `Evidence:`
+   at the merged unit or PR. Keep other valid evidence, wording, and box
+   state. Show the proof or say what remains unproven. File nothing. After
+   correction, route any remaining verification as usual.
+2. **An open issue covers it.** Link it and offer a Launch edit for only the
+   missing tracker changes below. Without a demonstrated failure, make that
+   edit a Decide instead. If linked correctly, wait on it.
 3. **The gate is clear and work is missing.** Require a demonstrated failure,
-   and no issue for that work closed as not planned. Offer Launch to file the
-   specific missing unit. State the missing outcome and leave acceptance to
-   planning. Where agents can't file, make it Yours.
+   and no issue for that work closed as not planned. Offer one Launch action
+   that files the specific missing unit and then connects it. State the
+   missing outcome and leave acceptance to planning. Where agents can't file,
+   make the filing Yours, and the edit a second Yours action that waits on it.
 4. **Otherwise, ask the owner.** If only the evidence is unclear, give Yours
    to name it. For a gate decision, including work closed as not planned or
    closed unmerged with an unproven outcome, offer Decide. File creates the
-   displayed issue once. Reword gives the owner the exact unticked replacement
-   line shown in the answer. Leave it keeps the tracker open. Neither of the
-   latter answers writes anything. Recommend what the evidence supports,
-   rewording an impossible gate. Omit filing without a concrete unit.
+   displayed issue once and then connects it. Reword writes the exact unticked
+   replacement line shown in the answer. Leave it writes nothing and keeps the
+   tracker open. Recommend what the evidence supports, rewording an impossible
+   gate. Omit filing without a concrete unit.
 
-**Pair filing or rewording with Yours.** Give one tracker update for the
-chosen answer. For Reword, the answer itself unlocks the replacement line.
-For File, put the filing letter in `Waits on` and use a placeholder until
-the verified number arrives. For Leave it, skip the update. Show where each
-change goes, for example:
+**Each edit above is an Exit edit.** Prepare it as
+`references/exit-and-close.md` §exit-edit says, and show the lines its preview
+prints. One word covers a filing and its edit, so name both writes in `Outside`.
+Until the issue has a number, the lines hold `{NEW}` in its place. For example:
 
-- **Exit:** `- [ ] Legacy endpoint removed. Evidence: #8, then #210`. Untick a stale
-  box and retain earlier evidence that still contributes, in chain order.
-- **Units:** `- [ ] #210` in the right lane or owner-run group.
-- **Status:** `i210["#210 Remove legacy endpoint"]` with the actual prerequisite
-  edges, placement, and project node conventions.
+- **Exit:** `- [ ] Legacy endpoint removed. Evidence: #8, then #{NEW}.` Untick a
+  stale box and retain earlier evidence that still contributes, in chain order.
+- **Units:** `- [ ] #{NEW}` in the right lane or owner-run group.
+- **Status:** `i{NEW}["#{NEW} Remove legacy endpoint"]` with the actual
+  prerequisite edges, placement, and project node conventions.
 
-Only the owner edits the tracker for these remedies. Filing grants no start.
+On a drifted tracker, the edit's `Waits on` names the repair.
+
+**Make the edit Yours** where the project's rules don't let an agent write the
+tracker outside merge cleanup, where you can't tell, where the script refuses it,
+or where the filing it needs is Yours. Give the lines to paste, and say where each one goes. A filing then stays an
+action of its own, without the edit. Put its letter in the edit's `Waits on`,
+and fill in the number once it's verified. For Reword, the answer gives the line
+to paste. For Leave it, skip the edit.
+
+Filing or connecting an issue grants no start.
 
 ### Start Work
 
@@ -523,8 +535,8 @@ checked here. Recommend one answer, the first that fits:
 - **Show each pending proof or remedy** by letter and reason. Keep open
   prerequisites Held.
 - **List every prerequisite letter and event** in the close's `Waits on`. That
-  includes the Yours update for either File or Reword, and the missing work's
-  merge only for File. Wait on that update instead of the choice itself.
+  includes the action that makes the Exit edit, or its Yours edit, and the
+  missing work's merge when the edit connects a unit.
 - **A check alone never supplies a tick.** Use just the required step action
   when it already covers the check.
 - **Tick what passes while the close waits.** When the close isn't Launch and

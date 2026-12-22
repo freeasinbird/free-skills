@@ -1,7 +1,7 @@
 # Exit Checks and Closes
 
 Read this before you show, run, or act on a reply about an Exit check, a tick, a
-close, or a fence lift.
+close, a fence lift, or an Exit edit.
 
 ## §close-checks
 
@@ -145,3 +145,92 @@ checks again immediately before ticking.
 A rerun itself makes no GitHub write. After any nonpass follow
 `references/run.md` §steps-file and report it under `references/report.md`
 §checks.
+
+## §exit-edit
+
+An Exit edit changes one tracker so that a stranded Exit item can pass
+(`references/report.md` §actions). It corrects or rewords one item, connects one
+unit, or does both. `<skill-dir>/tracker-exit-edit.sh` is the only way to write
+one. Its `--help` lists what an edit may change.
+
+**Prepare the edit before you show it:**
+
+1. **Save the base,** the tracker's live text exactly as `gh` prints it, after
+   its refresh exited 0. Confirm that the finding still holds in that text:
+
+   ```sh
+   gh issue view <N> --repo <host/owner/name> --json body --jq .body > <base>
+   gh api --hostname <host> repos/<owner>/<name>/issues/comments/<ID> \
+     --jq .body > <base>
+   ```
+
+   The second form is for a tracker kept in a comment.
+
+2. **Edit a copy,** and never the base. Write `{NEW}` where the number of an
+   issue not filed yet goes. To connect a unit, add all of these:
+   - Its number to the item's `Evidence:`, after earlier evidence that still
+     contributes.
+   - `- [ ] #N` under Units, in the right lane or owner-run group.
+   - Its node in the chart, with its real prerequisite edges and, where one
+     applies, a line that puts it in class `owner`, `contract`, or `fenced`.
+
+   Untick the item when it's ticked and the edit rewords it or connects a unit.
+
+3. **Set the startable lines only when you know them,** in the words
+   `tracker-refresh.sh` prints. A new issue with no readable Dependencies field
+   is held. With no other open unit, the bullet then reads
+   `every open unit is held`. An open issue whose prerequisites have all merged,
+   and that's neither fenced nor owner-run, joins the `startable` class line and
+   the bullet. Otherwise leave both lines alone, and do so on a drifted tracker
+   too, since its repair rewrites them.
+4. **Preview it,** adding `--comment <ID>` for a tracker kept in a comment:
+
+   ```sh
+   <skill-dir>/tracker-exit-edit.sh --repo <host/owner/name> --issue <N> \
+     --base <base> --edited <copy> --preview
+   ```
+
+   Copy the printed lines into the action, and never compose them by hand. Name
+   the lane or group beside the Units line, since the preview doesn't.
+
+**Each answer that writes has its own copy and preview.** When the owner gives
+other wording, make a new copy, show its printed lines, and wait for a new word.
+
+**Run an agreed edit:**
+
+1. **Check that no project rule keeps agents from it.** A rule that does, or one
+   you can't read, makes it Yours, and no words go past it.
+2. **Preview it again,** before any filing it goes with. Go on only when it exits
+   0 and prints the lines the owner agreed to. Otherwise file and write nothing.
+3. **File the issue,** where the action has one (`references/issue-actions.md`
+   §file-issue).
+4. **Write it** with the same command, without `--preview`. Pass the filed number
+   as `--unit <number>`.
+
+**Read the last line of the write's output,** `RESULT <result>` and its fields:
+
+- **`written`** finishes the edit. With `recheck=drifted`, offer the ordinary
+  repair under the next free letter.
+- **Any other result** ends the action. Report the reason from stderr, and don't
+  retry it. Read the tracker again, then offer what's still missing, with a new
+  preview, under the next free letter.
+
+**When a preview finds the tracker changed,** nothing has started. Save a new
+base, make the edit again, and preview it. Show its lines under the same letter,
+even when they're the same ones, and wait for a new word.
+
+**This session's own writes to that tracker** end no agreement, such as a tick
+or a repair from the same reply:
+
+1. **Right before that write,** preview the edit. A mismatch means someone else
+   changed the tracker, and the rule above holds.
+2. **Once that write is verified,** save the text as the new base. Confirm that it
+   differs from the old base only by that write.
+3. **Make the same edit again** on a copy of the new base, and preview it. Go on
+   without a new word only when the owner already agreed to every printed line,
+   and the unit goes in the same lane or group.
+
+**Never write an Exit edit any other way.** An edit the script refuses, such as
+one to an item that spans several lines or one that needs a new lane heading,
+is Yours, with the lines to paste. An Exit edit never ticks a box, closes an
+issue, or starts a unit.

@@ -90,6 +90,7 @@ jobs:
           - test-sprint-branch-read.sh
           - test-standup-survey.sh
           - test-tracker-close-rule.sh
+          - test-tracker-exit-edit.sh
           - test-trial-records.sh
           - test-wait-for-handoff.sh
           - test-watch-review.sh
