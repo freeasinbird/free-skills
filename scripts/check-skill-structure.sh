@@ -14,10 +14,10 @@
 #                that skill's markdown, and every flag a fenced example passes
 #                to that script is one the script parses. A flag documented
 #                only in the script's own header is not documented: the skill
-#                prose never points there. Shell (.sh) and JavaScript
-#                (.mjs/.js) scripts are read; a skill shipping a script in
-#                another language is not covered, since extracting its flags
-#                means knowing a third option-parsing idiom.
+#                prose never points there. Covers shell, JavaScript, and
+#                Python helpers paired with their public shell launchers.
+#   python       Check static imports, literal argparse declarations, and
+#                the prerequisite probe outside the skill's evals directory.
 #   pointers     Every `references/<file>.md` §<slug> pointer resolves to a
 #                `## §<slug>` heading in that file, and every such heading is
 #                pointed at from somewhere in the skill.
@@ -81,7 +81,8 @@ else
   fi
 fi
 
-python3 - "$root" <<'PY'
+python3 -I -S - "$root" <<'PY'
+import ast
 import os
 import re
 import shlex
@@ -486,11 +487,110 @@ def js_uncommented(line):
     return line if found < 0 else line[:found]
 
 
+PYTHON_MODULES = frozenset("""
+    argparse ast base64 collections collections.abc concurrent.futures
+    contextlib csv dataclasses datetime enum fnmatch functools hashlib io
+    itertools json math os pathlib re shlex shutil signal stat subprocess
+    sys tempfile time typing urllib.parse
+""".split())
+
+PYTHON_LAUNCHER = r"""#!/bin/bash
+unavailable() {
+  echo 'Python 3.9+ with the required standard library is unavailable. See SKILL.md.' >&2
+  exit 69
+}
+python=$(command -v python3) || unavailable
+[[ $python == /* ]] || unavailable
+if [[ $OSTYPE == darwin* && $python -ef /usr/bin/python3 ]]; then
+  /usr/bin/xcode-select -p >/dev/null 2>&1 || unavailable
+fi
+"$python" -I -S -c 'import MODULES; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1 || unavailable
+script=$0
+[[ $script == /* ]] || script=$PWD/$script
+exec "$python" -I -S "${script%.sh}.py" "$@"
+"""
+SHORT_FLAG = re.compile(r"-[A-Za-z]")
+
+
+def check_launcher(path, modules):
+    launcher = path[:-3] + ".sh"
+    imports = ", ".join(sorted(modules))
+    if not os.path.isfile(launcher) or not os.access(launcher, os.X_OK):
+        add(path, 1, "python", "missing executable launcher " + launcher)
+        return
+    with open(launcher, "rb") as file:
+        if file.read() != PYTHON_LAUNCHER.replace("MODULES", imports).encode():
+            add(launcher, 1, "python", "use PYTHON_LAUNCHER with MODULES = " + imports)
+
+
+def python_flags(path):
+    source = read(path)
+    try:
+        tree = ast.parse(source, filename=path, feature_version=(3, 9))
+        compile(tree, path, "exec")
+    except SyntaxError as err:
+        add(path, err.lineno or 1, "python", err.msg)
+        return {}
+
+    modules = {"sys"}
+    flags = {}
+    parsers = 0
+    called = {node.func for node in ast.walk(tree) if isinstance(node, ast.Call)}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name not in PYTHON_MODULES:
+                    add(path, node.lineno, "python", "unverified Python 3.9 module: " + alias.name)
+                modules.add(alias.name)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level or node.module != "__future__":
+                add(path, node.lineno, "python", "use direct module imports for the probe")
+        elif (
+            isinstance(node, ast.Name) and node.id == "__import__"
+            or isinstance(node, ast.Attribute) and node.attr == "__import__"
+        ):
+            add(path, node.lineno, "python", "use static imports")
+        elif isinstance(node, ast.Attribute) and node.attr in {
+            "ArgumentParser", "add_argument", "add_parser", "add_subparsers"
+        }:
+            if node not in called:
+                add(path, node.lineno, "python", "call " + node.attr + " directly")
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            if node.func.attr in {"add_subparsers", "add_parser"}:
+                add(path, node.lineno, "python", "subparsers introduce implicit options")
+            elif node.func.attr == "ArgumentParser":
+                parsers += 1
+                if node.args or any(kw.arg in {None, "prefix_chars"} for kw in node.keywords):
+                    add(path, node.lineno, "python", "use explicit keywords and the default option prefix")
+                disabled = {
+                    kw.arg for kw in node.keywords
+                    if isinstance(kw.value, ast.Constant) and kw.value.value is False
+                }
+                if not {"allow_abbrev", "add_help"} <= disabled:
+                    add(path, node.lineno, "python", "set allow_abbrev=False and add_help=False")
+            elif node.func.attr == "add_argument":
+                for arg in node.args:
+                    if not isinstance(arg, ast.Constant) or not isinstance(arg.value, str):
+                        add(path, arg.lineno, "python", "use literal argument names")
+                    elif FLAG.fullmatch(arg.value) or SHORT_FLAG.fullmatch(arg.value):
+                        flags.setdefault(arg.value, arg.lineno)
+                    elif arg.value.startswith("-"):
+                        add(path, arg.lineno, "python", "unsupported flag " + arg.value)
+                for kw in node.keywords:
+                    if kw.arg is None or (kw.arg == "action" and not isinstance(kw.value, ast.Constant)):
+                        add(path, kw.value.lineno, "python", "use literal argparse actions")
+    if parsers != 1:
+        add(path, 1, "python", "use one argparse.ArgumentParser")
+    check_launcher(path, modules)
+    return flags
+
+
 def parsed_flags(path):
     """Map flag -> the first line that parses it.
 
-    Arity is deliberately not tracked. Six review rounds went into deciding
-    whether a flag consumes the token after it, from shell arms, JavaScript
+    Shell and JavaScript arity is deliberately not tracked. Six review
+    rounds went into deciding whether a flag consumes the token after it,
+    from shell arms, JavaScript
     branches, comments, and quoted literals, and every answer needed more of
     the language's semantics than a text scan can hold. The rule instead
     treats every recognized flag as consuming the next token, which is what a
@@ -500,6 +600,8 @@ def parsed_flags(path):
     """
     flags = {}
     ext = os.path.splitext(path)[1]
+    if ext == ".py":
+        return python_flags(path)
     source = read(path).splitlines()
     in_block_comment = False
     case_depth = 0
@@ -566,7 +668,8 @@ def parsed_flags(path):
 def mentions(text, flag):
     # The boundary has to know every character a flag name may continue with,
     # or `--api` reads as documented by a mention of `--api_key`.
-    return re.search(re.escape(flag) + r"(?![A-Za-z0-9_-])", text) is not None
+    prefix = r"(?<![A-Za-z0-9_-])" if SHORT_FLAG.fullmatch(flag) else ""
+    return re.search(prefix + re.escape(flag) + r"(?![A-Za-z0-9_-])", text) is not None
 
 
 def uncommented(line):
@@ -719,11 +822,11 @@ def detached(token):
     return token
 
 
-def invented(tokens, flags):
+def invented(tokens, flags, python):
     """Flag-looking tokens a command passes that the script does not parse.
 
-    The token after a recognized flag is treated as that flag's value and is
-    never a finding, even when it looks like a flag: `--chrome-flag
+    Outside Python the token after a recognized flag is treated as its
+    value and is never a finding, even when it looks like a flag: `--chrome-flag
     --no-sandbox` passes a Chrome flag through, and reading the value as an
     invented option would forbid documenting a supported invocation. A bare
     `--` ends option parsing by convention, so everything after it is data.
@@ -737,10 +840,10 @@ def invented(tokens, flags):
             skip = False
             continue
         name = detached(token).split("=", 1)[0]
-        if not FLAG.fullmatch(name):
+        if not FLAG.fullmatch(name) and not (python and SHORT_FLAG.fullmatch(name)):
             continue
         if name in flags:
-            skip = "=" not in token
+            skip = not python and "=" not in token
             continue
         found.append(name)
     return found
@@ -780,23 +883,38 @@ def invocations(lines, spellings):
     return found
 
 
+def in_evals(skill_dir, path):
+    return os.path.relpath(path, skill_dir).split(os.sep)[0] == "evals"
+
+
 def check_flags(skill_dir, scripts, md_paths):
     docs = {p: visible(read(p)) for p in md_paths}
     joined = "\n".join(docs.values())
+    public_docs = {p: text for p, text in docs.items() if not in_evals(skill_dir, p)}
     shared = {}
     for script in scripts:
         shared.setdefault(os.path.basename(script), []).append(script)
+    launchers = {p[:-3] + ".sh" for p in scripts if p.endswith(".py")}
+    if launchers:
+        entry = docs.get(os.path.join(skill_dir, "SKILL.md"), "")
+        if not re.search(r"\bpython3\b", entry) or not re.search(r"\b69\b", entry):
+            add(skill_dir, 1, "python", "document python3 and the exit 69 fallback in SKILL.md")
     for script in scripts:
-        basename = os.path.basename(script)
+        if script in launchers:
+            continue
+        python = script.endswith(".py")
+        public = script[:-3] + ".sh" if python else script
+        basename = os.path.basename(public)
         # Two scripts in one skill may share a basename, and checking each
         # one's invocations against the other's flags would report both as
         # inventing the other's options. Where that happens, only the
         # skill-relative path identifies the script.
-        relative = os.path.relpath(script, skill_dir)
-        spellings = [relative] if len(shared[basename]) > 1 else [basename, relative]
+        relative = os.path.relpath(public, skill_dir)
+        spellings = [relative] if len(shared.get(basename, [])) > 1 else [basename, relative]
         flags = parsed_flags(script)
+        documentation = "\n".join(public_docs.values()) if python else joined
         for flag, lineno in sorted(flags.items()):
-            if not mentions(joined, flag):
+            if not mentions(documentation, flag):
                 add(
                     script,
                     lineno,
@@ -804,9 +922,15 @@ def check_flags(skill_dir, scripts, md_paths):
                     "%s is parsed here but mentioned in no markdown of this "
                     "skill" % flag,
                 )
-        for path, text in docs.items():
+        for path, text in (public_docs if python else docs).items():
+            if python:
+                direct = [os.path.relpath(script, skill_dir)]
+                if len(shared[os.path.basename(script)]) == 1:
+                    direct.append(os.path.basename(script))
+                for lineno, _ in invocations(text.splitlines(True), direct):
+                    add(path, lineno, "python", "run the prerequisite launcher " + relative)
             for lineno, args in invocations(text.splitlines(True), spellings):
-                for flag in invented(args, flags):
+                for flag in invented(args, flags, python):
                     add(
                         path,
                         lineno,
@@ -963,6 +1087,8 @@ for skill in skills:
             if name.endswith(".md"):
                 md_paths.append(path)
             elif name.endswith((".sh", ".mjs", ".js")):
+                scripts.append(path)
+            elif name.endswith(".py") and not in_evals(skill_dir, path):
                 scripts.append(path)
     scanned += len(md_paths)
 

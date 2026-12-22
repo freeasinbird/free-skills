@@ -291,6 +291,19 @@ date before merging. Before editing workflows or branch protection, read
 
 ## Conventions
 
+- **Choose the lightest suitable helper runtime.** Default to Bash 3.2 and
+  BWK-compatible `awk`. Reserve standard-library-only Python 3.9+ for
+  three tasks. A helper may need a general nested JSON parser, dependent
+  batched reads with per-key recovery, or concurrent workers whose
+  results and exit codes must stay paired with their inputs.
+  Keep simple command lookups and single `gh --jq` projections in shell.
+  Don't require standalone `jq` alongside Python.
+
+  Follow [Python Helpers](docs/project-checks.md#python-helpers) for the
+  launcher, fallback, flag declarations, and platform checks. Revisit an
+  existing helper when changing the qualifying work. Preserve its public
+  interface and verify equivalent behavior before migrating it.
+
 - **List each skill in its README group.** Add a new skill to the group
   whose job it serves. Within a group, order skills by when a reader would
   use them, not by name. A skill that fits no group calls for a new group,
@@ -718,7 +731,8 @@ and lint and formatting are clean.
 
   - Valid `SKILL.md` frontmatter, with `description` as a `>-` block scalar.
   - No prose paragraph over 15 lines.
-  - Shell and JavaScript flags match their `SKILL.md` documentation.
+  - Shell, JavaScript, and Python helper flags match the skill's Markdown.
+  - Python helpers pass the import, launcher, and prerequisite checks.
   - Every `references/<file>.md` §slug pointer resolves both ways.
 
   See Conventions for the frontmatter rule.

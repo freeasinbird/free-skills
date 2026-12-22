@@ -29,6 +29,83 @@ the end of the file. For an untracked file, run `git add -N <path>` before a
 local gate check. Gate mode prints per-file word deltas without enforcing
 them. It exits 1 for length violations and 2 for usage or environment errors.
 
+## Python Helpers
+
+Apply the runtime rule in [AGENTS.md](../AGENTS.md#conventions) to
+bundled helpers. The Python used to run contributor checks and evaluations
+doesn't establish a user's prerequisites. Use a maintained Python build
+with 3.9 as the minimum API version.
+
+### Launcher and Fallback
+
+Pair each `name.py` outside a skill's top-level `evals/` with an executable
+`name.sh` with LF endings in the same directory. Publish the shell command. Copy
+`PYTHON_LAUNCHER` from [the checker](../scripts/check-skill-structure.sh).
+Replace `MODULES` with the sorted, comma-and-space separated import names,
+including `sys`. For example, `import concurrent.futures` contributes
+the full name `concurrent.futures`.
+The checker compares the complete launcher to keep the probe and execution
+paths identical across helpers.
+
+Use a trusted installation and PATH. The launcher looks up `python3`,
+checks for selected Apple developer tools before using the macOS shim,
+and probes the version and required imports before doing work. It runs
+the probe and script with `-I -S` to exclude the checkout, user packages,
+Python environment settings, and site initialization from import resolution.
+Use one Python process for the batch after the probe.
+
+In `SKILL.md`, name `python3`, the minimum version, and the fallback on
+exit 69. Missing prerequisites leave stdout empty and send the user to
+that fallback on stderr. Use an equivalent checked path or stop before
+acting. Preserve distinct data errors and child exits. Never install a
+runtime automatically or retry a failed write through another path.
+
+### Static Checks
+
+`./scripts/check-skill-structure.sh` parses and compiles helper source
+without running it. Use direct module imports. Only compiler directives
+may use `from __future__`. Avoid dynamic imports. The checker rejects
+`__import__` and checks full module names against `PYTHON_MODULES`.
+To use another standard library module, verify its isolated import on
+both platforms at the version floor and current release, then add its
+name in the same change. Test the APIs used, too.
+
+Call one `argparse.ArgumentParser` with explicit keyword arguments and
+the default option prefix. Call `add_argument` directly with literal
+names and actions. Skip subparsers, disable abbreviations and automatic
+help, and declare help explicitly if supported.
+
+```python
+import argparse
+
+parser = argparse.ArgumentParser(allow_abbrev=False, add_help=False)
+parser.add_argument("-h", "--help", action="help")
+parser.add_argument("-r", "--repo")
+args = parser.parse_args()
+```
+
+Document each long option and single-letter alias outside `evals/`.
+The checker attributes these options to the launcher and checks fenced
+examples against the declarations. Avoid generated options and custom
+parsing. The checker looks for `python3` and `69` in visible `SKILL.md`
+text. Review whether the fallback actually preserves the checks.
+
+### Before Shipping
+
+Run `bash -n` on the launcher. Run the same offline fixtures on macOS
+with Bash 3.2 and BWK `awk` and Linux with Bash 5 and its default `awk`.
+On both, verify the interpreter selected by the launcher with Python 3.9
+and a current supported release. Exercise standalone filters where used
+with `jq` 1.6 and current on both platforms.
+
+- Check absent, old, and broken interpreters and missing modules. Verify
+  exit 69 leaves no writes. Test import shadowing and operation without `jq`.
+- Bound untrusted input, reject ambiguous records, validate fields and
+  repository identity, and preserve byte contracts. Use argument vectors.
+- Check malformed data, child failures, and out-of-order results. For a
+  migration, compare artifacts, stdout, stderr, and exits on the same inputs
+  before replacing the old helper.
+
 ## CI
 
 Pull requests run two workflows. `.github/workflows/commit-messages.yml`
