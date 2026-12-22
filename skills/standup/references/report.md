@@ -268,7 +268,7 @@ any other field that doesn't apply.
 - **Together** has `Your part` and `My part` in place of `Request`, the same
   two parts as its bullet, and no `Waits on`. Its `Outside` says
   what the steps would change, and that naming it shows each step and write
-  before any runs (`references/run.md` §together).
+  before any runs (`references/together.md` §together).
 - **An issue to file** has its whole title and body in `Request`, or in the
   filing answer for Decide.
 - **Your own words.** Compose requests, questions, and outcomes yourself.
@@ -290,21 +290,21 @@ names the event it waits on:
 
 When the owner names a Held item, add what they ask for under the next free
 letter, as `references/run.md` §agreement adds anything else on the closed
-list. A tick, a close, or a fence lift still runs only under §close-checks
-there.
+list. A tick, a close, or a fence lift still runs only under
+`references/exit-and-close.md` §close-checks.
 
 ### Fix Staleness
 
 - **Text drift: Launch,** one action per tracker, through `tracker-write.sh`.
   Make it Yours where the project's rules don't let an agent write the tracker
   outside merge cleanup, or where you can't tell.
-- **A unit held by an unreadable Dependencies line: Launch,** plan one unit, with
-  the request `Plan #N`. When the unit already has a plan by a writer, it's Decide
-  instead: ask whether to plan it again, and link the plan. Leave the action out
-  for a unit that's owner-run, fenced,
-  occupied, or in another repository; show those with the reason. Don't list a
-  Start action for the unit. Where the owner asks for one, it waits on this one
-  (`references/run.md` §agreement).
+- **A unit held by an unreadable Dependencies line: Launch,** plan one unit
+  (`references/issue-actions.md` §plan-one), with the request `Plan #N`. When the
+  unit already has a plan by a writer, it's Decide instead: ask whether to plan
+  it again, and link the plan. Leave the action out for a unit that's owner-run,
+  fenced, occupied, or in another repository; show those with the reason. Don't
+  list a Start action for the unit. Where the owner asks for one, it waits on
+  this one (`references/run.md` §agreement).
 - **A unit held by a `Blocker` or `stacked-on` line:** No action here, since the
   field can be read. The rules under Waiting on the Owner place it, with the
   script's reason.
@@ -316,7 +316,8 @@ there.
 - **An expired claim on a free unit:** No action. Show the unit as free, with the
   claim's age.
 - **A problem the survey found that no issue covers: Launch,** file one issue,
-  with its whole title and body shown (`references/run.md` §file-issue).
+  with its whole title and body shown (`references/issue-actions.md`
+  §file-issue).
   For stranded items use the first matching remedy below instead.
 
 **Stranded Exit remedies** (`references/survey.md` §overall):
@@ -411,7 +412,7 @@ Contract: the issue body. Before you claim or edit anything, and again before yo
 
 Units in another repository that a surveyed tracker's script prints as startable
 get one action for each such repository, after the Start actions. It isn't one of
-them (`references/run.md` §other-repository).
+them (`references/issue-actions.md` §other-repository).
 
 ### Waiting on the Owner
 
@@ -433,8 +434,8 @@ them (`references/run.md` §other-repository).
   criteria, its author can write here, and each criterion holds or can't be
   checked here. A criterion that can't be checked here makes the recommended
   answer name it, such as "close #22 without the device check", since
-  `references/run.md` §close-checks goes past a reason only on words that name
-  it.
+  `references/exit-and-close.md` §close-checks goes past a reason only on words
+  that name it.
 - **A fence that's neither under Fix Staleness nor on the Held line:** Launch
   when its lift check passed (§checks), and Decide otherwise.
 - **Held, not asked:** a fence whose stated condition is an event that hasn't
@@ -533,7 +534,7 @@ checked here. Recommend one answer, the first that fits:
 - **A judgment item ticks only on the owner's words.** Name the item and what
   to judge in the evidence. The owner's answer must name the item, as in
   "the guide item holds", for the tick to go past its "can't be checked here"
-  (`references/run.md` §close-checks).
+  (`references/exit-and-close.md` §close-checks).
 
 The last two rows are Launch only when the close check passed: every unit merged,
 and every item holds. A ticked item that can't be checked here, or a unit that
@@ -542,8 +543,8 @@ stops the check in the evidence.
 
 - **"Yes" means the question as asked,** for a close that stays a Decide, even
   against the recommendation. It ticks each item that passes, and closes only
-  where the close passes (`references/run.md` §close-checks). "No" runs
-  nothing.
+  where the close passes (`references/exit-and-close.md` §close-checks). "No"
+  runs nothing.
 - **Required steps.** Where the project's instructions require a step before a
   tracker closes, such as an exit run or a wave review, give it an action of its
   own, even when the question is skipped. It's Launch where
@@ -701,7 +702,7 @@ an older report:
   - Reject owner-only steps, secret access, writes outside the temporary
     directory, possible GitHub or live service writes, execution of unverified
     downloads, and any unknown effects. Require that no project rule keeps
-    agents from running it, and all safeguards in `references/run.md`
+    agents from running it, and all safeguards in `references/exit-and-close.md`
     §exit-check. Without them, give Yours with the reason. Inspection and
     isolation are both required.
   - Before agreement show exact setup and command in order in `Request`.
@@ -721,7 +722,7 @@ an older report:
   - The owner's part needs their hands, a device, a secret, or a production
     stop or start.
   - The survey's own reads name at least one step this session can do with
-    the tools it lists, from a source that `references/run.md` §together
+    the tools it lists, from a source that `references/together.md` §together
     allows.
   - No project rule keeps agents from that step.
   - It isn't approving, merging, landing, adding an approval label, or going
@@ -735,9 +736,9 @@ an older report:
 ### Confirmation Checks
 
 A tick, a close, or a fence lift is Launch only when its check passed, and
-Decide otherwise. These checks follow `references/run.md` §close-checks, which
-runs them again before any write. Read them from the survey's own reads, at the
-default branch's tip, and record what you read and the commit in `Check`:
+Decide otherwise. These checks follow `references/exit-and-close.md` §close-checks,
+which runs them again before any write. Read them from the survey's own reads,
+at the default branch's tip, and record what you read and the commit in `Check`:
 
 - **A tick passes** when no project rule keeps agents from it, the tracker's
   refresh exited 0, the item's evidence is settled, and its outcome holds at the
@@ -761,7 +762,7 @@ default branch's tip, and record what you read and the commit in `Check`:
   rerun settles the outcome before the write.
   Show the command, passing commit, and evidence in `Check`. Give the
   conditional rerun in `Request` as in the example. The write requires a
-  current pass (`references/run.md` §exit-check).
+  current pass (`references/exit-and-close.md` §exit-check).
 - **A tracker's close passes** when no project rule keeps agents from it, every
   unit merged, the issue can close (§actions, Close Out), and each Exit item is
   ticked or passes the tick check. Every item must hold, each required step
