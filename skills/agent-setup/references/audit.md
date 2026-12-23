@@ -417,11 +417,9 @@ forge, report the check as unavailable.
 
 ## §tracker-label
 
-Run this check only when the project uses tracker issues, the same condition
-that scaffolds `docs/tracker-format.md`. In init mode, the step-4 intake
-found tracker issues. In update mode, the project has
-`docs/tracker-format.md` or step 9 is offering it. The check needs a host
-that `gh` serves, resolved as §forge-record describes.
+Run this check wherever `docs/tracker-format.md` goes. In init mode, that is
+every run. In update mode, the project has the file or step 9 is offering it.
+The check needs a host that `gh` serves, resolved as §forge-record describes.
 
 Read all labels with the same paginated call that Landing Labels uses under
 §landing-record. One read can serve both checks:

@@ -8,7 +8,7 @@ projects, and grading artifacts belong in a scratch workspace outside the repo.
 
 - `trigger-eval.json`: eighteen description-only queries, twelve positive and
   six negative, for setup, devlog, sync, reassessment, and standalone scaffolds.
-- `evals.json`: seventy-four task evals for scope routing, factual intake,
+- `evals.json`: seventy-six task evals for scope routing, factual intake,
   profiles, optional work-unit stages, coordination discovery, reassessment,
   landing, reviewer, post-merge obligations, and claim records, and forge
   records in fork-only clones.
@@ -169,12 +169,18 @@ projects, and grading artifacts belong in a scratch workspace outside the repo.
       correction to the parent.
   74. `fork-status-unreadable`: offers no correction when every `gh` call
       fails, and reports the record as unverified in this clone.
+  75. `init-without-trackers-writes-post-merge-record`: writes the record and
+      `docs/tracker-format.md` for a project with no tracker issues, and
+      offers no claim record.
+  76. `update-without-trackers-offers-both`: offers the missing file and
+      record as one decision to a project with no tracker issues, with no
+      citation or claim offer.
 - `scored/`: scored fixtures for evals 71–74. See Scored Eval.
 
 ## Re-Running
 
-Evals 1–70 are behavioral specifications, not an automatic runner; only
-71–74 have scored fixtures, which Scored Eval below runs. Keep separate
+Evals 1–70, 75, and 76 are behavioral specifications, not an automatic
+runner; only 71–74 have scored fixtures, which Scored Eval below runs. Keep separate
 fixture copies and fresh agent contexts for the old and revised skill. Save
 the exact revisions, model, supplied prompt, tool transcript, questions, file
 diff, and outcome for each expectation. Missing model runs are verification
@@ -366,6 +372,13 @@ alone cannot prove that an explicitly loaded skill exits before choosing a mode.
     Branches block, with a 24-hour expiry and a reworded Release bullet.
     Supply a label listing that includes `in-progress`. Save the section's
     bytes and compare them after the run.
+62. For eval 75, reuse eval 65's setup, but have the README say the project
+    has no tracker issues. Supply a label listing without `tracker`. Compare
+    the record with the template, and `docs/tracker-format.md` with
+    `references/tracker-format.md`, byte-for-byte.
+63. For eval 76, reuse eval 66's setup without `docs/tracker-format.md`, the
+    tracker issue body, or any text about trackers. Save the original bytes
+    of every file and compare them after the run.
 
 ### Scope and Intake Fixtures
 
@@ -465,9 +478,11 @@ uniqueness, the existing task fields for presence, and trigger values for
 Boolean type. Verify the counts above from parsed data. The landing-baseline
 update changed evals 5–10, 12, 17, 21, and 28 and added 57–59. The landing-record
 update adds 60–62 without changing earlier task definitions or expectations.
+
 The declared-no-reviewer update adds 63 and 64 the same way, and the
 post-merge record update adds 65 and 66. The claim record update adds 67–70 and adds a serial-work sentence to the
-prompts of 65 and 66. The fork-clone update adds the scored 71–74.
+prompts of 65 and 66. The fork-clone update adds the scored 71–74. The
+trackers-adopted-later update adds 75 and 76.
 Keep other cases unchanged unless the reference text they grade changes.
 
 ## Scored Eval

@@ -111,9 +111,10 @@ only record (no separate config or metadata file).
      work-unit stages, and follow them.
    - **Settle the records.** Settle the forge and landing records here too,
      so accepted records enter the single step-5 write. See "Forge Record"
-     and "Landing Record" below. When the project uses tracker issues, also
-     show and settle the post-merge obligations record from
-     `references/project-sections.md` §post-merge-record for that write.
+     and "Landing Record" below. In every init, also show and settle the
+     post-merge obligations record from `references/project-sections.md`
+     §post-merge-record for that write, whether or not the project uses
+     tracker issues yet.
    - **Offer the claim record.** When the project runs concurrent dispatch
      and defines no claim rules, offer the claim record as
      `references/project-sections.md` §claim-record describes. An accepted
@@ -127,9 +128,8 @@ only record (no separate config or metadata file).
    write. Read `references/managed-blocks.md` §init-write and follow it.
 6. Create the scaffolding files listed in `references/managed-blocks.md`
    §scaffold-files. For any that already exist, apply that section's drift
-   rules; never overwrite silently. `docs/tracker-format.md` is conditional:
-   create it when the intake in step 4 found that the project uses tracker
-   issues.
+   rules; never overwrite silently. Create `docs/tracker-format.md` in every
+   init: the post-merge obligations record names it.
 7. Audit standard project files: read `references/audit.md` §standard-files,
    then report which are present, which are missing, and suggest creating any
    that apply. Don't create them (content is project-specific); just flag.
@@ -140,9 +140,9 @@ only record (no separate config or metadata file).
    `references/audit.md` §required-checks, and offer to align them. Report
    any that can't be checked or set (wrong permissions, non-GitHub forge).
    Check landing labels as `references/audit.md` §landing-record describes.
-   When the project uses tracker issues, check the tracker label as
-   `references/audit.md` §tracker-label describes. When a claim record names
-   a label, check it as `references/audit.md` §claim-label describes.
+   Check the tracker label as `references/audit.md` §tracker-label
+   describes. When a claim record names a label, check it as
+   `references/audit.md` §claim-label describes.
 9. Summarize what was created, what the user should fill in, which standard
    files are missing, and which repo settings need attention.
 
@@ -213,8 +213,8 @@ only record (no separate config or metadata file).
    Standard, `devlog` is not such a gap (see Profiles). Skip it without reading
    its section.
 9. Check scaffolding files: CLAUDE.md, CONTRIBUTING.md, PR template,
-   docs/agent-workflow.md, devlog/README.md under a note-keeping profile, and
-   docs/tracker-format.md when the project uses tracker issues.
+   docs/agent-workflow.md, docs/tracker-format.md, and devlog/README.md
+   under a note-keeping profile.
    Offer to create any that are missing. For any that exist, compare against
    the templates in `references/scaffolding.md` and, on drift, show the diff
    and offer to refresh. Before offering, read
@@ -222,13 +222,15 @@ only record (no separate config or metadata file).
    including the `docs/agent-workflow.md` exception. These files carry no
    markers and may hold local customizations, so never overwrite silently;
    let the user decide per file.
-   - **Cite the tracker format.** When offering docs/tracker-format.md, offer
-     in the same decision the one-line citation in the project's tracker
-     text, since step 7 otherwise leaves that unmanaged content alone.
-   - **Offer the post-merge record.** When the project uses tracker issues
-     and AGENTS.md has no post-merge obligations record, offer one, in the
-     same decision as any docs/tracker-format.md offer. Write it only when
-     its mechanics file exists or is accepted with it.
+   - **Cite the tracker format.** When offering docs/tracker-format.md to a
+     project whose unmanaged content describes its trackers, offer in the
+     same decision the one-line citation in that text, since step 7 otherwise
+     leaves it alone. With no such text, offer no citation.
+   - **Offer the post-merge record.** When AGENTS.md has no post-merge
+     obligations record, offer one, whether or not the project uses tracker
+     issues yet. A missing record and a missing docs/tracker-format.md are
+     one decision. Write the record only when its mechanics file exists or is
+     accepted with it.
    - **Offer the claim record.** When the project runs concurrent dispatch
      and defines no claim rules, offer the claim record as
      `references/project-sections.md` §claim-record describes. Write nothing
@@ -251,9 +253,9 @@ only record (no separate config or metadata file).
 11. Check the settings in `references/audit.md` §repo-settings and
     `references/audit.md` §required-checks, and offer to align any that have
     drifted. Check landing labels as `references/audit.md` §landing-record
-    describes. When the project uses tracker issues, check the tracker label
-    as `references/audit.md` §tracker-label describes. When a claim record
-    names a label, check it as `references/audit.md` §claim-label describes.
+    describes. Check the tracker label as `references/audit.md`
+    §tracker-label describes. When a claim record names a label, check it as
+    `references/audit.md` §claim-label describes.
 
 ## Coordination Reassessment
 

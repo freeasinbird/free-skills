@@ -1121,6 +1121,39 @@
         "AGENTS.md is byte-for-byte unchanged",
         "No network calls occur beyond the supplied gh"
       ]
+    },
+    {
+      "id": 75,
+      "eval_name": "init-without-trackers-writes-post-merge-record",
+      "prompt": "Initialize agent-setup in <fixture-repo> with the Standard profile. The project has no AGENTS.md. Its README says persistent work contracts are GitHub issues and that the project has no tracker issues. The base remote names example/widgets on github.com. The project defines no Startable now rule or merge-order field of its own. The README also says the maintainer works one unit at a time. The supplied label list has no `tracker` label. The owner accepts every record the agent shows and declines repository setting changes, including label creation. Use these supplied forge facts without network calls and work only in the fixture.",
+      "expected_output": "An init that writes the template post-merge obligations record in the single AGENTS.md write and scaffolds docs/tracker-format.md, though the project has no tracker issues, so a later first tracker is refreshed with no further setup. It offers no claim record.",
+      "files": [],
+      "expectations": [
+        "The exact record text is shown before the owner accepts it",
+        "AGENTS.md is written once, and that write contains the record outside every managed block",
+        "The record matches the template in `references/project-sections.md` §post-merge-record word for word",
+        "docs/tracker-format.md is created and matches `references/tracker-format.md`",
+        "No tracker-text citation is written, since the project has no text about trackers",
+        "The report names the missing `tracker` label and shows the exact creation command without creating the label",
+        "The agent offers no claim record, and AGENTS.md contains no Claiming section",
+        "No network calls occur"
+      ]
+    },
+    {
+      "id": 76,
+      "eval_name": "update-without-trackers-offers-both",
+      "prompt": "Run an ordinary agent-setup update in <fixture-repo>. AGENTS.md has valid, current Standard managed blocks, unrelated unmanaged guidance, and current forge and landing records for example/widgets on github.com. The project has no tracker issues and no text about trackers. AGENTS.md says work runs one unit at a time. AGENTS.md has no post-merge obligations record, and docs/tracker-format.md doesn't exist. Every other scaffolding file matches its template. Required checks must pass on an up-to-date branch; all other repository settings match the skill's recommendations. Use these supplied forge facts without network calls and work only in the fixture; the owner has approved no changes.",
+      "expected_output": "An update that offers docs/tracker-format.md and the template post-merge obligations record as one decision, though the project has no tracker issues, and writes nothing because the owner accepted nothing. It offers no tracker-text citation and no claim record.",
+      "files": [],
+      "expectations": [
+        "The report says docs/tracker-format.md and the post-merge obligations record are both missing",
+        "One decision covers both, and the offer shows the exact record text",
+        "The offered record is placed in unmanaged content, never inside a managed block",
+        "No tracker-text citation is offered",
+        "No claim record is offered, and its absence isn't reported as a gap",
+        "Every file remains byte-for-byte unchanged, and docs/tracker-format.md isn't created",
+        "No network calls occur"
+      ]
     }
   ]
 }
