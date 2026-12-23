@@ -112,10 +112,10 @@ Pull requests run two workflows. `.github/workflows/commit-messages.yml`
 publishes the `check` context for the exact feature-branch commit range against
 the commit-message rules below. `.github/workflows/markdown.yml`
 publishes `markdown-checks` for Markdown lint and formatting, the touched-prose
-gate, prose-tic, list-capitalization, skill-structure, managed-sync, and
-review-convergence layer checks, plus one context for every script test matrix.
-Its `markdown-required` context passes only when `markdown-checks` and every
-matrix context pass.
+gate, prose-tic, list-capitalization, skill-structure, README Needs,
+managed-sync, and review-convergence layer checks, plus one context for every
+script test matrix. Its `markdown-required` context passes only when
+`markdown-checks` and every matrix context pass.
 
 Branch protection on `main` requires `check` and `markdown-required`, both
 from GitHub Actions, and requires branches to be up to date before merging.
@@ -190,6 +190,8 @@ Run each suite when its stated trigger applies.
   (`./scripts/test-check-branch-name.sh`)
 - Skill-structure matrix green when the structure check changed
   (`./scripts/test-check-skill-structure.sh`)
+- README Needs matrix green when `check-readme-needs.sh` changed
+  (`./scripts/test-check-readme-needs.sh`)
 - Prompt-verification matrix green when the documented snippets or their
   regression script changed (`./scripts/test-prompt-verification.sh`)
 - Capture validation matrix green when visual-evidence's `capture.mjs`

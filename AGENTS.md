@@ -744,6 +744,10 @@ and lint and formatting are clean.
   (`./scripts/check-review-convergence-layers.sh`): every summary layer
   contains the phrases pinned in `scripts/review-convergence-layers.tsv`
 
+- README Needs check clean (`./scripts/check-readme-needs.sh`): every skill has
+  one row, and its Needs cell names each sibling skill its files reach by a
+  `../<skill>` path
+
 - Skill prompts reviewed for platform-agnostic language (no
   Claude-Code-only or Codex-only assumptions without explicit gates), and a
   new or substantially changed skill audited with prompt-crafter where it is
