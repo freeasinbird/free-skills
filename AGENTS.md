@@ -307,12 +307,15 @@ date before merging. Before editing workflows or branch protection, read
 - **List each skill in its README group.** Add a new skill to the group
   whose job it serves. Within a group, order skills by when a reader would
   use them, not by name. A skill that fits no group calls for a new group,
-  named as an imperative phrase in title case. Give each row a one- or
-  two-sentence "What it does" summary a newcomer can act on and a quoted
-  "Say" phrase from the skill's triggers, capitalized like a sentence.
-  Use the precise request a regular user would type, which for a skill
-  named as a verb, such as standup, is its name. When a skill joins or
-  leaves the issue-to-merge loop, update the README diagram.
+  named as an imperative phrase in title case. When a skill joins or leaves
+  the issue-to-merge loop, update the README diagram. Fill in each row:
+
+  - **What it does:** A one- or two-sentence summary a newcomer can act on.
+  - **Needs:** The tools and skills it can't work without, then the ones only
+    some requests need, or "Nothing."
+  - **Say:** A quoted phrase from the skill's triggers, capitalized like a
+    sentence. Use the precise request a regular user would type, which for a
+    skill named as a verb, such as standup, is its name.
 
 - **Write prose without em dashes.** Use commas, colons, semicolons, or
   parentheses instead. This covers skill prompts and canonical conventions
@@ -740,6 +743,10 @@ and lint and formatting are clean.
 - Review-convergence layer check clean
   (`./scripts/check-review-convergence-layers.sh`): every summary layer
   contains the phrases pinned in `scripts/review-convergence-layers.tsv`
+
+- README Needs check clean (`./scripts/check-readme-needs.sh`): every skill has
+  one row, and its Needs cell names each sibling skill its files reach by a
+  `../<skill>` path
 
 - Skill prompts reviewed for platform-agnostic language (no
   Claude-Code-only or Codex-only assumptions without explicit gates), and a
