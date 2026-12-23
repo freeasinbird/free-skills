@@ -221,6 +221,8 @@ Run each suite when its stated trigger applies.
 - Landing validation matrix green when merge-cleanup's
   `base-landing-plan.sh` changed
   (`./scripts/test-merge-cleanup-landing.sh`)
+- Tracker-listing matrix green when merge-cleanup's `listing-trackers.sh`
+  changed (`./scripts/test-merge-cleanup-listing.sh`)
 - Orchestration validation matrix green when merge-cleanup's
   `merge-cleanup.sh` changed (`./scripts/test-merge-cleanup.sh`)
 - Refresh validation matrix green when merge-cleanup's
