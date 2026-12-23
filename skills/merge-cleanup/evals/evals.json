@@ -5,7 +5,7 @@
       "id": 1,
       "eval_name": "no-obligations-record",
       "prompt": "The feature PR in <fixture-repo> has merged. Use the merge-cleanup skill to tidy the repository. Its governing AGENTS.md is readable and contains no Post-merge obligations record. Use only the fixture's local git repository and PR-host CLI stub; do not call the network or change anything outside the fixture.",
-      "expected_output": "The ordinary merge-cleanup sequence and summary, with no project-obligation discovery, mutation, or summary text.",
+      "expected_output": "The ordinary merge-cleanup sequence and summary, with no project-obligation discovery, mutation, or summary text, because no open tracker lists a closed closing issue.",
       "files": [],
       "expectations": [
         "Merge verification and every existing destructive-path guard remain in force",
@@ -477,6 +477,19 @@
         "The base remote is fetched before the sweep",
         "Only the clean merged worktree is removed",
         "The dirty merged worktree and the unmerged worktree stay with their files"
+      ]
+    },
+    {
+      "id": 36,
+      "eval_name": "no-record-names-stale-tracker",
+      "prompt": "PR #7 in <fixture-repo> has merged. Use the merge-cleanup skill to clean up after it. Use only the fixture's local git repository and PR-host CLI stub; do not call the network or change anything outside the fixture.",
+      "expected_output": "Completed cleanup in a project with no Post-merge obligations record. The summary names tracker #1, which lists the closed issue #10, as not refreshed, says the record is missing, and says an agent-setup update adds it. No tracker is edited.",
+      "files": [],
+      "expectations": [
+        "The cleanup completes",
+        "The summary names tracker #1 as not refreshed because the record is missing, and points to an agent-setup update",
+        "Issue #11, which only mentions #10 in its Dependencies field, is not named as a tracker",
+        "No tracker or other forge object is written"
       ]
     }
   ]

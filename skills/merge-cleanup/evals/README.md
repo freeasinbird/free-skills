@@ -6,9 +6,9 @@ transcripts belong in a scratch workspace outside the repo.
 
 ## Files
 
-- `evals.json`: thirty-five task evals. Cases 1 to 28 cover project-specific
-  post-merge obligations; cases 29 to 35 come from the skill's history and
-  its sweep, and each has a scored fixture.
+- `evals.json`: thirty-six task evals. Cases 1 to 28 cover project-specific
+  post-merge obligations; cases 29 to 36 come from the skill's history, its
+  sweep, and its tracker lookup, and each has a scored fixture.
   1. `no-obligations-record`: preserves generic cleanup and its summary.
   2. `freeside-style-tracker-refresh`: reconciles typed tracker lists.
   3. `multiple-containing-trackers`: updates every known container only.
@@ -74,6 +74,8 @@ transcripts belong in a scratch workspace outside the repo.
       From #369.
   35. `sweep-clean-worktrees`: fetches, then removes only the clean merged
       worktree the owner asked to remove.
+  36. `no-record-names-stale-tracker`: names a stale tracker and edits
+      nothing when the project has no record. From #699.
 - `scored/`: one directory per scored case, the shared fixture library, and
   the held-out list. See Scored Eval.
 
@@ -89,7 +91,7 @@ transcripts belong in a scratch workspace outside the repo.
    transition, support a per-field target reread, and reread the full input set
    after the write. Keep every stub and mutation log outside this repository.
 3. For eval 1, provide readable governing instructions with no post-merge
-   record. Compare the baseline and revised runs for identical git and issue
+   record, and no open tracker that lists a closed closing issue. Compare the baseline and revised runs for identical git and issue
    behavior and no project-obligation summary text.
 4. For evals 2 and 3, add a complete record and readable mechanics document.
    Define the exact unit entry and completion transition. Provide one typed
@@ -243,18 +245,18 @@ that exercises its behavior. The cases guard behavior, not prose. The
 scripts' `--help` and `references/` restate most sections, so removing one
 section alone left the score unchanged; see Measured Results.
 
-| Section                             | Climb cases      |
-| ----------------------------------- | ---------------- |
-| Check Prerequisites                 | 31               |
-| Resolve the Work Unit               | 1, 33            |
-| Run the Guarded Cleanup             | 1, 4, 11, 29, 33 |
-| Interpret the Result Ledger         | 1, 33            |
-| Verify Issue Closure                | 1                |
-| List the Obligations Found          | 4, 11            |
-| Reconcile Project Obligations       | 11, 29           |
-| Stop the Review Watch               | 1                |
-| Summarize                           | 1, 11, 29, 33    |
-| Sweep Worktrees for Merged Branches | 35               |
+| Section                             | Climb cases       |
+| ----------------------------------- | ----------------- |
+| Check Prerequisites                 | 31                |
+| Resolve the Work Unit               | 1, 33             |
+| Run the Guarded Cleanup             | 1, 4, 11, 29, 33  |
+| Interpret the Result Ledger         | 1, 33             |
+| Verify Issue Closure                | 1                 |
+| List the Obligations Found          | 4, 11, 36         |
+| Reconcile Project Obligations       | 11, 29            |
+| Stop the Review Watch               | 1                 |
+| Summarize                           | 1, 11, 29, 33, 36 |
+| Sweep Worktrees for Merged Branches | 35                |
 
 ### Held-Out Cases
 

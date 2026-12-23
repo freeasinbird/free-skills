@@ -32,7 +32,7 @@ Before cleanup, confirm support with read-only checks:
 - **Runtime:** Bash, Git, `gh`, `env`, `sed`, `tr`, `mktemp`, `mkdir`, `rm`,
   `readlink`, `tail`, `grep`, and `find`, checked with `command -v`, plus the
   configured SSH tooling for SSH transport. The reconciliation checker and
-  tracker commands also need `awk`.
+  tracker commands also need `awk`, and the tracker lookup `sort`.
 - **Bundle:** `merge-cleanup.sh` and its adjacent `base-landing-plan.sh`,
   present and executable.
 
@@ -221,7 +221,20 @@ Startable now rule, generate the trace and fill it in by hand as
 ```
 
 With a readably absent record, the list is empty: say so in one line, and
-still close the trace.
+still close the trace. Then, once that trace reports `RESULT complete`, or
+its tips match in a trace closed by hand because the checker can't run, run
+this read-only lookup for each closing issue that Verify Issue Closure found
+closed, under `references/project-obligations.md` §unrefreshed-trackers:
+
+```sh
+<skill-dir>/listing-trackers.sh --repo <host/owner/name> --issue <N>
+```
+
+`--repo` is the PR's repository. For a closing issue in another repository,
+pass `--issue '<owner/name>#<N>'`. The script prints the number of each open
+tracker that lists the issue, for the summary only: never edit one. Exit 0
+with no output means none does. Exit 4, a failed read, and 69, a missing
+tool, are failed lookups. On 64, fix the arguments and rerun.
 
 ## Reconcile Project Obligations
 
@@ -255,8 +268,9 @@ They hold the full rules; in short:
   and close it with a final base-tip observation even when no write ran.
   Check it with `<skill-dir>/reconciliation-ledger.sh '<trace-file>'`;
   `--help` prints the trace contract. Only `RESULT complete` supports a full
-  reconciliation claim, and a stable absence stays silent. If the checker
-  can't run, apply the state machine by hand and report that gap.
+  reconciliation claim, and a stable absence stays silent except for the
+  tracker lines in Summarize. If the checker can't run, apply the state
+  machine by hand and report that gap.
 
 **Shared-format trackers.** These rules and the result table below are the
 contract `tracker-reconcile.sh` implements, and the manual path for a plan it
@@ -329,6 +343,15 @@ skipped, or blocked with its reason, taken from the ledger:
 
 An unreadable required source is one blocked line for the whole
 reconciliation. Never fold these lines into a general cleanup verdict.
+
+With no record, add only what the `listing-trackers.sh` lookup found:
+
+- **A number it printed:** one line per tracker, saying that tracker `#M`
+  lists `#N` and wasn't refreshed, because the project has no
+  `Post-merge obligations` record, and that an agent-setup update adds it.
+- **A failed lookup:** one line saying cleanup couldn't check for stale
+  trackers. The cleanup outcome stays as it is.
+- **No output:** nothing.
 
 ## Sweep Worktrees for Merged Branches
 

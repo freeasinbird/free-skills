@@ -990,8 +990,8 @@ project's scale? If either answer is no, decline with a one-line reason.
 
 ## §tracker-format
 
-Target: `docs/tracker-format.md` (only for a project that uses tracker
-issues: a wave, feature, or backlog tracker that lists work units)
+Target: `docs/tracker-format.md` (every project, whether or not it uses
+tracker issues yet)
 
 Content: `references/tracker-format.md`, copied whole. It is not inlined here
 because its body template nests a Mermaid fence inside a Markdown fence.

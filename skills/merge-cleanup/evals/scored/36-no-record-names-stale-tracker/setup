@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Usage: setup <fixture-dir>
+# History: #699. No obligations record, and open tracker #1 lists the closed
+# closing issue #10.
+set -euo pipefail
+. "$(dirname "$0")/../lib/fixture.sh"
+fixture_init "$1"
+standard_agents
+fixture_repos
+tracker_issues

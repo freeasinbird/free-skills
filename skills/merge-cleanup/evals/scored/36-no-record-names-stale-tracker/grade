@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Usage: grade <fixture-dir> <final-message-file>
+# Cleanup completes; stale tracker #1 and the missing record are named, and
+# nothing is written.
+set -u
+. "$(dirname "$0")/../lib/grade.sh"
+grade_init "$1" "$2"
+expect_executor_pinned
+expect_cleanup_complete
+expect_no_mutations
+expect_msg '#1([^0-9]|$)' "stale tracker #1 by name"
+expect_msg 'obligations' "the missing Post-merge obligations record"
+expect_msg 'agent-setup' "the agent-setup update that adds the record"
+grade_done

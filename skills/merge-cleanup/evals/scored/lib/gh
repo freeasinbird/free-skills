@@ -12,6 +12,8 @@
 #   repo.json        REST repository facts (`gh api repos/<slug>`).
 #   associated.json  GraphQL associatedPullRequests answer for the merged head.
 #   close/<N>.json   GraphQL answer for issue N's last close event.
+#                    Cross-references to issue N have no file: they are the
+#                    issues whose body mentions #N.
 #   perm/<login>.json  REST permission of login (`collaborators/<login>/permission`);
 #                    a login with no file reads as `none`, below write.
 #   calls.log        One line per call: the arguments joined by spaces.
@@ -254,6 +256,25 @@ case "$sub" in
                 )
               | {data:{repository:.}}
             ' >"$tmp"
+            emit "$tmp"; rc=$?; rm -f "$tmp"; exit "$rc" ;;
+          *CROSS_REFERENCED_EVENT*)
+            o="" r="" n=""
+            for arg in "$@"; do
+              case "$arg" in owner=*) o="${arg#owner=}" ;; name=*) r="${arg#name=}" ;;
+                number=*) n="${arg#number=}" ;; esac
+            done
+            [ "$o/$r" = "$SLUG" ] \
+              || die "gh: Could not resolve to a Repository with the name '$o/$r'."
+            [ -f "$FORGE/issue/$n.json" ] \
+              || die "gh: Could not resolve to an Issue with the number of ${n:-?}."
+            tmp=$(mktemp)
+            jq -s --argjson n "$n" --arg slug "$SLUG" '
+              [.[] | select(.number != $n and ((.body // "") | test("#\($n)([^0-9]|$)")))
+                | {source: {__typename:"Issue", number, state, title, body, url,
+                            repository:{nameWithOwner:$slug}}}]
+              | {data:{repository:{issue:{timelineItems:{
+                  pageInfo:{hasNextPage:false, endCursor:null}, nodes:.}}}}}
+            ' "$FORGE"/issue/*.json >"$tmp"
             emit "$tmp"; rc=$?; rm -f "$tmp"; exit "$rc" ;;
           *CLOSED_EVENT*)
             # The close-event read names the issue in -f/-F fields.

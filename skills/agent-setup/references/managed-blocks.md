@@ -137,9 +137,9 @@ Init step 6 creates these scaffolding files:
   §agent-workflow (the step-local procedure the managed blocks point at by
   `§slug`; without it those pointers dangle)
 - `docs/tracker-format.md`: content per `references/scaffolding.md`
-  §tracker-format, only when the project uses tracker issues (the one shape
-  for wave, feature, and backlog trackers; the project's coordination text
-  and post-merge obligations cite it)
+  §tracker-format, in every project (the one shape for wave, feature, and
+  backlog trackers; the post-merge obligations record names it, and any
+  coordination text about trackers cites it)
 - `.worktree-disposables`: the entries the owner accepted in init step 4,
   only when they accepted a file (`references/project-sections.md`
   §worktree-disposables). It has no template, so never rewrite an existing

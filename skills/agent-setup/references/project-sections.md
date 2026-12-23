@@ -106,12 +106,15 @@ and neither an issue nor a claim authorizes work.
 During init or adoption:
 
 - Ask where persistent work contracts live on the project's forge.
-- Note whether those contracts include tracker issues that list work units.
-  If so, init step 6 scaffolds `docs/tracker-format.md`
-  (`references/scaffolding.md` §tracker-format), and the project's tracker
-  text cites it. Also gather the post-merge obligations record
-  (`references/project-sections.md` §post-merge-record), so the accepted
-  record enters the step-5 write.
+- Ask whether those contracts include tracker issues that list work units.
+  Use the answer for three things only: citing `docs/tracker-format.md` in
+  the project's tracker text, finding the project's own **Startable now**
+  rule or merge-order field, and the gate in
+  `references/project-sections.md` §claim-record.
+- Gather the post-merge obligations record
+  (`references/project-sections.md` §post-merge-record) whatever that answer
+  is, so the accepted record enters the step-5 write. Init step 6 scaffolds
+  the `docs/tracker-format.md` it names.
 - Ask whether the project separates planning, implementation, review, or
   integration into distinct stages with handoffs. Default to the single
   implementation workflow; record stages only when those handoffs are
@@ -176,11 +179,13 @@ a separate owner-assigned work unit under "Coordination Reassessment".
 
 ## §post-merge-record
 
-A project that uses tracker issues needs a post-merge obligations record in
-AGENTS.md. This is the same condition that scaffolds `docs/tracker-format.md`.
-The merge-cleanup skill refreshes a tracker after a merge only when the record
-exists. Without it, cleanup treats the absence as its safe default and
-refreshes nothing, so the scaffolded format is never applied.
+Every project gets a post-merge obligations record in AGENTS.md, together with
+the `docs/tracker-format.md` it names, whether or not it uses tracker issues
+yet. The merge-cleanup skill refreshes a tracker after a merge only when the
+record exists. A project's first tracker often arrives after setup, and
+nothing adds the record then, so that tracker would go stale at its first
+merge. Writing the record early is safe: until a tracker exists, zero
+containing trackers is a valid result.
 
 Use this template. The heading and the four bold labels are merge-cleanup's
 fixed record format, so copy them exactly. A misspelled, missing, or repeated
@@ -215,9 +220,9 @@ adjusted for any project rule found above, and names them in the summary.
 
 In update mode:
 
-- **Offer a missing record.** When the project uses tracker issues and
-  AGENTS.md has no record, step 9 offers it, in the same decision as any
-  offer of `docs/tracker-format.md` or its tracker-text citation. Write
+- **Offer a missing record.** When AGENTS.md has no record, step 9 offers it,
+  whether or not the project uses tracker issues yet, in the same decision as
+  any offer of `docs/tracker-format.md` or its tracker-text citation. Write
   nothing without acceptance.
 - **Keep the mechanics readable.** Write a record whose **Detailed
   mechanics** names `docs/tracker-format.md` only when that file exists or
@@ -358,9 +363,10 @@ In update mode:
   they live, and how they treat a stale claim. Preserve existing rules
   verbatim, whatever their wording; step 7 lets the owner request a change.
 - **Offer a missing record.** When the gate holds, step 9 offers the
-  template. `docs/tracker-format.md` is evidence of tracker issues, not
-  proof of concurrent dispatch, so the gate's serial rule still applies.
-  Write nothing without acceptance.
+  template. Every setup writes `docs/tracker-format.md` and the post-merge
+  obligations record, so neither is evidence of tracker issues or of
+  concurrent dispatch. Tracker issues that list work units still count, and
+  the gate's serial rule still applies. Write nothing without acceptance.
 
 ## §worktree-disposables
 
