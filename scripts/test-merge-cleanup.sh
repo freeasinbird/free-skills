@@ -259,7 +259,7 @@ want_no_ref "$ORIGIN" refs/heads/feature
 if git -C "$WORK" show-ref --verify --quiet refs/heads/feature; then bad "local feature survived"
 else ok; fi
 [ "$(git -C "$WORK" symbolic-ref --short HEAD)" = main ] && ok || bad "HEAD is not main"
-if rg -q -- 'pr view 7 --repo=github.invalid/acme/repo' "$FIX/calls.log" \
+if grep -q -- 'pr view 7 --repo=github.invalid/acme/repo' "$FIX/calls.log" \
     && awk '$1 == "api" {
         seen = 1
         if ($2 == "graphql") {
@@ -986,7 +986,7 @@ RUN_REPO=acme/repo; HEAD_REMOTE_ARG="--head-remote origin"
 run_cleanup
 want_rc 2
 want_out 'STOP ambiguous-ref'
-if rg -q -- 'pr edit 8' "$FIX/calls.log"; then bad "decoy path retargeted a stack"
+if grep -q -- 'pr edit 8' "$FIX/calls.log"; then bad "decoy path retargeted a stack"
 else ok; fi
 
 SCENARIO="a shared head in another target repository stops deletion"
@@ -1007,7 +1007,7 @@ run_cleanup
 want_rc 2
 want_out 'STOP shared-head'
 want_ref "$ORIGIN" refs/heads/feature
-if rg -q -- 'api graphql --hostname github.invalid --paginate' "$FIX/calls.log"; then ok
+if grep -q -- 'api graphql --hostname github.invalid --paginate' "$FIX/calls.log"; then ok
 else bad "shared-head lookup was not exhaustive"; fi
 
 SCENARIO="malformed network-wide consumer evidence stops deletion"
@@ -1038,7 +1038,7 @@ fi
 want_rc 2
 want_out 'STOP credential-url'
 want_ref "$ORIGIN" refs/heads/feature
-if rg -q -- 'secret-token' "$FIX/stderr"; then bad "xtrace exposed inline credentials"
+if grep -q -- 'secret-token' "$FIX/stderr"; then bad "xtrace exposed inline credentials"
 else ok; fi
 case "$OUT" in *secret-token*) bad "the result exposed inline credentials" ;; *) ok ;; esac
 
@@ -1052,7 +1052,7 @@ want_rc 2
 want_out 'STOP credential-url'
 want_ref "$ORIGIN" refs/heads/feature
 case "$OUT" in *push-secret*) bad "the result exposed inline push credentials" ;; *) ok ;; esac
-if rg -q -- 'push-secret' "$FIX/stderr"; then bad "stderr exposed inline push credentials"
+if grep -q -- 'push-secret' "$FIX/stderr"; then bad "stderr exposed inline push credentials"
 else ok; fi
 
 SCENARIO="pinned transports work without BASHPID"
@@ -1184,7 +1184,7 @@ git -C "$WORK" config includeIf.onbranch:fork/main.path "$ON_BASE_CONFIG"
 git -C "$WORK" update-ref refs/remotes/origin/fork/main "$HEAD_OID"
 jq '.baseRefName = "fork/main"' "$FIX/pr.json" >"$FIX/pr.base"
 mv "$FIX/pr.base" "$FIX/pr.json"
-if git -C "$WORK" remote | rg -qxF origin/fork; then
+if git -C "$WORK" remote | grep -qxF origin/fork; then
   bad "onbranch remote was visible before landing"
 else
   ok
@@ -1229,7 +1229,7 @@ RUN_REPO=acme/repo; HEAD_REMOTE_ARG="--head-remote origin"
 run_cleanup
 want_rc 0
 want_out '"consumers":"retargeted:1"'
-if rg -q -- 'pr edit 8 .*--base=main|pr edit 8 .*--base main' "$FIX/calls.log"; then ok
+if grep -qE -- 'pr edit 8 .*--base=main|pr edit 8 .*--base main' "$FIX/calls.log"; then ok
 else bad "stacked PR was not retargeted"; fi
 
 SCENARIO="failed stack retarget preserves the remote branch"
