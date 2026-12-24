@@ -1,0 +1,39 @@
+[
+  { "query": "plan-goal", "should_trigger": true },
+  {
+    "query": "Plan a goal: uploads survive a server restart.",
+    "should_trigger": true
+  },
+  {
+    "query": "I want people to be able to use the app offline. Break this into tasks and a tracker.",
+    "should_trigger": true
+  },
+  {
+    "query": "Turn this discussion into a tracker with all the issues we need.",
+    "should_trigger": true
+  },
+  {
+    "query": "We need to move billing to the new provider. It'll take a bunch of PRs. What's the full set of tasks, and what depends on what?",
+    "should_trigger": true
+  },
+  {
+    "query": "Plan out the whole search rebuild and file the issues once I say yes.",
+    "should_trigger": true
+  },
+  { "query": "Plan #212", "should_trigger": false },
+  { "query": "Plan and handle #12 and #14.", "should_trigger": false },
+  { "query": "Sprint on tracker #100 until 18:00.", "should_trigger": false },
+  { "query": "Where are we on the search tracker?", "should_trigger": false },
+  { "query": "Plan wave 4.", "should_trigger": false },
+  { "query": "/goal all tests pass", "should_trigger": false },
+  {
+    "query": "Keep improving the build until it takes under 60 seconds.",
+    "should_trigger": false
+  },
+  {
+    "query": "File an issue for the broken date picker.",
+    "should_trigger": false
+  },
+  { "query": "What are our goals for next quarter?", "should_trigger": false },
+  { "query": "Fixit, top five", "should_trigger": false }
+]
