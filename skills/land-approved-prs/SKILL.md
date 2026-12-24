@@ -506,18 +506,21 @@ because another lander may be live, and when the run never held the lock.
 Skip it when the owner says not to sweep for this batch.
 
 From the primary checkout, fetch the base's remote, then run merge-cleanup's
-sweep with `--remove-landed` and the base named. Here, `<merge-cleanup-dir>`
-is the merge-cleanup skill's directory beside this one. The remote is
-`origin`, or the `--base-remote` value when the batch passed one.
+sweep with `--remove-landed`, the base, and `--repo <host/owner/name>` from
+the forge record. Here, `<merge-cleanup-dir>` is the merge-cleanup skill's
+directory beside this one. The remote is `origin`, or the `--base-remote`
+value when the batch passed one.
 
 ```sh
 git fetch --prune <remote>
-<merge-cleanup-dir>/worktree-sweep.sh --remove-landed --base <remote>/<default-branch>
+<merge-cleanup-dir>/worktree-sweep.sh --remove-landed --base <remote>/<default-branch> --repo <host/owner/name>
 ```
 
-`--remove-landed` removes only clean worktrees whose branch has a landing merge.
-It keeps dirty worktrees, unmerged branches, and detached `land-wt` worktrees,
-so a lander that starts after the release is safe. Never add `--remove` or
+`--remove-landed` removes only clean worktrees whose branch has a landing
+merge or whose local tip is proven to be a former head of a merged PR in
+the base (such as one the lander rebased before merging). It keeps dirty
+worktrees, unmerged branches, and detached `land-wt` worktrees, so a lander
+that starts after the release is safe. Never add `--remove` or
 `--remove-dirty`: what this sweep keeps is the owner's to remove. A `STOP` or
 `LOOKUP_FAILED` result goes in the batch report as it stands; never rerun the
 sweep with other flags.
