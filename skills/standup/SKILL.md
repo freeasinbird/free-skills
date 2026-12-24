@@ -114,10 +114,11 @@ step that needs it becomes an owner step instead.
 A host that names threads from the first message can misread a bare
 invocation, such as `$standup`, as an unfilled template. When the platform
 offers a tool that renames the current thread, rename it before the survey to
-`<repository> standup, <Mon D>`, such as `free-skills standup, Dec 19`. Use the
-repository's name without its owner and today's local date. When this thread
-already has a name in that form, leave it. Without a rename tool, skip this
-step. A failed rename doesn't stop the standup.
+`<Repository> standup, <Mon D>`, such as `Free-skills standup, Dec 19`. Use the
+repository's name without its owner, with its first letter capitalized, and
+today's local date. When this thread already has a name in that form, leave
+it. Without a rename tool, skip this step. A failed rename doesn't stop the
+standup.
 
 ## One Project
 
