@@ -359,6 +359,10 @@ Declare the dependency explicitly:
 - On GitHub, create the PR with `gh pr create --base <feature-branch>`.
   GitHub retargets it to `main` after the base merges. Other forges may need
   manual retargeting.
+- On GitHub, set the base branch but don't register the PRs as a native GitHub
+  stack unless the owner asks. The ordinary merge API refuses a native stack's
+  PRs. Some tools register one by default when the base is another PR's
+  branch; turn that off when you create the PR.
 - While the base is open, expect the stacked PR diff to show only the stack's
   own commits.
 - If the base is force-pushed while review fixes are folded, use

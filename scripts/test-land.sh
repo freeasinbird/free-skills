@@ -263,6 +263,7 @@ if [ "$sub" = api ]; then
       job="${api%%/annotations*}"; fixture="$FIX/annotations-${job##*/}.json" ;;
     */git/ref/heads/*) fixture="$FIX/base-ref.json" ;;
     */pulls\?*) fixture="$FIX/fork-shared.json" ;;
+    */pulls/[0-9]*) fixture="$FIX/pr-rest.json" ;;
     repos/*/*)
       if [ -f "$FIX/repo-next.json" ]; then
         if [ -f "$FIX/repo-read-once" ]; then
@@ -504,7 +505,8 @@ rules_err_fx() { # rules_err_fx <error-body> <gh-stderr>: the rules read fails
 PLAN_MSG='Upgrade to GitHub Pro or make this repository public to enable this feature.'
 PLAN_BODY="{\"message\":\"$PLAN_MSG\",\"documentation_url\":\"https://docs.github.com/rest/repos/rules#get-rules-for-a-branch\",\"status\":\"403\"}"
 plan_gated_fx() { rules_err_fx "$PLAN_BODY" "gh: $PLAN_MSG (HTTP 403)"; }
-lists_empty() { echo '[]' > "$FIX/shared.json"; echo '[]' > "$FIX/stacked.json"; echo '[]' > "$FIX/fork-shared.json"; }
+lists_empty() { echo '[]' > "$FIX/shared.json"; echo '[]' > "$FIX/stacked.json"; echo '[]' > "$FIX/fork-shared.json"; echo '{"number":83}' > "$FIX/pr-rest.json"; }
+native_stack_fx() { echo '{"number":83,"stack":{"number":213,"position":1,"size":3,"base":{"ref":"main"}}}' > "$FIX/pr-rest.json"; }
 merged_fx() { printf '{"state":"MERGED","mergedAt":"2026-07-25T12:00:00Z"}' > "$FIX/pr-state.json"; }
 # fp_json <file> [<before> <after>]...: one page of the PR's force-push
 # timeline, one event per pair; "null" stands for a commit the forge lacks.
@@ -721,6 +723,28 @@ echo '[{"number":"x"}]' > "$FIX/stacked.json"
 run_sm "${CHECK[@]}"
 want_rc 4
 want_out 'LOOKUP_FAILED stacked-prs'
+
+scenario "a PR in a native GitHub stack stops check"
+std_setup; std_fixtures
+native_stack_fx
+run_sm "${CHECK[@]}"
+want_rc 2
+want_out 'STOP native-stack'
+want_out 'native GitHub stack 213'
+
+scenario "a failed native-stack read is unknown, not absence"
+std_setup; std_fixtures
+rm "$FIX/pr-rest.json"
+run_sm "${CHECK[@]}"
+want_rc 4
+want_out 'LOOKUP_FAILED native-stack'
+
+scenario "a response without this PR's number never reads as unstacked"
+std_setup; std_fixtures
+echo '{}' > "$FIX/pr-rest.json"
+run_sm "${CHECK[@]}"
+want_rc 4
+want_out 'LOOKUP_FAILED native-stack'
 
 scenario "merge-commit queue passes and is reported"
 std_setup; std_fixtures
@@ -1855,6 +1879,14 @@ want_out "OK land {\"head_oid\":\"$NEW_OID\",\"merged_at\":"
 want_call "commits/$NEW_OID/check-runs"
 want_call "--match-head-commit=$NEW_OID"
 [ "$(remote_feat)" = "$NEW_OID" ] && ok || bad "the rerun rewrote the remote branch"
+
+scenario "land stops a native-stack PR before it rebases"
+land_setup behind; land_fixtures
+native_stack_fx
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP native-stack'
+want_land_untouched "land rewrote a native-stack PR's head"
 
 scenario "land moves the worktree that holds the head to the rebased head"
 land_setup behind; land_fixtures
