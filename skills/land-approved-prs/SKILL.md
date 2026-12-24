@@ -374,6 +374,8 @@ next PR's preparation still starts on its CI-wait line.
   file there. Hand back with the path; the worktree is its owner's.
 - **`stacked-prs`:** The PR is the parent of a stack on a cross-repository
   head. Hand back naming the guard; see "Stacks."
+- **`native-stack`:** The PR belongs to a native GitHub stack. Hand back with
+  the stack number and the remedy in "Stacks."
 - **`rerun-spent`, `rerun-unsupported`, `rerun-refused`,
   `rerun-unconfirmed`, or any other `STOP`:** Hand back naming the guard, with
   any classification and run links.
@@ -540,11 +542,12 @@ PR they waited on.
 
 ## Stacks
 
-Land a stack's parent like any other PR. The engine reports the open PRs based
-on its branch, in `check`'s `stacked_prs`, and continues. When the merged
-branch is deleted, the forge or merge-cleanup retargets each child onto the
-parent's base, and the next list admits each approved child under filter 2.
-Name the children in the batch report as unblocked by the parent.
+When PRs are stacked only by their base branches, land the parent like any
+other PR. The engine reports the open PRs based on its branch, in `check`'s
+`stacked_prs`, and continues. When the merged branch is deleted, the forge or
+merge-cleanup retargets each child onto the parent's base, and the next list
+admits each approved child under filter 2. Name the children in the batch
+report as unblocked by the parent.
 
 When merge-cleanup stops `head-worktree-present` because it kept the parent's
 worktree, and the repository doesn't auto-delete merged branches, nothing
@@ -556,10 +559,15 @@ run already retargeted them.
 A child's own `land` rebase drops the parent's pre-rebase commits that match
 what merged.
 
-A native GitHub stack (one managed with `gh stack`) needs linear history
-between its branches, so the parent's `merge` may stop `merge-refused`. Hand
-the parent back naming the guard; the owner re-linearizes the stack with
-`gh stack rebase --upstack`.
+GitHub refuses the engine's merge for every PR in a native GitHub stack (one
+managed with `gh stack`), so `check` stops `native-stack` before any rebase,
+push, or CI wait. Rebasing doesn't clear it. Never dissolve a stack yourself.
+In the hand-back, tell the owner to:
+
+1. Take the PRs out of the native stack, for example with
+   `gh stack unstack <stack-number>`, keeping every PR and its base branch.
+2. Confirm that each PR is still open on the same base branch.
+3. Approve again: re-add the approval label and remove the hand-back label.
 
 A cross-repository head still stops `stacked-prs`, because neither the forge
 nor merge-cleanup can retarget its children onto this base. Hand the parent

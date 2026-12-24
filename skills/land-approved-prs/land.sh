@@ -42,6 +42,10 @@
 #          Prints the verified head OID the later phases pin and the open
 #          PRs stacked on the head branch, which every phase reports
 #          rather than refuses unless the head is cross-repository.
+#          A PR that belongs to a native GitHub stack stops native-stack,
+#          in check, land, and merge alike, because GitHub refuses the
+#          ordinary merge for it; a failed or unparseable membership read
+#          is LOOKUP_FAILED native-stack.
 #          With --head, the pinned head, check first brings a same-repository
 #          local head branch to it when that loses nothing: it fetches the
 #          head branch, requires the forge head and the fetched branch to be
@@ -1152,7 +1156,7 @@ layout_check() {
 # as "nothing depends on this branch" moments before a delete.
 consumer_checks() {
   load_repo_facts
-  local shared stacked target seen="" n
+  local shared native stacked target seen="" n
   if [ "$IS_FORK" = true ]; then
     shared=$(gh_read api "repos/$REPO/pulls?state=open&head=$HEAD_OWNER:$ENC_BRANCH" \
       --jq "[.[] | select(.number != $PR) | .number] | length") \
@@ -1164,6 +1168,14 @@ consumer_checks() {
   fi
   case "$shared" in ''|*[!0-9]*) lookup_failed shared-head "unparseable shared-head listing" ;; esac
   [ "$shared" -eq 0 ] || stop shared-head "$shared other open PR(s) use $BRANCH as their head; deleting or auto-deleting it closes them"
+  native=$(gh_read api "repos/$REPO/pulls/$PR" \
+    --jq "select(type == \"object\" and .number == $PR) | if .stack == null then \"none\" else (.stack | objects | .number | numbers) end") \
+    || lookup_failed native-stack "could not read whether PR $PR belongs to a native GitHub stack"
+  case "$native" in
+    none) ;;
+    ''|*[!0-9]*) lookup_failed native-stack "unparseable native-stack membership for PR $PR" ;;
+    *) stop native-stack "PR $PR belongs to native GitHub stack $native, and GitHub refuses the ordinary merge for a stack's PRs" ;;
+  esac
   # Stacked PRs are reported, not refused: nothing in these phases deletes
   # the branch. merge-cleanup owns the delete and retargets each
   # same-repository child onto the base first. A cross-repository head's
