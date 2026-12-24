@@ -34,7 +34,8 @@ occupancy on a pass, and keep sprint's own fresh `--walk-parents 3` branch
 read and per-PR `gh pr view` reads separate. Where this file is silent,
 standup decides.
 
-Sprint adds four things, and changes nothing else:
+Sprint adds four things, and changes nothing else but the thread's title
+(Thread Title):
 
 1. **One more action** in the report, which lists the units that would follow.
 2. **A batch that stays open,** so those units can join it.
@@ -91,6 +92,17 @@ would, leave the sprint action out, and add one line:
 ```text
 No sprint here: <missing requirement>.
 ```
+
+## Thread Title
+
+Sprint's title replaces the one in standup's Thread Title section. That
+section's other rules hold: when to rename, how to write the repository's name
+and the date, and what to do without a rename tool or when a rename fails. Use
+`<Repository> sprint <target>, <Mon D>`, such as
+`Free-skills sprint #100, Dec 19`. The target is the trackers or units that
+the request names, or nothing when it names none, as in
+`Free-skills sprint, Dec 19`. A thread that already has a sprint title keeps
+it. One with a standup title gets the sprint title.
 
 ## The Target
 
