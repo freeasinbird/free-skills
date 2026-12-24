@@ -379,7 +379,25 @@ candidate too. Removal deletes files, ignored ones included.
    each PR that stopped `head-worktree-present`.
 
 `--base '<ref>'` names the base when `refs/remotes/origin/HEAD` doesn't, and
-`--caller-dir '<dir>'` keeps the worktree that holds `<dir>`.
+`--caller-dir '<dir>'` keeps the worktree that holds `<dir>`. Pass
+`--repo '<host/owner/name>'` to verify rebased merged PR heads through
+`gh api graphql`. With explicit `--repo`, missing `gh` exits 69, and any
+failed or malformed forge read stops with `LOOKUP_FAILED` (exit 4) before
+removal runs.
+
+When `--repo` is omitted in sweep modes, the script infers `host/owner/name`
+from the base remote's single credential-free HTTPS, SSH, or SCP URL with a
+dotted host. Local paths, dotless SSH aliases, credential-bearing or
+multi-URL remotes, and missing `gh` skip forge lookups silently. A failed
+inferred lookup keeps the branch `unmerged`, while a malformed payload still
+exits 4.
+
+A non-ancestor branch counts as landed only when a merged, same-repository PR
+lists that exact tip as `headRefOid` or a `HeadRefForcePushedEvent` commit
+and its merge commit is in the base. Under `--remove-head` with `--repo`, a
+differing tip qualifies only when a merged, same-repository PR at
+`--head-oid` lists it in that timeline.
+
 `--remove-head '<branch>' --head-oid '<oid>' --disposables-at '<oid>'` is
 merge-cleanup.sh's own call; never run it by hand. `--help` gives the
 candidate rules, the `.worktree-disposables` file's grammar (read at the base

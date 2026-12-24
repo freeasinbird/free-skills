@@ -43,6 +43,10 @@
 # The bare-repository and .GIT cases were run against the pre-#437 sweep at
 # fabd2ed (-name .git only) and against own_star_ignored() without its bare
 # and case-variant .git guards.
+# The former-head forge-proof cases test --repo validation, remote inference,
+# GraphQL PR and timeline pagination, OID validation, caching across pass 1
+# and pass 2 rechecks, and fail-closed handling of offline/error/malformed
+# responses against an offline gh shim that applies the script's own --jq.
 #
 # Usage: test-merge-cleanup-sweep.sh
 # Exit codes: 0 all passed, 1 a case failed.
@@ -1941,6 +1945,682 @@ if git init -q --ref-format=reftable "$TMP/reftable-probe" 2>/dev/null; then
   want_out "\"worktree_refs\":[\"refs/bisect/bad\",\"refs/worktree/keep\"],\"reflog_commits\":[\"$WIP\"]"
   want_kept "$WT"
 fi
+
+# --- former-head forge proofs --------------------------------------------------
+
+GH_SHIMD="$TMP/gh-shim"
+mkdir -p "$GH_SHIMD"
+printf '#!/bin/sh\nexit 0\n' > "$GH_SHIMD/sleep"
+cat > "$GH_SHIMD/gh" <<'GH_SHIM'
+#!/usr/bin/env bash
+set -u
+{ printf '%s' "$*" | tr '\n' ' '; echo; } >> "$GH_FIX/calls.log"
+printf 'GH_DEBUG=%s GODEBUG=%s\n' "${GH_DEBUG-UNSET}" "${GODEBUG-UNSET}" >> "$GH_FIX/env.log"
+if [ -f "$GH_FIX/fail-left" ]; then
+  left=$(cat "$GH_FIX/fail-left")
+  if [ "$left" -gt 0 ]; then
+    echo $((left - 1)) > "$GH_FIX/fail-left"
+    if [ -s "$GH_FIX/fail-stderr" ]; then
+      cat "$GH_FIX/fail-stderr" >&2
+    else
+      echo "gh: simulated error" >&2
+    fi
+    exit 1
+  fi
+fi
+if [ -f "$GH_FIX/raw-out" ]; then
+  cat "$GH_FIX/raw-out"
+  exit 0
+fi
+[ "${1:-}" = api ] || { echo "unexpected gh command: $*" >&2; exit 1; }
+shift
+host="" jqf="" owner="" name="" head_ref="" number="" query="" paginate=false
+saw_graphql=false prev=""
+for arg in "$@"; do
+  case "$prev" in
+    --hostname) host="$arg"; prev=""; continue ;;
+    --jq) jqf="$arg"; prev=""; continue ;;
+    -f | -F)
+      case "$arg" in
+        owner=*) owner="${arg#*=}" ;;
+        name=*) name="${arg#*=}" ;;
+        headRefName=*) head_ref="${arg#*=}" ;;
+        number=*) number="${arg#*=}" ;;
+        query=*) query="${arg#*=}" ;;
+      esac
+      prev=""; continue
+      ;;
+  esac
+  case "$arg" in
+    --hostname | --jq | -f | -F) prev="$arg" ;;
+    --paginate) paginate=true ;;
+    graphql) saw_graphql=true ;;
+  esac
+done
+[ "$saw_graphql" = true ] || { echo "expected graphql" >&2; exit 1; }
+if [ -n "${GH_EXPECT_HOST:-}" ] && [ "$host" != "$GH_EXPECT_HOST" ]; then
+  echo "unexpected host '$host', expected '$GH_EXPECT_HOST'" >&2; exit 1
+fi
+if [ -n "${GH_EXPECT_OWNER:-}" ] && [ "$owner" != "$GH_EXPECT_OWNER" ]; then
+  echo "unexpected owner '$owner', expected '$GH_EXPECT_OWNER'" >&2; exit 1
+fi
+if [ -n "${GH_EXPECT_NAME:-}" ] && [ "$name" != "$GH_EXPECT_NAME" ]; then
+  echo "unexpected name '$name', expected '$GH_EXPECT_NAME'" >&2; exit 1
+fi
+if [ -n "$head_ref" ]; then
+  case "$query" in
+    *'more: pageInfo { hasNextPage }'*) ;;
+    *) echo "PR query must alias nested pageInfo as more" >&2; exit 1 ;;
+  esac
+  safe=$(printf '%s' "$head_ref" | tr '/' '~')
+  found=false
+  for page in "$GH_FIX/pr.$safe".*.json; do
+    [ -f "$page" ] || continue
+    found=true
+    jq -r "$jqf" "$page" || exit 1
+    [ "$paginate" = true ] || break
+  done
+  if [ "$found" = false ]; then
+    printf '{"data":{"repository":{"pullRequests":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}}}}\n' \
+      | jq -r "$jqf" || exit 1
+  fi
+  exit 0
+fi
+if [ -n "$number" ]; then
+  found=false
+  for page in "$GH_FIX/tl.$number".*.json; do
+    [ -f "$page" ] || continue
+    found=true
+    jq -r "$jqf" "$page" || exit 1
+    [ "$paginate" = true ] || break
+  done
+  [ "$found" = true ] || { echo "gh: Could not resolve to a PullRequest with the number of $number." >&2; exit 1; }
+  exit 0
+fi
+echo "unexpected graphql variables" >&2
+exit 1
+GH_SHIM
+chmod +x "$GH_SHIMD/gh" "$GH_SHIMD/sleep"
+
+gh_setup() {
+  GH_FIX="$SCEN/gh-fix"
+  mkdir -p "$GH_FIX"
+  : > "$GH_FIX/calls.log"
+  : > "$GH_FIX/env.log"
+  export GH_FIX
+  export GH_EXPECT_HOST="${1:-github.invalid}"
+  export GH_EXPECT_OWNER="${2:-acme}"
+  export GH_EXPECT_NAME="${3:-app}"
+}
+
+gh_run() { # gh_run <args...>: run sweep with gh shim first on PATH
+  OUT=$(cd "$REPO" && PATH="$GH_SHIMD:$PATH" "$SUT" "$@" 2>&1)
+  RC=$?
+}
+
+gh_calls() {
+  local n
+  n=$(wc -l < "$GH_FIX/calls.log" | tr -d ' ')
+  if [ "$n" -eq "$1" ]; then ok; else bad "$n gh calls, wanted $1 (calls: $(cat "$GH_FIX/calls.log"))"; fi
+}
+
+# rebase_land <branch> <pr_num>: advance main, rebase a copy of <branch> onto
+# main without moving <branch>'s local ref/worktree, merge the rebased commit
+# into main with --no-ff, and sync origin/main. Sets OLD_TIP, REBASED_TIP, MERGE_OID.
+rebase_land() {
+  local br="$1" pr="$2"
+  OLD_TIP=$(git -C "$REPO" rev-parse "refs/heads/$br")
+  printf 'main-advance-%s\n' "$pr" > "$REPO/main-$pr.txt"
+  G "$REPO" add "main-$pr.txt"
+  G "$REPO" commit -m "main advances before #$pr"
+  G "$REPO" checkout -q -b "_rebased_$br" "$br"
+  G "$REPO" rebase main
+  REBASED_TIP=$(git -C "$REPO" rev-parse HEAD)
+  G "$REPO" checkout -q main
+  G "$REPO" merge --no-ff -m "Merge $br (#$pr)" "_rebased_$br"
+  MERGE_OID=$(git -C "$REPO" rev-parse main)
+  G "$REPO" branch -D "_rebased_$br"
+  sync_origin
+}
+
+# write_pr_page <branch> <page_num> <json_nodes_array> [has_next_page]
+write_pr_page() {
+  local safe has_next="${4:-false}"
+  safe=$(printf '%s' "$1" | tr '/' '~')
+  jq -n --argjson nodes "$3" --argjson next "$has_next" \
+    '{data:{repository:{pullRequests:{pageInfo:{hasNextPage:$next,endCursor:(if $next then "c1" else null end)},nodes:$nodes}}}}' \
+    > "$GH_FIX/pr.$safe.$2.json"
+}
+
+# write_tl_page <pr_num> <page_num> <json_nodes_array> [has_next_page]
+write_tl_page() {
+  local has_next="${4:-false}"
+  jq -n --argjson nodes "$3" --argjson next "$has_next" \
+    '{data:{repository:{pullRequest:{timelineItems:{pageInfo:{hasNextPage:$next,endCursor:(if $next then "c1" else null end)},nodes:$nodes}}}}}' \
+    > "$GH_FIX/tl.$1.$2.json"
+}
+
+# pr_node <num> <head_oid> <cross_repo> <merged_at_json> <merge_oid_json> <events_json> [more_tl]
+pr_node() {
+  local more="${7:-false}"
+  jq -cn --argjson num "$1" --arg head "$2" --argjson cross "$3" \
+    --argjson merged "$4" --argjson moid "$5" --argjson evs "$6" --argjson more "$more" \
+    '{number:$num, headRefOid:$head, isCrossRepository:$cross, mergedAt:$merged,
+      mergeCommit:(if $moid == null then null else {oid:$moid} end),
+      timelineItems:{more:{hasNextPage:$more}, nodes:$evs}}'
+}
+
+# ev_node <before_oid_or_null_json> <after_oid_or_null_json>
+ev_node() {
+  jq -cn --argjson b "$1" --argjson a "$2" \
+    '{beforeCommit:(if $b == null then null else {oid:$b} end),
+      afterCommit:(if $a == null then null else {oid:$a} end)}'
+}
+
+scenario "rebased-and-merged PR worktree is recognized in dry-run, --remove, and --remove-landed"
+gh_setup
+rebase_land feat 42
+EV=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+NODE=$(pr_node 42 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV]")
+write_pr_page feat 1 "[$NODE]"
+gh_run --repo github.invalid/acme/app
+want_rc 0
+want_out 'WORKTREE clean {"path":"'"$WT"'","branch":"refs/heads/feat","merge":{"oid":"'"$MERGE_OID"'","subject":"Merge feat (#42)"},"former_head_pr":42,"state":"clean"'
+want_out '"reason":"dry run"'
+want_kept "$WT"
+gh_calls 1
+
+: > "$GH_FIX/calls.log"
+gh_run --repo github.invalid/acme/app --remove-landed
+want_rc 0
+want_out 'WORKTREE removed {"path":"'"$WT"'","branch":"refs/heads/feat","merge":{"oid":"'"$MERGE_OID"'","subject":"Merge feat (#42)"},"former_head_pr":42,"state":"clean"'
+want_removed "$WT"
+# Pass 2 recheck hits the (branch, tip) cache and makes no second gh call.
+gh_calls 1
+
+scenario "rebased-and-merged PR worktree is removed under --remove and dirty former head only with --remove-dirty"
+gh_setup
+rebase_land feat 43
+EV=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+NODE=$(pr_node 43 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV]")
+write_pr_page feat 1 "[$NODE]"
+printf 'scratch\n' > "$WT/scratch.txt"
+gh_run --repo github.invalid/acme/app --remove
+want_rc 0
+want_out 'WORKTREE dirty {"path":"'"$WT"'"'
+want_out '"former_head_pr":43,"state":"dirty"'
+want_kept "$WT"
+gh_run --repo github.invalid/acme/app --remove-landed
+want_rc 0
+want_out 'WORKTREE dirty {"path":"'"$WT"'"'
+want_kept "$WT"
+gh_run --repo github.invalid/acme/app --remove --remove-dirty
+want_rc 0
+want_out 'WORKTREE removed {"path":"'"$WT"'"'
+want_out '"former_head_pr":43'
+want_removed "$WT"
+
+scenario "rebased-and-merged clean worktree is removed under --remove"
+gh_setup
+rebase_land feat 44
+EV=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+NODE=$(pr_node 44 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV]")
+write_pr_page feat 1 "[$NODE]"
+gh_run --repo github.invalid/acme/app --remove
+want_rc 0
+want_out 'WORKTREE removed {"path":"'"$WT"'"'
+want_out '"former_head_pr":44'
+want_removed "$WT"
+
+scenario "squash-merged PR worktree matching headRefOid is recognized as landed"
+gh_setup
+OLD_TIP=$(git -C "$REPO" rev-parse refs/heads/feat)
+G "$REPO" merge --squash feat
+G "$REPO" commit -m "Squash feat (#45)"
+MERGE_OID=$(git -C "$REPO" rev-parse main)
+sync_origin
+NODE=$(pr_node 45 "$OLD_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" '[]')
+write_pr_page feat 1 "[$NODE]"
+gh_run --repo github.invalid/acme/app --remove-landed
+want_rc 0
+want_out 'WORKTREE removed {"path":"'"$WT"'"'
+want_out '"former_head_pr":45'
+want_removed "$WT"
+
+scenario "--remove-head with --repo recognizes a former head of the pinned PR, and without --repo keeps moved"
+gh_setup
+rebase_land feat 46
+G "$REPO" remote add origin "https://github.invalid/acme/app.git"
+EV=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+NODE=$(pr_node 46 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV]")
+write_pr_page feat 1 "[$NODE]"
+# Without --repo, --remove-head must NOT infer origin and must keep moved.
+gh_run --remove-head feat --head-oid "$REBASED_TIP"
+want_rc 0
+want_out 'WORKTREE moved {"path":"'"$WT"'"'
+want_kept "$WT"
+gh_calls 0
+# With --repo, a PR with a different headRefOid does not match.
+OTHER_OID=$(printf '%040x' 999)
+gh_run --remove-head feat --head-oid "$OTHER_OID" --repo github.invalid/acme/app
+want_rc 0
+want_out 'WORKTREE moved {"path":"'"$WT"'"'
+want_kept "$WT"
+# With --repo and matching headRefOid, a dirty worktree is still kept.
+printf 'dirty\n' > "$WT/dirty.txt"
+gh_run --remove-head feat --head-oid "$REBASED_TIP" --repo github.invalid/acme/app
+want_rc 0
+want_out 'WORKTREE dirty {"path":"'"$WT"'"'
+want_out '"former_head_pr":46,"state":"dirty"'
+want_kept "$WT"
+rm -f "$WT/dirty.txt"
+# Clean worktree at former head of pinned PR is removed.
+: > "$GH_FIX/calls.log"
+gh_run --remove-head feat --head-oid "$REBASED_TIP" --repo github.invalid/acme/app
+want_rc 0
+want_out 'WORKTREE removed {"path":"'"$WT"'"'
+want_out '"former_head_pr":46,"state":"clean"'
+want_removed "$WT"
+gh_calls 1
+
+scenario "multi-rebase chain matches both beforeCommit and afterCommit across force pushes"
+gh_setup
+rebase_land feat 47
+MID_OID=$(printf '%040x' 101)
+EV1=$(ev_node "\"$OLD_TIP\"" "\"$MID_OID\"")
+EV2=$(ev_node "\"$MID_OID\"" "\"$REBASED_TIP\"")
+NODE=$(pr_node 47 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV1,$EV2]")
+write_pr_page feat 1 "[$NODE]"
+gh_run --repo github.invalid/acme/app --remove-landed
+want_rc 0
+want_out '"former_head_pr":47'
+want_removed "$WT"
+
+scenario "afterCommit on an intermediate force push matches when beforeCommit is different"
+gh_setup
+rebase_land feat 48
+EARLIER_OID=$(printf '%040x' 102)
+EV1=$(ev_node "\"$EARLIER_OID\"" "\"$OLD_TIP\"")
+EV2=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+NODE=$(pr_node 48 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV1,$EV2]")
+write_pr_page feat 1 "[$NODE]"
+gh_run --repo github.invalid/acme/app --remove-landed
+want_rc 0
+want_out '"former_head_pr":48'
+want_removed "$WT"
+
+scenario "paginated PR lists find a matching merged PR on page 2"
+gh_setup
+rebase_land feat 49
+UNRELATED=$(printf '%040x' 201)
+NODE1=$(pr_node 99 "$UNRELATED" false '"2026-12-21T00:00:00Z"' "\"$UNRELATED\"" '[]')
+EV=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+NODE2=$(pr_node 49 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV]")
+write_pr_page feat 1 "[$NODE1]" true
+write_pr_page feat 2 "[$NODE2]" false
+gh_run --repo github.invalid/acme/app --remove-landed
+want_rc 0
+want_out '"former_head_pr":49'
+want_removed "$WT"
+
+scenario "paginated force-push timeline finds a match on page 2 and validates all pages"
+gh_setup
+rebase_land feat 50
+DUMMY1=$(printf '%040x' 301)
+DUMMY2=$(printf '%040x' 302)
+EV1=$(ev_node "\"$DUMMY1\"" "\"$DUMMY2\"")
+EV2=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+NODE=$(pr_node 50 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV1]" true)
+write_pr_page feat 1 "[$NODE]"
+write_tl_page 50 1 "[$EV1]" true
+write_tl_page 50 2 "[$EV2]" false
+gh_run --repo github.invalid/acme/app --remove-landed
+want_rc 0
+want_out '"former_head_pr":50'
+want_removed "$WT"
+# 1 call for PRs + 1 call for paginated timeline; pass 2 hits cache.
+gh_calls 2
+
+scenario "malformed OID on page 2 of paginated timeline fails with LOOKUP_FAILED even if page 1 matched"
+gh_setup
+rebase_land feat 51
+EV1=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+EV_BAD=$(ev_node '"not-a-valid-oid"' 'null')
+NODE=$(pr_node 51 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV1]" true)
+write_pr_page feat 1 "[$NODE]"
+write_tl_page 51 1 "[$EV1]" true
+write_tl_page 51 2 "[$EV_BAD]" false
+gh_run --repo github.invalid/acme/app --remove-landed
+want_rc 4
+want_out 'LOOKUP_FAILED former-head'
+want_kept "$WT"
+
+scenario "inferred remote URLs work for HTTPS, SSH, and SCP with dotted host"
+for remote_url in \
+  "https://github.invalid/acme/app.git" \
+  "https://github.invalid/acme/app" \
+  "ssh://git@github.invalid/acme/app.git" \
+  "git@github.invalid:acme/app.git" \
+  "github.invalid:acme/app.git"
+do
+  scenario "inferred remote $remote_url resolves host/owner/name"
+  gh_setup
+  G "$REPO" remote add origin "$remote_url"
+  rebase_land feat 52
+  EV=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+  NODE=$(pr_node 52 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV]")
+  write_pr_page feat 1 "[$NODE]"
+  gh_run --remove-landed
+  want_rc 0
+  want_out '"former_head_pr":52'
+  want_removed "$WT"
+  gh_calls 1
+done
+
+scenario "extra local commits after a former head stay unmerged and are kept"
+gh_setup
+rebase_land feat 53
+printf 'extra\n' > "$WT/extra.txt"
+G "$WT" add extra.txt
+G "$WT" commit -m "unmerged follow-up commit"
+EV=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+NODE=$(pr_node 53 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV]")
+write_pr_page feat 1 "[$NODE]"
+gh_run --repo github.invalid/acme/app --remove --remove-dirty
+want_rc 0
+want_out 'WORKTREE unmerged {"path":"'"$WT"'"'
+want_kept "$WT"
+
+scenario "commit earlier than a former head stays unmerged and is kept"
+gh_setup
+printf 'f2\n' > "$WT/f2.txt"
+G "$WT" add f2.txt
+G "$WT" commit -m "second commit"
+rebase_land feat 54
+# Reset local branch back one commit (earlier than OLD_TIP, never pushed).
+G "$WT" reset --hard HEAD~1
+EV=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+NODE=$(pr_node 54 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV]")
+write_pr_page feat 1 "[$NODE]"
+gh_run --repo github.invalid/acme/app --remove --remove-dirty
+want_rc 0
+want_out 'WORKTREE unmerged {"path":"'"$WT"'"'
+want_kept "$WT"
+
+scenario "cross-repository fork PR stays unmerged and is kept"
+gh_setup
+rebase_land feat 55
+EV=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+NODE=$(pr_node 55 "$REBASED_TIP" true '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV]")
+write_pr_page feat 1 "[$NODE]"
+gh_run --repo github.invalid/acme/app --remove --remove-dirty
+want_rc 0
+want_out 'WORKTREE unmerged {"path":"'"$WT"'"'
+want_kept "$WT"
+
+scenario "PR with null mergedAt stays unmerged and is kept"
+gh_setup
+rebase_land feat 56
+EV=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+NODE=$(pr_node 56 "$REBASED_TIP" false 'null' "\"$MERGE_OID\"" "[$EV]")
+write_pr_page feat 1 "[$NODE]"
+gh_run --repo github.invalid/acme/app --remove --remove-dirty
+want_rc 0
+want_out 'WORKTREE unmerged {"path":"'"$WT"'"'
+want_kept "$WT"
+
+scenario "PR merged into another branch outside BASE_OID stays unmerged and is kept"
+gh_setup
+OLD_TIP=$(git -C "$REPO" rev-parse refs/heads/feat)
+G "$REPO" checkout -q -b other-base main
+printf 'other\n' > "$REPO/other.txt"
+G "$REPO" add other.txt
+G "$REPO" commit -m "other base"
+G "$REPO" checkout -q -b _rebased_feat feat
+G "$REPO" rebase other-base
+REBASED_TIP=$(git -C "$REPO" rev-parse HEAD)
+G "$REPO" checkout -q other-base
+G "$REPO" merge --no-ff -m "Merge feat into other-base (#57)" _rebased_feat
+OTHER_MERGE=$(git -C "$REPO" rev-parse other-base)
+G "$REPO" checkout -q main
+G "$REPO" branch -D _rebased_feat
+EV=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+NODE=$(pr_node 57 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$OTHER_MERGE\"" "[$EV]")
+write_pr_page feat 1 "[$NODE]"
+gh_run --repo github.invalid/acme/app --remove --remove-dirty
+want_rc 0
+want_out 'WORKTREE unmerged {"path":"'"$WT"'"'
+want_kept "$WT"
+
+scenario "PR whose mergeCommit is unfetched locally stays unmerged without LOOKUP_FAILED"
+gh_setup
+OLD_TIP=$(git -C "$REPO" rev-parse refs/heads/feat)
+UNFETCHED_MERGE=$(printf '%040x' 404)
+REBASED_TIP=$(printf '%040x' 405)
+EV=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+NODE=$(pr_node 58 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$UNFETCHED_MERGE\"" "[$EV]")
+write_pr_page feat 1 "[$NODE]"
+gh_run --repo github.invalid/acme/app --remove-landed
+want_rc 0
+want_out 'WORKTREE unmerged {"path":"'"$WT"'"'
+want_kept "$WT"
+
+scenario "force-push event with null beforeCommit fails closed and keeps worktree"
+gh_setup
+rebase_land feat 59
+EV=$(ev_node 'null' "\"$REBASED_TIP\"")
+NODE=$(pr_node 59 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV]")
+write_pr_page feat 1 "[$NODE]"
+gh_run --repo github.invalid/acme/app --remove-landed
+want_rc 0
+want_out 'WORKTREE unmerged {"path":"'"$WT"'"'
+want_kept "$WT"
+
+scenario "locked worktree at a former head is kept under --remove-landed and --remove --remove-dirty"
+gh_setup
+rebase_land feat 60
+G "$REPO" worktree lock "$WT"
+EV=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+NODE=$(pr_node 60 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV]")
+write_pr_page feat 1 "[$NODE]"
+gh_run --repo github.invalid/acme/app --remove-landed
+want_rc 0
+want_out 'WORKTREE locked {"path":"'"$WT"'"'
+want_kept "$WT"
+gh_calls 0
+gh_run --repo github.invalid/acme/app --remove --remove-dirty
+want_rc 0
+want_out 'WORKTREE locked {"path":"'"$WT"'"'
+want_kept "$WT"
+
+scenario "concurrent commit between pass 1 and pass 2 recheck misses cache and keeps former-head worktree"
+gh_setup
+G "$REPO" worktree add -b feat2 "$SCEN/wt2"
+printf 'f2\n' > "$SCEN/wt2/f2.txt"
+G "$SCEN/wt2" add f2.txt
+G "$SCEN/wt2" commit -m "feat2 work"
+rebase_land feat 61
+OLD1="$OLD_TIP" REB1="$REBASED_TIP" MERGE1="$MERGE_OID"
+rebase_land feat2 62
+OLD2="$OLD_TIP" REB2="$REBASED_TIP" MERGE2="$MERGE_OID"
+EV1=$(ev_node "\"$OLD1\"" "\"$REB1\"")
+NODE1=$(pr_node 61 "$REB1" false '"2026-12-20T12:00:00Z"' "\"$MERGE1\"" "[$EV1]")
+write_pr_page feat 1 "[$NODE1]"
+EV2=$(ev_node "\"$OLD2\"" "\"$REB2\"")
+NODE2=$(pr_node 62 "$REB2" false '"2026-12-20T12:00:00Z"' "\"$MERGE2\"" "[$EV2]")
+write_pr_page feat2 1 "[$NODE2]"
+shim '"$REAL_GIT" -C "$1" commit --allow-empty -qm "concurrent work"'
+OUT=$(cd "$REPO" && PATH="$SCEN/bin:$GH_SHIMD:$PATH" "$SUT" --repo github.invalid/acme/app --remove-landed 2>&1)
+RC=$?
+want_rc 0
+want_out 'changed since the first pass:'
+want_out 'WORKTREE unmerged {"path":"'"$SCEN/wt2"'"'
+want_removed "$WT"
+want_kept "$SCEN/wt2"
+
+scenario "explicit --repo lookup failure exits 4 before removing an ancestor-merged sibling"
+gh_setup
+G "$REPO" worktree add -b anc "$SCEN/anc"
+printf 'anc\n' > "$SCEN/anc/anc.txt"
+G "$SCEN/anc" add anc.txt
+G "$SCEN/anc" commit -m "anc work"
+land anc
+echo 10 > "$GH_FIX/fail-left"
+echo "gh: Not Found (HTTP 404)" > "$GH_FIX/fail-stderr"
+gh_run --repo github.invalid/acme/app --remove-landed
+want_rc 4
+want_out 'LOOKUP_FAILED former-head'
+want_kept "$WT"
+want_kept "$SCEN/anc"
+# Permanent HTTP 404 is not retried.
+gh_calls 1
+
+scenario "transient gh error retries and succeeds on third attempt"
+gh_setup
+rebase_land feat 63
+EV=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+NODE=$(pr_node 63 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV]")
+write_pr_page feat 1 "[$NODE]"
+echo 2 > "$GH_FIX/fail-left"
+echo "gh: HTTP 502 Bad Gateway" > "$GH_FIX/fail-stderr"
+gh_run --repo github.invalid/acme/app --remove-landed
+want_rc 0
+want_out '"former_head_pr":63'
+want_removed "$WT"
+gh_calls 3
+
+scenario "malformed OID exits 4 in both explicit --repo and inferred-remote modes before any removal"
+for bad_oid in "not-a-sha" "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" "0123456789abcdef0123456789abcdef0123456" "-"; do
+  scenario "malformed beforeCommit oid '$bad_oid' exits 4 under inferred remote"
+  gh_setup
+  G "$REPO" remote add origin "https://github.invalid/acme/app.git"
+  G "$REPO" worktree add -b anc "$SCEN/anc"
+  printf 'anc\n' > "$SCEN/anc/anc.txt"
+  G "$SCEN/anc" add anc.txt
+  G "$SCEN/anc" commit -m "anc work"
+  land anc
+  rebase_land feat 64
+  EV=$(ev_node "\"$bad_oid\"" "\"$REBASED_TIP\"")
+  NODE=$(pr_node 64 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV]")
+  write_pr_page feat 1 "[$NODE]"
+  gh_run --remove-landed
+  want_rc 4
+  want_out 'LOOKUP_FAILED former-head'
+  want_kept "$WT"
+  want_kept "$SCEN/anc"
+done
+
+scenario "non-object JSON payload exits 4 under inferred remote instead of treating it as unavailable"
+gh_setup
+G "$REPO" remote add origin "https://github.invalid/acme/app.git"
+printf '[]\n' > "$GH_FIX/pr.feat.1.json"
+gh_run --remove-landed
+want_rc 4
+want_out 'LOOKUP_FAILED former-head'
+want_kept "$WT"
+
+scenario "empty stdout from successful gh exits 4"
+gh_setup
+: > "$GH_FIX/raw-out"
+gh_run --repo github.invalid/acme/app
+want_rc 4
+want_out 'LOOKUP_FAILED former-head'
+
+scenario "inferred-remote gh failure keeps non-ancestor branch unmerged while removing ancestor-merged sibling"
+gh_setup
+G "$REPO" remote add origin "https://github.invalid/acme/app.git"
+G "$REPO" worktree add -b anc "$SCEN/anc"
+printf 'anc\n' > "$SCEN/anc/anc.txt"
+G "$SCEN/anc" add anc.txt
+G "$SCEN/anc" commit -m "anc work"
+land anc
+echo 10 > "$GH_FIX/fail-left"
+echo "HTTP 401: Bad credentials" > "$GH_FIX/fail-stderr"
+gh_run --remove-landed
+want_rc 0
+want_out 'WORKTREE unmerged {"path":"'"$WT"'"'
+want_out 'forge check unavailable'
+want_out 'WORKTREE removed {"path":"'"$SCEN/anc"'"'
+want_kept "$WT"
+want_removed "$SCEN/anc"
+gh_calls 1
+
+scenario "GH_DEBUG and GODEBUG http2debug are sanitized before calling gh"
+gh_setup
+rebase_land feat 65
+EV=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
+NODE=$(pr_node 65 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV]")
+write_pr_page feat 1 "[$NODE]"
+OUT=$(cd "$REPO" && PATH="$GH_SHIMD:$PATH" GH_DEBUG=api GODEBUG="http2debug=2,x509sha1=1" "$SUT" --repo github.invalid/acme/app 2>&1)
+RC=$?
+want_rc 0
+ENV_LINE=$(cat "$GH_FIX/env.log")
+if [ "$ENV_LINE" = "GH_DEBUG= GODEBUG=x509sha1=1" ]; then
+  ok
+else
+  bad "expected sanitized env 'GH_DEBUG= GODEBUG=x509sha1=1', got '$ENV_LINE'"
+fi
+
+scenario "credential-bearing, dotless-alias, local-path, and multi-URL remotes skip forge lookups silently"
+for skip_url in \
+  "https://ghp_secret123@github.invalid/acme/app.git" \
+  "https://user:s3cr3t@github.invalid/acme/app.git" \
+  "ssh://git:s3cr3t@github.invalid/acme/app.git" \
+  "git@gh-work:acme/app.git" \
+  "gh-work:acme/app.git" \
+  "ssh://git@gh-work/acme/app.git" \
+  "/tmp/local-bare.git" \
+  "../local-bare.git" \
+  "file:///tmp/local-bare.git" \
+  "http://github.invalid/acme/app.git" \
+  "https://bad-.host/acme/app.git" \
+  "https://bad.host-/acme/app.git"
+do
+  scenario "remote '$skip_url' skips gh silently without leaking credentials"
+  gh_setup
+  G "$REPO" remote add origin "$skip_url"
+  gh_run
+  want_rc 0
+  want_out 'WORKTREE unmerged {"path":"'"$WT"'"'
+  gh_calls 0
+  case "$OUT" in
+    *s3cr3t* | *ghp_secret123*) bad "credential leaked in output: $OUT" ;;
+    *) ok ;;
+  esac
+done
+
+scenario "multi-URL remote skips forge lookups silently"
+gh_setup
+G "$REPO" remote add origin "https://github.invalid/acme/app.git"
+G "$REPO" remote set-url --add origin "https://github.invalid/acme/mirror.git"
+gh_run
+want_rc 0
+want_out 'WORKTREE unmerged {"path":"'"$WT"'"'
+gh_calls 0
+
+scenario "explicit --repo rejects invalid values with exit 64 and missing gh with exit 69"
+gh_setup
+for bad_repo in "acme/app" "a/b/c/d" "-bad.host/acme/app" "bad..host/acme/app" ".bad/acme/app" "bad-.host/acme/app" "bad.host-/acme/app" "github.invalid/./app" "github.invalid/acme/.."; do
+  gh_run --repo "$bad_repo"
+  want_rc 64
+done
+gh_calls 0
+# Build a PATH containing git and core utilities, but no gh.
+NOGH="$SCEN/no-gh"
+mkdir -p "$NOGH"
+for tool in git bash env sed tr mktemp mkdir rm readlink tail grep find cmp sh dirname pwd wc cat; do
+  tpath=$(command -v "$tool" 2>/dev/null || true)
+  [ -n "$tpath" ] && ln -sf "$tpath" "$NOGH/$tool"
+done
+OUT=$(cd "$REPO" && PATH="$NOGH" "$SUT" --repo github.invalid/acme/app 2>&1)
+RC=$?
+want_rc 69
+# Without --repo, missing gh skips forge lookups silently and exits 0.
+G "$REPO" remote add origin "https://github.invalid/acme/app.git"
+OUT=$(cd "$REPO" && PATH="$NOGH" "$SUT" 2>&1)
+RC=$?
+want_rc 0
+want_out 'WORKTREE unmerged {"path":"'"$WT"'"'
 
 echo "merge-cleanup sweep matrix: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

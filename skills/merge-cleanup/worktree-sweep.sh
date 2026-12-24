@@ -7,10 +7,10 @@
 # and merge-cleanup runs only --remove-head, for the PR it cleans up.
 #
 # Usage:
-#   worktree-sweep.sh [--base <ref>] [--remove [--remove-dirty] | --remove-landed]
-#     [--caller-dir <dir>]
+#   worktree-sweep.sh [--base <ref>] [--repo <host/owner/name>]
+#     [--remove [--remove-dirty] | --remove-landed] [--caller-dir <dir>]
 #   worktree-sweep.sh --remove-head <branch> --head-oid <oid>
-#     [--disposables-at <oid>] [--caller-dir <dir>]
+#     [--repo <host/owner/name>] [--disposables-at <oid>] [--caller-dir <dir>]
 #   worktree-sweep.sh --help
 #
 #   --base <ref>     the ref a branch must be merged into. Default: the
@@ -19,6 +19,20 @@
 #                    worktrees merged since, and can still allow deleting
 #                    paths under a disposables entry the project has since
 #                    dropped.
+#   --repo <host/owner/name>
+#                    the GitHub or compatible GitHub Enterprise repository
+#                    queried through `gh api graphql` when a branch tip is
+#                    not an ancestor of the base (or differs from --head-oid
+#                    under --remove-head) to prove it is a head or former
+#                    head of a merged same-repository PR. Requires `gh` on
+#                    PATH (exit 69); any failed or malformed read stops the
+#                    run with LOOKUP_FAILED (exit 4) before any removal.
+#                    Omitted in sweep modes, inferred from the base remote's
+#                    single credential-free HTTPS, SSH, or SCP URL with a
+#                    dotted host (skipping silently on local paths, dotless
+#                    SSH aliases, multi-URL or credential-bearing remotes,
+#                    and missing `gh`). Omitted under --remove-head, no
+#                    forge lookup runs and a different tip stays moved.
 #   --remove         remove the clean candidates. Without it, nothing changes.
 #   --remove-dirty   with --remove, also remove the dirty candidates, deleting
 #                    the files the report lists. Alone, a usage error. This
@@ -32,12 +46,15 @@
 #                    --remove-dirty, a usage error.
 #   --remove-head <branch>
 #                    remove only the worktree on refs/heads/<branch>, and only
-#                    when it is clean and the branch is at --head-oid. The
-#                    caller vouches that <oid> is a merged PR's head, so no
-#                    base or ancestry test applies; merge-cleanup passes the
-#                    head it verified on the forge. Prints lines only for
-#                    worktrees on that branch. With --base, --remove,
-#                    --remove-dirty, or --remove-landed, a usage error.
+#                    when it is clean and the branch is at --head-oid (or,
+#                    with --repo, at a former head listed in the force-push
+#                    timeline of a merged same-repository PR on --repo whose
+#                    headRefOid equals --head-oid). The caller vouches that
+#                    <oid> is a merged PR's head, so no base or ancestry test
+#                    applies; merge-cleanup passes the head it verified on the
+#                    forge. Prints lines only for worktrees on that branch.
+#                    With --base, --remove, --remove-dirty, or
+#                    --remove-landed, a usage error.
 #   --head-oid <oid> the full object name the branch must be at. Required by
 #                    --remove-head, and a usage error without it.
 #   --disposables-at <oid>
@@ -54,7 +71,10 @@
 #                    one this runs in.
 #
 # A candidate is a linked worktree on a branch whose tip is an ancestor of the
-# base, or a detached worktree at land's <tmp>/land-wt.XXXXXX/wt template.
+# base, on a branch whose tip is proven through the forge to be a head or
+# former head of a merged same-repository PR whose merge commit is an ancestor
+# of the base, or a detached worktree at land's <tmp>/land-wt.XXXXXX/wt
+# template.
 # Never a candidate: the primary checkout, the worktree this runs in, a locked
 # worktree, one whose directory is gone (prunable), one that holds another
 # registered worktree, a submodule repository, populated or not, or a nested
@@ -88,8 +108,10 @@
 # holds-worktree, holds-submodule, holds-repository, base-branch, unmerged,
 # unresolved-branch, unreadable, redirected, detached-other, or, under
 # --remove-head, moved, or other-branch when a recheck finds it switched.
-# A candidate's line carries merge (the landing merge's oid and subject, or "none found"),
-# state, operation, unreferenced_head (a detached HEAD no ref holds, or null),
+# A candidate's line carries merge (the landing merge's oid and subject, or
+# "none found"), optional former_head_pr (the merged PR number when proven
+# through the forge, before state and reason), state, operation,
+# unreferenced_head (a detached HEAD no ref holds, or null),
 # the untracked, modified, ignored, flagged, and disposable paths removal
 # would delete, worktree_refs (resolvable refs/worktree/* and refs/bisect/*),
 # and reflog_commits (unreferenced commits reachable from post-HEAD reflog
@@ -108,7 +130,8 @@
 #                                  was attempted)
 #   4   LOOKUP_FAILED <what> {...} a read failed; nothing after it was removed
 #   64  usage on stderr            bad arguments
-#   69  note on stderr             git or the inventory missing, or not bash
+#   69  note on stderr             git, the inventory, or gh (with --repo)
+#                                  missing, or not bash
 #
 # Disposables. The project names the ignored paths removal may delete in
 # .worktree-disposables at the repository root, read at the pinned base
@@ -157,11 +180,11 @@ case "${1:-}" in
   --help | -h) [ $# -eq 1 ] || usage; sed -n '2,/^set -u$/p' "$0" | sed '$d'; exit 0 ;;
 esac
 
-BASE_OPT="" REMOVE=false REMOVE_DIRTY=false REMOVE_LANDED=false
+BASE_OPT="" REPO_OPT="" REMOVE=false REMOVE_DIRTY=false REMOVE_LANDED=false
 HEAD_BRANCH="" HEAD_OID_OPT="" DISPOSABLES_AT_OPT="" CALLER_OPT=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --remove-head | --head-oid | --disposables-at | --caller-dir)
+    --remove-head | --head-oid | --disposables-at | --caller-dir | --repo)
       [ $# -ge 2 ] || { echo "worktree-sweep.sh: $1 requires a value" >&2; usage; }
       case "$2" in
         '' | -*) echo "worktree-sweep.sh: $1 needs a value, not '$2'" >&2; usage ;;
@@ -171,6 +194,7 @@ while [ $# -gt 0 ]; do
         --head-oid) HEAD_OID_OPT="$2" ;;
         --disposables-at) DISPOSABLES_AT_OPT="$2" ;;
         --caller-dir) CALLER_OPT="$2" ;;
+        --repo) REPO_OPT="$2" ;;
       esac
       shift 2 ;;
     --base)
@@ -229,6 +253,33 @@ elif [ -n "$DISPOSABLES_AT_OPT" ]; then
   usage
 fi
 
+FORGE_HOST="" FORGE_OWNER="" FORGE_NAME="" FORGE_REPO=""
+FORGE_EXPLICIT=false FORGE_ENABLED=false
+if [ -n "$REPO_OPT" ]; then
+  case "$REPO_OPT" in
+    */*/*/* | *[!A-Za-z0-9._/-]*)
+      echo "worktree-sweep.sh: --repo must be host/owner/name" >&2; usage ;;
+    ?*/?*/?*) ;;
+    *) echo "worktree-sweep.sh: --repo must be host/owner/name" >&2; usage ;;
+  esac
+  FORGE_HOST="${REPO_OPT%%/*}"
+  FORGE_REPO="${REPO_OPT#*/}"
+  case "$FORGE_HOST" in
+    '' | *[!A-Za-z0-9.-]* | .* | -* | *- | *..* | *.-* | *-.* | *.)
+      echo "worktree-sweep.sh: --repo has an invalid host" >&2; usage ;;
+  esac
+  FORGE_OWNER="${FORGE_REPO%%/*}"
+  FORGE_NAME="${FORGE_REPO#*/}"
+  case "$FORGE_OWNER" in . | ..)
+    echo "worktree-sweep.sh: --repo has an invalid owner" >&2; usage ;;
+  esac
+  case "$FORGE_NAME" in . | ..)
+    echo "worktree-sweep.sh: --repo has an invalid repository name" >&2; usage ;;
+  esac
+  FORGE_EXPLICIT=true
+  FORGE_ENABLED=true
+fi
+
 command -v git >/dev/null 2>&1 \
   || { echo "worktree-sweep.sh: git is not on PATH" >&2; exit 69; }
 [ -n "${BASH_VERSION:-}" ] \
@@ -236,6 +287,10 @@ command -v git >/dev/null 2>&1 \
 INVENTORY="$(cd "$(dirname "$0")" && pwd)/worktree-inventory.sh"
 [ -x "$INVENTORY" ] \
   || { echo "worktree-sweep.sh: $INVENTORY is missing or not executable" >&2; exit 69; }
+if [ "$FORGE_EXPLICIT" = true ]; then
+  command -v gh >/dev/null 2>&1 \
+    || { echo "worktree-sweep.sh: gh (GitHub CLI) is not on PATH" >&2; exit 69; }
+fi
 
 utf8_len() { # utf8_len <string> <byte index>: copied from worktree-inventory.sh
   local LC_ALL=C s="$1" i="$2" n b b2 need lo hi k
@@ -375,7 +430,7 @@ fi
 # is the owner's checkout of the default branch, not a merged branch's. A
 # remote's name may hold a slash, so the longest configured remote that
 # prefixes the ref is the one stripped.
-BASE_BRANCH=""
+BASE_BRANCH="" BASE_REMOTE=""
 [ -z "$BASE_NAME" ] \
   || BASE_BRANCH=$(git rev-parse --symbolic-full-name "$BASE_NAME" 2>/dev/null) || BASE_BRANCH=""
 case "$BASE_BRANCH" in
@@ -388,6 +443,7 @@ case "$BASE_BRANCH" in
       esac
     done <<< "$remotes"
     if [ -n "$remote" ]; then
+      BASE_REMOTE="$remote"
       BASE_BRANCH="refs/heads/${BASE_BRANCH#"refs/remotes/$remote/"}"
     else
       BASE_BRANCH="refs/heads/${BASE_BRANCH#refs/remotes/*/}"
@@ -396,6 +452,445 @@ case "$BASE_BRANCH" in
   refs/heads/*) ;;
   *) BASE_BRANCH="" ;;
 esac
+
+infer_forge_repo() {
+  local remote="$1" raw urls url count=0 u
+  local rest authority userinfo host path owner name
+  [ -n "$remote" ] || return 1
+  raw=$(git config --null --get-all "remote.$remote.url" 2>/dev/null | LC_ALL=C tr '\000' x; printf x)
+  raw="${raw%x}"
+  case "$raw" in *$'\n'*) return 1 ;; esac
+  out_exact urls git remote get-url --all -- "$remote" || return 1
+  url=""
+  while IFS= read -r u; do
+    [ -n "$u" ] || return 1
+    count=$((count + 1))
+    [ "$count" -eq 1 ] || return 1
+    url="$u"
+  done <<< "$urls"
+  [ "$count" -eq 1 ] || return 1
+  case "$url" in
+    *[[:space:][:cntrl:]]*) return 1 ;;
+    [Hh][Tt][Tt][Pp][Ss]://*)
+      rest="${url#*://}"
+      case "$rest" in */*) ;; *) return 1 ;; esac
+      authority="${rest%%/*}"
+      path="${rest#*/}"
+      case "$authority" in *@*) return 1 ;; esac
+      host="$authority"
+      ;;
+    [Ss][Ss][Hh]://*)
+      rest="${url#*://}"
+      case "$rest" in */*) ;; *) return 1 ;; esac
+      authority="${rest%%/*}"
+      path="${rest#*/}"
+      case "$authority" in
+        *@*@*) return 1 ;;
+        *@*)
+          userinfo="${authority%%@*}"
+          host="${authority#*@}"
+          case "$userinfo" in '' | *:*) return 1 ;; esac
+          ;;
+        *) host="$authority" ;;
+      esac
+      ;;
+    *://*)
+      return 1
+      ;;
+    *:*)
+      authority="${url%%:*}"
+      path="${url#*:}"
+      case "$authority" in */*) return 1 ;; esac
+      case "$authority" in
+        *@*@*) return 1 ;;
+        *@*)
+          userinfo="${authority%%@*}"
+          host="${authority#*@}"
+          [ -n "$userinfo" ] || return 1
+          ;;
+        *) host="$authority" ;;
+      esac
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+  case "$host" in
+    *.*) ;;
+    *) return 1 ;;
+  esac
+  case "$host" in
+    '' | *[!A-Za-z0-9.-]* | .* | -* | *- | *..* | *.-* | *-.* | *.) return 1 ;;
+  esac
+  case "$path" in
+    /* | *:* | *\?* | *\#*) return 1 ;;
+    *.git) path="${path%.git}" ;;
+  esac
+  case "$path" in
+    */*/* | *[!A-Za-z0-9._/-]*) return 1 ;;
+    ?*/?*) ;;
+    *) return 1 ;;
+  esac
+  owner="${path%%/*}"
+  name="${path#*/}"
+  case "$owner" in . | ..) return 1 ;; esac
+  case "$name" in . | ..) return 1 ;; esac
+  FORGE_HOST=$(printf '%s' "$host" | tr 'A-Z' 'a-z')
+  FORGE_OWNER="$owner"
+  FORGE_NAME="$name"
+  FORGE_REPO="$owner/$name"
+  return 0
+}
+
+if [ "$FORGE_EXPLICIT" = false ] && [ "$MODE" != remove-head ] && [ -n "$BASE_REMOTE" ]; then
+  if command -v gh >/dev/null 2>&1 && infer_forge_repo "$BASE_REMOTE"; then
+    FORGE_ENABLED=true
+  fi
+fi
+
+TMPD=""
+cleanup_tmp() {
+  [ -z "$TMPD" ] || rm -rf -- "$TMPD"
+}
+trap cleanup_tmp EXIT
+
+GH_ERR="" GH_GODEBUG=""
+GH_READ_ATTEMPTS=3
+if [ "$FORGE_ENABLED" = true ]; then
+  TMPD=$(mktemp -d) || lookup_failed tmp "could not create a temporary directory"
+  GH_ERR="$TMPD/gh.err"
+  GH_GODEBUG=$(printf '%s' "${GODEBUG:-}" | sed -E 's/(^|,)[^,]*http2debug[^,]*//g; s/^,//')
+fi
+
+gh_err_permanent() {
+  grep -qi 'rate limit' "$GH_ERR" && return 1
+  grep -qE '\(HTTP (401|403|404|422)\)|^HTTP (401|403|404|422):|^(GraphQL|gh): Could not resolve to |not logged into|gh auth login' "$GH_ERR"
+}
+
+gh_read_to() {
+  local dest="$1" label="$2" attempt=1 rc
+  shift 2
+  while :; do
+    GH_DEBUG= GODEBUG="$GH_GODEBUG" gh "$@" </dev/null >"$dest" 2>"$GH_ERR" \
+      && { : > "$GH_ERR"; return 0; }
+    rc=$?
+    { [ "$attempt" -lt "$GH_READ_ATTEMPTS" ] && ! gh_err_permanent; } || return "$rc"
+    echo "worktree-sweep.sh: forge read failed (attempt $attempt of $GH_READ_ATTEMPTS): $label; retrying in ${attempt}s" >&2
+    sleep "$attempt"
+    attempt=$((attempt + 1))
+  done
+}
+
+is_hex40() {
+  case "$1" in
+    '' | *[!0-9a-f]*) return 1 ;;
+  esac
+  [ "${#1}" -eq 40 ]
+}
+
+is_pos_int() {
+  case "$1" in
+    '' | *[!0-9]* | 0*) return 1 ;;
+  esac
+  return 0
+}
+
+FH_CACHE_BRANCH=() FH_CACHE_TIP=() FH_CACHE_PR=() FH_CACHE_MERGE_JSON=() FH_CACHE_COUNT=0
+
+GQL_PR_QUERY='
+query($owner: String!, $name: String!, $headRefName: String!, $endCursor: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequests(
+      headRefName: $headRefName
+      states: [MERGED]
+      first: 100
+      after: $endCursor
+      orderBy: {field: UPDATED_AT, direction: DESC}
+    ) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        number
+        headRefOid
+        isCrossRepository
+        mergedAt
+        mergeCommit { oid }
+        timelineItems(first: 100, itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT]) {
+          more: pageInfo { hasNextPage }
+          nodes {
+            ... on HeadRefForcePushedEvent {
+              beforeCommit { oid }
+              afterCommit { oid }
+            }
+          }
+        }
+      }
+    }
+  }
+}'
+
+JQ_PR_FILTER='
+if type != "object"
+  or (.errors != null and .errors != [])
+  or (.data | type) != "object"
+  or (.data.repository | type) != "object"
+  or (.data.repository.pullRequests | type) != "object"
+  or (.data.repository.pullRequests.nodes | type) != "array"
+then "BAD"
+else
+  "PAGE",
+  (
+    .data.repository.pullRequests.nodes[]
+    | if type != "object" then "BAD"
+      else
+        (
+          [
+            "PR",
+            (if (.number | type) == "number" then (.number | tostring) else "BAD" end),
+            (if (.headRefOid | type) == "string" and (.headRefOid | length) > 0 then .headRefOid else "BAD" end),
+            (if (.isCrossRepository | type) == "boolean" then (.isCrossRepository | tostring) else "BAD" end),
+            (if (.mergedAt | type) == "string" and (.mergedAt | length) > 0 and .mergedAt != "-" then .mergedAt elif .mergedAt == null then "-" else "BAD" end),
+            (if .mergeCommit == null then "-" elif (.mergeCommit | type) == "object" and (.mergeCommit.oid | type) == "string" and (.mergeCommit.oid | length) > 0 and .mergeCommit.oid != "-" then .mergeCommit.oid else "BAD" end),
+            (if (.timelineItems | type) == "object" and (.timelineItems.more | type) == "object" and (.timelineItems.more.hasNextPage | type) == "boolean" then (.timelineItems.more.hasNextPage | tostring) else "BAD" end)
+          ] | @tsv
+        ),
+        (
+          if (.timelineItems | type) != "object" or (.timelineItems.nodes | type) != "array" then "BAD"
+          else
+            .timelineItems.nodes[]
+            | if type != "object" then "BAD"
+              else
+                [
+                  "EV",
+                  (if .beforeCommit == null then "-" elif (.beforeCommit | type) == "object" and (.beforeCommit.oid | type) == "string" and (.beforeCommit.oid | length) > 0 and .beforeCommit.oid != "-" then .beforeCommit.oid else "BAD" end),
+                  (if .afterCommit == null then "-" elif (.afterCommit | type) == "object" and (.afterCommit.oid | type) == "string" and (.afterCommit.oid | length) > 0 and .afterCommit.oid != "-" then .afterCommit.oid else "BAD" end)
+                ] | @tsv
+              end
+          end
+        )
+      end
+  )
+end'
+
+GQL_TIMELINE_QUERY='
+query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      timelineItems(
+        first: 100
+        after: $endCursor
+        itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT]
+      ) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          ... on HeadRefForcePushedEvent {
+            beforeCommit { oid }
+            afterCommit { oid }
+          }
+        }
+      }
+    }
+  }
+}'
+
+JQ_TIMELINE_FILTER='
+if type != "object"
+  or (.errors != null and .errors != [])
+  or (.data | type) != "object"
+  or (.data.repository | type) != "object"
+  or (.data.repository.pullRequest | type) != "object"
+  or (.data.repository.pullRequest.timelineItems | type) != "object"
+  or (.data.repository.pullRequest.timelineItems.nodes | type) != "array"
+then "BAD"
+else
+  "PAGE",
+  (
+    .data.repository.pullRequest.timelineItems.nodes[]
+    | if type != "object" then "BAD"
+      else
+        [
+          "EV",
+          (if .beforeCommit == null then "-" elif (.beforeCommit | type) == "object" and (.beforeCommit.oid | type) == "string" and (.beforeCommit.oid | length) > 0 and .beforeCommit.oid != "-" then .beforeCommit.oid else "BAD" end),
+          (if .afterCommit == null then "-" elif (.afterCommit | type) == "object" and (.afterCommit.oid | type) == "string" and (.afterCommit.oid | length) > 0 and .afterCommit.oid != "-" then .afterCommit.oid else "BAD" end)
+        ] | @tsv
+      end
+  )
+end'
+
+find_former_head_pr() {
+  local branch="$1" tip="$2" i line kind f1 f2 f3 f4 f5 f6 extra
+  local pr_file="$TMPD/pr.tsv" tl_file="$TMPD/tl.tsv"
+  local seen_page=false cur=-1 p rc tl_seen tl_match subject
+  local q_num=() q_head=() q_cross=() q_merged_at=() q_merge_oid=() q_more=() q_match=()
+  FH_PR="" FH_MERGE_JSON=""
+  is_hex40 "$tip" || return 1
+  for ((i = 0; i < FH_CACHE_COUNT; i++)); do
+    if [ "${FH_CACHE_BRANCH[i]}" = "$branch" ] && [ "${FH_CACHE_TIP[i]}" = "$tip" ]; then
+      FH_PR="${FH_CACHE_PR[i]}"
+      FH_MERGE_JSON="${FH_CACHE_MERGE_JSON[i]}"
+      return 0
+    fi
+  done
+  if ! gh_read_to "$pr_file" "merged PRs for $branch" \
+    api --hostname "$FORGE_HOST" graphql --paginate \
+    -f owner="$FORGE_OWNER" -f name="$FORGE_NAME" \
+    -f headRefName="$branch" -f query="$GQL_PR_QUERY" \
+    --jq "$JQ_PR_FILTER"; then
+    if [ "$FORGE_EXPLICIT" = true ]; then
+      lookup_failed former-head "could not query merged PRs for $branch on $FORGE_HOST/$FORGE_REPO"
+    fi
+    return 2
+  fi
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in
+      '' | *$'\r'* | $'\t'* | *$'\t' | *$'\t\t'*)
+        lookup_failed former-head "malformed line in merged PR response for $branch" ;;
+    esac
+    kind="" f1="" f2="" f3="" f4="" f5="" f6="" extra=""
+    IFS=$'\t' read -r kind f1 f2 f3 f4 f5 f6 extra <<< "$line"
+    case "$kind" in
+      PAGE)
+        [ -z "$f1" ] || lookup_failed former-head "malformed page marker in merged PR response for $branch"
+        seen_page=true
+        ;;
+      PR)
+        [ -n "$f1" ] && [ -n "$f2" ] && [ -n "$f3" ] && [ -n "$f4" ] && [ -n "$f5" ] && [ -n "$f6" ] && [ -z "$extra" ] \
+          || lookup_failed former-head "incomplete PR row in forge response for $branch"
+        is_pos_int "$f1" \
+          || lookup_failed former-head "malformed PR number '$f1' in forge response for $branch"
+        is_hex40 "$f2" \
+          || lookup_failed former-head "malformed headRefOid in forge response for PR #$f1"
+        case "$f3" in
+          true | false) ;;
+          *) lookup_failed former-head "malformed isCrossRepository in forge response for PR #$f1" ;;
+        esac
+        case "$f4" in
+          BAD | *[[:space:][:cntrl:]]*)
+            lookup_failed former-head "malformed mergedAt in forge response for PR #$f1" ;;
+        esac
+        if [ "$f5" != "-" ]; then
+          is_hex40 "$f5" \
+            || lookup_failed former-head "malformed mergeCommit oid in forge response for PR #$f1"
+        fi
+        case "$f6" in
+          true | false) ;;
+          *) lookup_failed former-head "malformed timeline pagination flag in forge response for PR #$f1" ;;
+        esac
+        cur=$((cur + 1))
+        q_num[cur]="$f1"
+        q_head[cur]="$f2"
+        q_cross[cur]="$f3"
+        q_merged_at[cur]="$f4"
+        q_merge_oid[cur]="$f5"
+        q_more[cur]="$f6"
+        q_match[cur]=false
+        if [ "$MODE" != remove-head ] && [ "$f2" = "$tip" ]; then
+          q_match[cur]=true
+        fi
+        ;;
+      EV)
+        [ "$cur" -ge 0 ] && [ -n "$f1" ] && [ -n "$f2" ] && [ -z "$f3" ] \
+          || lookup_failed former-head "malformed force-push event row in forge response for $branch"
+        if [ "$f1" != "-" ]; then
+          is_hex40 "$f1" \
+            || lookup_failed former-head "malformed beforeCommit oid in forge response for PR #${q_num[cur]}"
+        fi
+        if [ "$f2" != "-" ]; then
+          is_hex40 "$f2" \
+            || lookup_failed former-head "malformed afterCommit oid in forge response for PR #${q_num[cur]}"
+        fi
+        if [ "$f1" = "$tip" ] || [ "$f2" = "$tip" ]; then
+          q_match[cur]=true
+        fi
+        ;;
+      *)
+        lookup_failed former-head "unexpected record in forge response for $branch"
+        ;;
+    esac
+  done < "$pr_file"
+  [ "$seen_page" = true ] \
+    || lookup_failed former-head "empty forge response for $branch"
+  for ((p = 0; p <= cur; p++)); do
+    [ "${q_cross[p]}" = false ] || continue
+    [ "${q_merged_at[p]}" != "-" ] || continue
+    if [ "$MODE" = remove-head ]; then
+      [ "${q_head[p]}" = "$HEAD_OID_OPT" ] || continue
+    else
+      [ "${q_merge_oid[p]}" != "-" ] || continue
+      [ "$(git cat-file -t "${q_merge_oid[p]}" 2>/dev/null)" = commit ] || continue
+      git merge-base --is-ancestor "${q_merge_oid[p]}" "$BASE_OID" 2>/dev/null
+      rc=$?
+      case "$rc" in
+        0) ;;
+        1) continue ;;
+        *) lookup_failed merge-base "could not compare merge commit ${q_merge_oid[p]} with $BASE_NAME" ;;
+      esac
+    fi
+    if [ "${q_more[p]}" = true ]; then
+      if ! gh_read_to "$tl_file" "force-push timeline for PR #${q_num[p]}" \
+        api --hostname "$FORGE_HOST" graphql --paginate \
+        -f owner="$FORGE_OWNER" -f name="$FORGE_NAME" \
+        -F number="${q_num[p]}" -f query="$GQL_TIMELINE_QUERY" \
+        --jq "$JQ_TIMELINE_FILTER"; then
+        if [ "$FORGE_EXPLICIT" = true ]; then
+          lookup_failed former-head "could not read force-push timeline for PR #${q_num[p]}"
+        fi
+        return 2
+      fi
+      tl_seen=false tl_match=false
+      while IFS= read -r line || [ -n "$line" ]; do
+        case "$line" in
+          '' | *$'\r'* | $'\t'* | *$'\t' | *$'\t\t'*)
+            lookup_failed former-head "malformed line in force-push timeline for PR #${q_num[p]}" ;;
+        esac
+        kind="" f1="" f2="" f3=""
+        IFS=$'\t' read -r kind f1 f2 f3 <<< "$line"
+        case "$kind" in
+          PAGE)
+            [ -z "$f1" ] || lookup_failed former-head "malformed page marker in force-push timeline for PR #${q_num[p]}"
+            tl_seen=true
+            ;;
+          EV)
+            [ -n "$f1" ] && [ -n "$f2" ] && [ -z "$f3" ] \
+              || lookup_failed former-head "malformed force-push event row in timeline for PR #${q_num[p]}"
+            if [ "$f1" != "-" ]; then
+              is_hex40 "$f1" \
+                || lookup_failed former-head "malformed beforeCommit oid in timeline for PR #${q_num[p]}"
+            fi
+            if [ "$f2" != "-" ]; then
+              is_hex40 "$f2" \
+                || lookup_failed former-head "malformed afterCommit oid in timeline for PR #${q_num[p]}"
+            fi
+            if [ "$f1" = "$tip" ] || [ "$f2" = "$tip" ]; then
+              tl_match=true
+            fi
+            ;;
+          *)
+            lookup_failed former-head "unexpected record in force-push timeline for PR #${q_num[p]}"
+            ;;
+        esac
+      done < "$tl_file"
+      [ "$tl_seen" = true ] \
+        || lookup_failed former-head "empty force-push timeline response for PR #${q_num[p]}"
+      if [ "$tl_match" = true ]; then
+        q_match[p]=true
+      fi
+    fi
+    [ "${q_match[p]}" = true ] || continue
+    FH_PR="${q_num[p]}"
+    if [ "$MODE" != remove-head ]; then
+      out_exact subject git log -1 --format=%s "${q_merge_oid[p]}" \
+        || lookup_failed merge-log "could not read the subject of ${q_merge_oid[p]}"
+      FH_MERGE_JSON="{\"oid\":\"${q_merge_oid[p]}\",\"subject\":\"$(json_escape "$subject")\"}"
+    fi
+    FH_CACHE_BRANCH[FH_CACHE_COUNT]="$branch"
+    FH_CACHE_TIP[FH_CACHE_COUNT]="$tip"
+    FH_CACHE_PR[FH_CACHE_COUNT]="$FH_PR"
+    FH_CACHE_MERGE_JSON[FH_CACHE_COUNT]="$FH_MERGE_JSON"
+    FH_CACHE_COUNT=$((FH_CACHE_COUNT + 1))
+    return 0
+  done
+  return 1
+}
 
 # bad_entry <entry>: print why the grammar refuses it, or nothing. Literal
 # names only: a glob that matches more than intended deletes real work, and
@@ -1029,8 +1524,8 @@ holds_repository() { # holds_repository <path>: sets HELD to the first one
 # C_DETAIL, C_MERGE (empty for a detached one), C_LANDED (false for a
 # detached one), and C_DIRTY_OK: whether --remove-dirty may remove it.
 classify() { # classify <i>
-  local i="$1" path="${WT_PATH[$1]}" ref="${WT_BRANCH[$1]}" tip rc top head holder unref
-  C_CLASS="" C_REASON="" C_STATE="" C_DETAIL="" C_MERGE="" C_LANDED=false C_DIRTY_OK=false
+  local i="$1" path="${WT_PATH[$1]}" ref="${WT_BRANCH[$1]}" tip rc top head holder unref fh_rc
+  C_CLASS="" C_REASON="" C_STATE="" C_DETAIL="" C_MERGE="" C_FORMER_PR="" C_LANDED=false C_DIRTY_OK=false
   if [ "$MODE" = remove-head ] && [ "$ref" != "refs/heads/$HEAD_BRANCH" ]; then
     C_CLASS=other-branch C_REASON="it does not hold refs/heads/$HEAD_BRANCH"; return
   fi
@@ -1071,20 +1566,47 @@ classify() { # classify <i>
       fi
       if [ "$MODE" = remove-head ]; then
         # Commits past the merged head exist only here; the merge kept none
-        # of them.
+        # of them, unless --repo proves the local tip was a former head of
+        # the pinned PR.
         if [ "$tip" != "$HEAD_OID_OPT" ]; then
-          C_CLASS=moved C_REASON="$ref is at $tip, not the merged head $HEAD_OID_OPT"; return
+          if [ "$FORGE_ENABLED" = true ] && find_former_head_pr "${ref#refs/heads/}" "$tip"; then
+            C_FORMER_PR="$FH_PR"
+          else
+            C_CLASS=moved C_REASON="$ref is at $tip, not the merged head $HEAD_OID_OPT"; return
+          fi
         fi
       else
         git merge-base --is-ancestor "$tip" "$BASE_OID" 2>/dev/null
         rc=$?
         case "$rc" in
-          0) ;;
-          1) C_CLASS=unmerged C_REASON="$ref is not merged into $BASE_NAME"; return ;;
+          0)
+            find_landing "$tip"
+            C_DIRTY_OK="$C_LANDED"
+            ;;
+          1)
+            if [ "$FORGE_ENABLED" = true ]; then
+              fh_rc=0
+              find_former_head_pr "${ref#refs/heads/}" "$tip" || fh_rc=$?
+              case "$fh_rc" in
+                0)
+                  C_MERGE="$FH_MERGE_JSON"
+                  C_LANDED=true
+                  C_DIRTY_OK=true
+                  C_FORMER_PR="$FH_PR"
+                  ;;
+                2)
+                  C_CLASS=unmerged C_REASON="$ref is not merged into $BASE_NAME (forge check unavailable)"; return
+                  ;;
+                *)
+                  C_CLASS=unmerged C_REASON="$ref is not merged into $BASE_NAME"; return
+                  ;;
+              esac
+            else
+              C_CLASS=unmerged C_REASON="$ref is not merged into $BASE_NAME"; return
+            fi
+            ;;
           *) lookup_failed merge-base "could not compare $ref with $BASE_NAME" ;;
         esac
-        find_landing "$tip"
-        C_DIRTY_OK="$C_LANDED"
       fi
       ;;
     *)
@@ -1125,6 +1647,7 @@ emit() { # emit <disposition> <path> <ref> <reason or empty>: uses C_* for a can
   local line="{\"path\":\"$(json_escape "$2")\",\"branch\":$(branch_json "$3")"
   if [ "$C_CLASS" = candidate ]; then
     [ -z "$C_MERGE" ] || line+=",\"merge\":$C_MERGE"
+    [ -z "$C_FORMER_PR" ] || line+=",\"former_head_pr\":$C_FORMER_PR"
     line+=",\"state\":\"$C_STATE\",$C_DETAIL"
   fi
   [ -z "$4" ] || line+=",\"reason\":\"$(json_escape "$4")\""
@@ -1157,8 +1680,8 @@ for ((i = 0; i < WT_COUNT; i++)); do
   classify "$i"
   P_PATH[i]="${WT_PATH[i]}" P_REF[i]="${WT_BRANCH[i]}"
   P_CLASS[i]="$C_CLASS" P_REASON[i]="$C_REASON" P_STATE[i]="$C_STATE"
-  P_DETAIL[i]="$C_DETAIL" P_MERGE[i]="$C_MERGE" P_LANDED[i]="$C_LANDED"
-  P_DIRTY_OK[i]="$C_DIRTY_OK"
+  P_DETAIL[i]="$C_DETAIL" P_MERGE[i]="$C_MERGE" P_FORMER_PR[i]="$C_FORMER_PR"
+  P_LANDED[i]="$C_LANDED" P_DIRTY_OK[i]="$C_DIRTY_OK"
   if [ "$C_CLASS" = candidate ]; then
     N_CANDIDATES=$((N_CANDIDATES + 1))
     if [ "$C_STATE" = clean ]; then N_CLEAN=$((N_CLEAN + 1)); else N_DIRTY=$((N_DIRTY + 1)); fi
@@ -1177,7 +1700,8 @@ HALTED=""
 for ((i = 0; i < N_WORKTREES; i++)); do
   path="${P_PATH[i]}" ref="${P_REF[i]}"
   C_CLASS="${P_CLASS[i]}" C_STATE="${P_STATE[i]}" C_DETAIL="${P_DETAIL[i]}"
-  C_MERGE="${P_MERGE[i]}" C_LANDED="${P_LANDED[i]}" C_DIRTY_OK="${P_DIRTY_OK[i]}"
+  C_MERGE="${P_MERGE[i]}" C_FORMER_PR="${P_FORMER_PR[i]}" C_LANDED="${P_LANDED[i]}"
+  C_DIRTY_OK="${P_DIRTY_OK[i]}"
   if [ "$C_CLASS" != candidate ]; then
     [ "$C_CLASS" = other-branch ] || emit "$C_CLASS" "$path" "$ref" "${P_REASON[i]}"
     continue
