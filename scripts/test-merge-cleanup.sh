@@ -8,7 +8,7 @@
 #   d=$(mktemp -d) && ln -s /bin/bash "$d/bash" &&
 #     PATH="$d:$PATH" ./scripts/test-merge-cleanup.sh
 # Most behavior cases pass --base-remote and --head-remote, so this run
-# covers the explicit-remote path. CI runs Linux bash 5 only.
+# covers the explicit-remote path.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

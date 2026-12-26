@@ -9,7 +9,6 @@
 # 3.2:
 #   d=$(mktemp -d) && ln -s /bin/bash "$d/bash" &&
 #     PATH="$d:$PATH" ./scripts/test-check-readability.sh
-# CI runs Linux bash 5 only.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

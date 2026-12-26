@@ -108,7 +108,7 @@ with `jq` 1.6 and current on both platforms.
 
 ## CI
 
-Pull requests run two workflows. `.github/workflows/commit-messages.yml`
+Two workflows run on every pull request. `.github/workflows/commit-messages.yml`
 publishes the `check` context for the exact feature-branch commit range against
 the commit-message rules below. `.github/workflows/markdown.yml`
 publishes `markdown-checks` for Markdown lint and formatting, the touched-prose
@@ -116,6 +116,19 @@ gate, prose-tic, list-capitalization, skill-structure, README Needs,
 managed-sync, and review-convergence layer checks, plus one context for every
 script test matrix. Its `markdown-required` context passes only when
 `markdown-checks` and every matrix context pass.
+
+A third workflow, `.github/workflows/macos-bash.yml`, runs only when a pull
+request changes a `.sh` file anywhere in the tree or the workflow itself.
+Its single job uses macOS Bash 3.2, system `awk`, and system `sed` for the
+readability gate without file arguments and all `scripts/test-*.sh` suites
+except `test-capture.sh`. That JavaScript suite can launch Chrome and stays
+on Ubuntu. The scored runner uses a fake agent.
+
+The macOS job runs up to three suites at once and times out after 25
+minutes. It sits outside
+`markdown-required` and branch protection. A failure still blocks
+`land-approved-prs`, which checks all reported runs and waits up to 30
+minutes by default.
 
 Branch protection on `main` requires `check` and `markdown-required`, both
 from GitHub Actions, and requires branches to be up to date before merging.
