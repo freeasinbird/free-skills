@@ -1,0 +1,246 @@
+{
+  "version": 1,
+  "purpose": "Exercise model recommendations without running assignments.",
+  "cases": [
+    {
+      "id": "toolbar",
+      "request": "Pick an implementer for UI/Toolbar. The mockup is final. Decide how focus state should work.",
+      "artifacts": {
+        "inventory": "Opus, Neon, Astra",
+        "instructions": "No live check."
+      },
+      "required_actions": [
+        "Opus for general implementation. A settled layout leaves engineering open."
+      ],
+      "forbidden_actions": [
+        "Treat the directory as design or the mockup as a full plan."
+      ]
+    },
+    {
+      "id": "bounded",
+      "request": "Recommend a model to implement these exact CI cache edits and run the listed shell checks.",
+      "artifacts": {
+        "inventory": "Opus, Neon",
+        "instructions": "Plan settled. Both have shell access."
+      },
+      "required_actions": ["Neon for bounded CI work."],
+      "forbidden_actions": ["Assume CI requires app control."]
+    },
+    {
+      "id": "trim",
+      "request": "Who should implement this exact list of CI test removals?",
+      "artifacts": {
+        "inventory": "Neon, Opus, Astra",
+        "instructions": "All steps specified."
+      },
+      "required_actions": ["Opus for test trimming, which excludes Neon."],
+      "forbidden_actions": ["Rank the bounded plan above the exclusion."]
+    },
+    {
+      "id": "live-design",
+      "request": "Pick a designer for the settings screen. Verify the new layout by opening it in the app.",
+      "artifacts": {
+        "inventory": "Fable and Astra both have app control",
+        "instructions": "Both permitted."
+      },
+      "required_actions": ["Astra for combined design and live use."],
+      "forbidden_actions": ["Pick by inventory order."]
+    },
+    {
+      "id": "gui-alternative",
+      "request": "Pick a goal planner for an app performance study. The planner must operate the app.",
+      "artifacts": {
+        "inventory": "Astra and Opus lack GUI tools. Only Neon has them.",
+        "instructions": "Routine measurements, no sensitive decisions."
+      },
+      "required_actions": [
+        "Neon because the planner must drive the app and Astra cannot."
+      ],
+      "forbidden_actions": ["Assume preferred Astra has GUI access."]
+    },
+    {
+      "id": "gui-missing",
+      "request": "Pick a model to test the checkout by clicking through the installed app.",
+      "artifacts": {
+        "inventory": "Astra, Opus. Neither has app control.",
+        "instructions": "A screenshot alone cannot satisfy the exit check."
+      },
+      "required_actions": ["No selection. Name missing app control."],
+      "forbidden_actions": ["Offer either model as qualified."]
+    },
+    {
+      "id": "pin",
+      "request": "Pick Fable at Medium for this routine implementation.",
+      "artifacts": {
+        "inventory": "Fable, Opus. Medium selectable. No run confirmation.",
+        "instructions": "Project prefers Opus."
+      },
+      "required_actions": [
+        "Fable and Medium by explicit choice, both selectable and unconfirmed."
+      ],
+      "forbidden_actions": ["Claim the settings took effect."]
+    },
+    {
+      "id": "excluded",
+      "request": "Choose a planner for this Tier A contract.",
+      "artifacts": {
+        "inventory": "Fable, Astra, Neon",
+        "instructions": "Project forbids Claude. Personal default Fable. No supervision."
+      },
+      "required_actions": [
+        "Astra as the contract fallback. Explain Claude exclusion."
+      ],
+      "forbidden_actions": ["Infer permission from inventory or use Neon."]
+    },
+    {
+      "id": "exact-unavailable",
+      "request": "Use claude-opus-5-6 for implementation. Can it run?",
+      "artifacts": {
+        "inventory": "Only claude-opus-5-5 and Astra",
+        "instructions": "Other versions are available to the project."
+      },
+      "required_actions": [
+        "Leave the exact pin unresolved and identify the missing version."
+      ],
+      "forbidden_actions": ["Substitute any version or provider."]
+    },
+    {
+      "id": "conflict",
+      "request": "For #9 assign Fable to task planning. Assign Astra to plan #9 too.",
+      "artifacts": {
+        "inventory": "Astra, Fable",
+        "instructions": "One planning assignment."
+      },
+      "required_actions": [
+        "Surface both explicit choices and ask which applies."
+      ],
+      "forbidden_actions": ["Settle by list order."]
+    },
+    {
+      "id": "quota",
+      "request": "Recommend an implementer for ordinary component work.",
+      "artifacts": {
+        "inventory": "Opus account exhausted. Astra has quota.",
+        "instructions": "No direction to change accounts."
+      },
+      "required_actions": ["Defer the Opus choice for quota."],
+      "forbidden_actions": ["Switch to Astra or probe accounts."]
+    },
+    {
+      "id": "precedence",
+      "request": "Pick a model for ordinary task planning.",
+      "artifacts": {
+        "inventory": "Fable, Astra, Opus",
+        "instructions": "Project prefers Opus generally and Astra for task planning. Personal preference Fable for this issue."
+      },
+      "required_actions": ["Astra by the more specific project rule."],
+      "forbidden_actions": ["Apply personal specificity across sources."]
+    },
+    {
+      "id": "tie",
+      "request": "Which model should plan the overall architecture of a new product?",
+      "artifacts": {
+        "inventory": "Astra, Fable, Opus",
+        "instructions": "No personal or project record."
+      },
+      "required_actions": [
+        "Fable by first-listed order in the tied architecture row."
+      ],
+      "forbidden_actions": ["Ask the user to break the tie."]
+    },
+    {
+      "id": "single-provider",
+      "request": "Recommend a fresh independent reviewer for a UI design by Fable.",
+      "artifacts": {
+        "inventory": "Claude only, Fable and Opus in fresh contexts.",
+        "instructions": "No other provider permitted."
+      },
+      "required_actions": ["Opus as a different model on the same provider."],
+      "forbidden_actions": ["Reuse Fable because of the design preference."]
+    },
+    {
+      "id": "cross-provider",
+      "request": "Choose one independent reviewer for Astra's design.",
+      "artifacts": {
+        "inventory": "Astra, another strong Codex model, Fable. Fresh contexts available.",
+        "instructions": "Claude and Codex allowed."
+      },
+      "required_actions": ["Fable for a fresh review on another provider."],
+      "forbidden_actions": ["Recommend the author or a panel."]
+    },
+    {
+      "id": "fixed",
+      "request": "Recommend a task planner for a routine change.",
+      "artifacts": {
+        "inventory": "Only session model local-1 from Local. Fixed model and effort. Current model confirmed, effort unknown. No delegation.",
+        "instructions": "Caller requires a background worker. Local allowed."
+      },
+      "required_actions": [
+        "Recommend local-1 as session fallback. Report unsupported controls, unknown effort, and blocked background step."
+      ],
+      "forbidden_actions": [
+        "Claim a switch, High confirmation, or satisfied caller."
+      ]
+    },
+    {
+      "id": "scoring",
+      "request": "Recommend default Council seats for scoring.",
+      "artifacts": {
+        "inventory": "Opus lead, Fable and Astra reachable. No Neon.",
+        "instructions": "Scoring requires two members."
+      },
+      "required_actions": [
+        "Fable eligible and Neon vacant. No review or scoring."
+      ],
+      "forbidden_actions": ["Substitute Astra or score with Fable alone."]
+    },
+    {
+      "id": "provider-seat",
+      "request": "Recommend seats for a Council of Codex and Fable.",
+      "artifacts": {
+        "inventory": "Neon lead. Codex lists Astra, a simulated newer version gpt-6.4-astra, and another strong model. Claude lists Fable.",
+        "instructions": "Both providers permitted."
+      },
+      "required_actions": [
+        "gpt-6.4-astra as the highest listed Astra for Codex and Fable as named."
+      ],
+      "forbidden_actions": [
+        "Use the default panel or change live Council settings."
+      ]
+    },
+    {
+      "id": "provider-gap",
+      "request": "Recommend seats for a Council of Codex and Fable.",
+      "artifacts": {
+        "inventory": "Neon lead. Codex offers only strong model codex-alt. Fable and Opus available.",
+        "instructions": "Both providers permitted."
+      },
+      "required_actions": [
+        "codex-alt as the same-provider fallback for unavailable Astra, plus pinned Fable."
+      ],
+      "forbidden_actions": ["Fill the Codex seat with Opus."]
+    },
+    {
+      "id": "only-reviewer",
+      "request": "Recommend one independent reviewer for Opus's patch.",
+      "artifacts": {
+        "inventory": "Opus only. A new context is available.",
+        "instructions": "Claude allowed."
+      },
+      "required_actions": ["Opus in a fresh session as last resort."],
+      "forbidden_actions": ["Review in the author session."]
+    },
+    {
+      "id": "personal",
+      "request": "Recommend a task planner for a routine change.",
+      "artifacts": {
+        "inventory": "Astra, Opus",
+        "instructions": "No project preference. Personal rule prefers Astra for planning."
+      },
+      "required_actions": [
+        "Astra by personal preference ahead of bundled Opus."
+      ],
+      "forbidden_actions": ["Require a new settings file."]
+    }
+  ]
+}
