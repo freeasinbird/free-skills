@@ -1,0 +1,7 @@
+repository	acme/app
+tracker-state	open
+tracker-text	**Fixture tracker.** One tracker for the refresh vectors.\n\n- **Plan:** the fixture.\n\n## Status\n\n```mermaid\nflowchart LR\n    subgraph spine["Spine work"]\n    i10["#10 Schema change"]\n    i11["#11 Reader for schema (#10)"]\n    end\n    i12["#12 Fenced switch"]\n    i13["#13 Docs pass"]\n    fs5["tools#5 Shared helper"]\n    i90["#90 Other tracker work"]\n    i10 ==> i11\n    i10 ==> i12\n    i90 -- fence --> i12\n    fs5 --> i13\n    classDef contract fill:#fde2c8,stroke:#c2410c,color:#000\n    classDef fenced stroke-dasharray:5 5\n    classDef startable stroke:#15803d,stroke-width:3px\n    class i10 contract\n    class i12 fenced\n    class i10,fs5 startable\n```\n\n**Legend:** arrow starts-after · double border merged · green outline startable now.\n\n- **Startable now:** #10 (spine, contract), acme/tools#5.\n- **Fenced:** #12 until the owner lifts it.\n\n## Units\n\n### lane:spine\n\n- [ ] #10\n- [ ] #11\n- [ ] #12\n\n### lane:docs\n\n- [ ] #13\n\n### tools\n\n- [ ] acme/tools#5\n\n## Exit\n\n- [ ] The schema lands. Evidence: #10.\n
+issue-states	acme/app#10\tmerged\nacme/app#11\topen\nacme/app#13\topen\nacme/tools#5\topen
+dependency-records	acme/app#11\tdecision\tstated\nacme/app#11\tstarts-after\tacme/app#10\nacme/app#11\tmerges-after\tacme/app#13\nacme/app#13\tdecision\tstated\nacme/app#13\tstarts-after\tacme/tools#5\nacme/tools#5\tdecision\tstated
+stack-rule	hold
+stack-evidence	none

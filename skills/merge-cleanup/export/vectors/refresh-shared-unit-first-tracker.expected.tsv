@@ -1,0 +1,4 @@
+decision	changed
+operation	write-tracker
+text	**Flat tracker.** No lanes.\n\n## Status\n\n```mermaid\nflowchart LR\n  i10[["#10 Step"]]\n  i11["#11 Step"]\n  i10 --> i11\n  classDef startable stroke:#15803d,stroke-width:3px\n  class i11 startable\n```\n\n- **Startable now:** #11.\n\n## Units\n\n- [x] #10\n- [ ] #11\n
+report	changed; ticked #10; double-bordered i10; startable now #11
