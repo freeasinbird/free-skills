@@ -1,0 +1,57 @@
+[
+  {
+    "id": "trigger-1",
+    "query": "Pick a model for this task",
+    "should_trigger": true
+  },
+  {
+    "id": "trigger-2",
+    "query": "Which model should plan this?",
+    "should_trigger": true
+  },
+  {
+    "id": "trigger-3",
+    "query": "Recommend a reviewer model for this diff given the providers we allow.",
+    "should_trigger": true
+  },
+  {
+    "id": "trigger-4",
+    "query": "As the calling skill, I need a model and effort for each Council seat.",
+    "should_trigger": true
+  },
+  {
+    "id": "trigger-5",
+    "query": "Who should implement this if I have only Opus and Neon?",
+    "should_trigger": true
+  },
+  {
+    "id": "trigger-6",
+    "query": "Plan the migration here.",
+    "should_trigger": false
+  },
+  {
+    "id": "trigger-7",
+    "query": "Implement the approved design.",
+    "should_trigger": false
+  },
+  {
+    "id": "trigger-8",
+    "query": "Run Council on this branch.",
+    "should_trigger": false
+  },
+  {
+    "id": "trigger-9",
+    "query": "Delegate the tests to Opus.",
+    "should_trigger": false
+  },
+  {
+    "id": "trigger-10",
+    "query": "Switch my session to Fable.",
+    "should_trigger": false
+  },
+  {
+    "id": "trigger-11",
+    "query": "Which machine should run this job?",
+    "should_trigger": false
+  }
+]
