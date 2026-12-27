@@ -29,6 +29,10 @@ Request if you say go (all 3 ranked, plan-and-handle's default of 3 at a time):
   Plan and handle #31, #12, and #27, three at a time.
   Bug: #31. Optimization: #12. <the two fixed sentences>
 
+Models: #31, #12, #27, both roles Claude claude-opus-5-6 at High (default).
+  Automatic under shared preferences for ordinary plans and general work.
+  Implementation depends on the verified plans and target inventory.
+
 Reply "go", or change it: "go, top two, one at a time", "strike #12",
 "swap 1 and 2", "#12's size is 3". Nothing starts until you agree.
 ```
@@ -52,6 +56,19 @@ Reply "go", or change it: "go, top two, one at a time", "strike #12",
   order. Say why each other one isn't.
 - **Skip an issue that `references/pool.md` §exclusive keeps out** of the
   proposed request. Say what it's exclusive with, and take the next one.
+- **Preview only the proposed issues.** Use the preview section of
+  `<skill-dir>/../plan-and-handle/references/model-routing.md` or the
+  listed skill's copy. Skip batch setup, wake tests, and launches.
+  Give each issue's kind, work and checks by role in your own words,
+  including the fixed terms, owner rules, and known host facts.
+- **For unfinished work on a new list,** check this session's latest
+  batch record for the repository and issue. Recover each held or
+  undispatched role's decision, sources, pins, and limits unless the
+  owner revises them. The new list still needs fresh agreement.
+- **Show Models beside the request.** For each planner and implementer,
+  show provider, exact model ID, effort, winning rule, sources, reason,
+  and any fallback, conflict, unknown, or missing control. Group identical
+  choices. Keep automatic recommendations out of the request.
 - **The kinds go in.** After the window, name the request's issues by kind, since
   the planner applies the fixed sentences by kind. A fix pass names its bugs and
   its optimizations; a feature pass names its features, as `Feature: #8, #9.`
@@ -87,7 +104,11 @@ Reply "go", or change it: "go, top two, one at a time", "strike #12",
 - **With nothing ranked,** propose no request, say so, and end.
 - **When something holds the run,** say what, in place of the reply line (§held).
 - **When a run requirement is missing,** replace the reply line with what's
-  missing and `Paste the request in a session that can run it.`
+  missing and `Paste the request and its routing context in a session that can run it.`
+- **For every paste handoff,** include only the request's issues. Give their
+  role decisions and sources alongside it, with all owner limits, pins, and
+  exclusions even when preview was unavailable. Label automatic choices as
+  recommendations.
 
 ## §list-file
 
@@ -100,6 +121,10 @@ overwrite an earlier one. Write to it:
     and its evidence.
   - Every left-out issue with its reason.
   - The request, word for word.
+  - The full decisions by issue number and role, with work, checks,
+    classification, constraints, sources, and unknowns. Keep owner rules
+    and pins explicit even when they match the recommendation. Carry them
+    through list revisions and resume, and record changes before dispatch.
 - **When the owner replies:** their words, what they cover, and the request that
   will run. A "go" that started nothing, because something held the run or a read
   failed, is recorded as `lapsed`, with no request. Only a later "go" counts.
@@ -121,6 +146,17 @@ with no result reads as unknown. Issues the batch didn't take need a new list.
 Read the owner's reply against the latest list in its file. Only the owner, in
 this session, after that list went out, agrees to it.
 
+Match answers to open questions first. A product answer naming a model
+stays with that question. A routing answer clears only that question.
+Keep any existing agreement that hasn't lapsed and continue through the
+usual checks. Never start a spent list again.
+
+Set aside only assignments of model, provider, or effort to a role.
+Resolve ranks against the displayed list and keep rules with their issues through
+reorders. Before agreement, "use Astra for #12's planner" alone revises
+the proposal and waits. With "go 1 and 3" it adds no issue, even if #12
+is rank 2.
+
 - **"Go" or the same in other words** covers the request as shown.
 - **A count,** such as "go, top three", covers that many from the top of the
   table, after any change in the same reply. Where the request named issues, the
@@ -130,7 +166,8 @@ this session, after that list went out, agrees to it.
   number with `#` is an issue, and a number without it is a rank. Ask when a
   number could be a rank or a count, such as "go 5".
 - **Words about how it runs,** such as "two at a time", "only on X", "review
-  brake at 6", or a model, go into the request as the owner said them.
+  brake at 6", or a scoped model pin, go into the request for the issues
+  they cover. Translate rank references to issue numbers first.
 - **A strike** takes the issue out of the list, as in "strike #12" or "go
   without #12". It stands in later lists, whose left-out part says `struck`,
   until the owner names the issue again.
@@ -147,13 +184,29 @@ this session, after that list went out, agrees to it.
   a change that adds an issue to the list, so show the new list and wait, even
   when the reply also says "go".
 
+**After resolving ranks and counts,** apply selections and exclusions by
+model to the choices shown. For issues beyond the proposal, preview their
+roles first (§list), then apply the same filter. Ask if a match is unclear.
+Never backfill an exclusion.
+
+- **Keep model and provider limits** on the remaining roles through every
+  fallback. A later model change never adds an issue. If no permitted
+  choice remains, report the role as undispatched with the reason.
+  A later change to the limit alone never requeues it.
+- **Apply the decisions section** of `plan-and-handle`'s `references/model-routing.md`
+  to the selected issues. Change only the named roles and settings. Show
+  and save new or revised decisions before starting.
+- **A routing change alone keeps the same proposal.** Save a preference
+  for another ranked issue without adding it to the request. Apply it
+  if the owner later selects it.
+
 **Changes with and without agreement:**
 
-- **A change alone runs nothing.** Make it, save a new list file, show the new
-  list, and wait.
-- **A change with "go" and no count** can reorder the shown request or take an
-  issue out of it. An issue that the change moves below the request's size drops
-  out. It never brings another one in: name one that would have come in, and say
+- **A list change without agreement runs nothing.** Make it, save a new
+  list file, show the new list, and wait.
+- **A ranking change or strike with "go" and no count** can reorder
+  the shown request or take an issue out of it. An issue that the change
+  moves below the request's size drops out. It never brings another one in: name one that would have come in, and say
   that it wasn't covered.
 - **A change with a count** counts from the top of the changed list.
 
@@ -232,14 +285,20 @@ nothing. Report the error, write no start mark, and say that the owner can say
 
 ## §batch
 
-1. **Write the request:** `Plan and handle`, the remaining numbers in the agreed
+1. **Filter by surviving issue number.** Keep only their decisions,
+   planned work, and applicable rules, including after late narrowing.
+   Remove other issues from quoted overrides too.
+2. **Write the request:** `Plan and handle`, the remaining numbers in the agreed
    order, the window, the owner's other words about how it runs, the kinds, and
    the pass's fixed sentences unchanged. With one issue left, leave out a window
    that the owner didn't give.
-2. **Write the start mark** (§list-file).
-3. **Run `plan-and-handle`:** load it, or read
+3. **Write the start mark** (§list-file).
+4. **Run `plan-and-handle`:** load it, or read
    `<skill-dir>/../plan-and-handle/SKILL.md` and follow it in this session, with
-   that request, and you as its orchestrator.
+   that request and the surviving decisions, with you as its orchestrator.
+   Follow its launch checks for each role. Record and announce changed
+   automatic choices and reasons before launch. Preserve provider limits
+   and report unavailable pins or quota deferrals as not dispatched.
 
 - **Briefs.** Where its planner or implementer brief quotes the owner's request,
   quote this request whole, the fixed sentences included, then the owner's words
@@ -253,7 +312,8 @@ nothing. Report the error, write no start mark, and say that the owner can say
   and don't put it back.
 - **Its stop stands.** When it stops with a missing requirement before any
   launch, record that beside the start mark, report each issue as
-  `not reached (<error>)`, and give the owner the request to paste.
+  `not reached (<error>)`, and give the owner the request and routing
+  context to paste (§list).
 - **A sprint doesn't take it over.** When the owner agrees to a sprint while this
   batch runs, start no sprint and don't keep the batch open. Say that the sprint
   needs their word again once the fixit has ended.

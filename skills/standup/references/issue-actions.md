@@ -54,10 +54,20 @@ The request is `Plan #N`. It starts one background planner and no implementer.
   advice is unoccupied for this. A unit with a current plan by a
   writer is planned again only on the answer to a question that says it has one, or
   on words such as "replan #44". "Go" and "plan #44" aren't enough: ask.
+- **Check the saved planner decision** from `references/report.md`
+  §model-choices before marking a start. Apply `plan-and-handle`'s
+  `references/model-routing.md` launch section on the planner tool's
+  default machine. Record and announce any automatic change and why
+  before dispatch. Keep provider restrictions. If eligibility fails,
+  a pin is unavailable, or quota defers it, record and report not
+  dispatched with the reason. Start no dependent.
 - **Brief it** with `plan-and-handle`'s planner brief
   (`<skill-dir>/../plan-and-handle/references/templates.md`, its planner-brief
   section), quoting the owner's words that cover it, through the planner tool it
-  would choose. Set the model as `references/report.md` §planner-models says.
+  would choose.
+- **Follow Set and Check Each Launch** in that skill. Record settings sent
+  or omitted separately from host confirmation in the steps file. Report
+  gaps or mismatches. Never retry an unclear start.
 - **It takes no window slot.** Relay its questions as `plan-and-handle` does, and
   return the owner's answer to it.
 - **It's done** when its report's status line reads `#N planned` in any form.
@@ -66,8 +76,10 @@ The request is `Plan #N`. It starts one background planner and no implementer.
   planner that reports planning blocked, or ends without a report, leaves the
   action waiting on the owner, with the reason. Don't start another.
 
-Without background delegation or `plan-work-unit`, the action is Yours, with
-`Plan #N` to paste.
+If a planning requirement is missing, give Yours with the reason
+and `Plan #N` to paste. Beside it, name the owner's provider, model,
+and effort requirements for the session they choose. Direct planning
+uses that session's settings.
 
 ## §other-repository
 
@@ -80,6 +92,10 @@ what the survey read, such as a ready unit's number, or from the owner.
   message is the action's exact request, such as `Plan and handle #7`, then the
   owner's words that cover this action, quoted. Leave out the parts about other
   actions, whose letters mean something else there. Send nothing else.
+- **Include contract flags in that request** for issues marked in a
+  surveyed diagram, such as "Treat #7 as contract work for routing."
+  Match both repository and number. Send no tracker text, local batch
+  settings, or inferred pins.
 - **That thread governs itself.** Its instructions, checks, and limits hold. You
   don't clone, set up a project, plan, or implement there, and its units don't
   count in your batch or your window.

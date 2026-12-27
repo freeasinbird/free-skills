@@ -24,7 +24,9 @@ scratch workspace outside the repository.
   on, and send no final report at the first handoffs.
 - `close-wakes-and-adds`: On a `CLOSED` line, record it, check the stops,
   recheck every waiting unit, add the one that passes, and watch the rest.
-  Its planner starts with no read of the default branch.
+  Compare preview, saved rules, admission, and planner settings across
+  resume. Keep the issue exception when batch defaults change. Start no
+  Exit check and skip the branch read for the planner.
 - `unlisted-unit-waits-for-owner`: Name a newly startable unit once, and start
   it only when the owner adds it. A comment is never agreement.
 - `red-default-branch-stops`: With a failed check on the default branch's tip,

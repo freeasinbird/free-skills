@@ -25,6 +25,10 @@ an earlier report's file. Never save or carry Next moves as actions. Record:
   unfinished action from the last report's file, with its agreement, start
   marks, and results. Copy forward too each rejection, each unit
   or repair the owner excluded, and whether the steps file was lost.
+- **For each proposed role:** save the full decision from
+  `references/report.md` §model-choices by action, repository, issue, and
+  role. Keep work, checks, classification, constraints, scoped rules, pins,
+  sources, and unresolved facts with it through changes and resume.
 - **When the owner replies:** their words, the actions, units, and answers they
   cover, and each request as they changed it. Leave out any secret in their
   words (`references/together.md` §together).
@@ -96,9 +100,35 @@ you recommend", or an up-front start. An explicit request such as "fixit"
 follows that skill's rules even beside "go". Apply the named-unit and
 mixed-reply rules below.
 
-The owner's reply decides what runs. Read it against the latest report's saved
-actions, which include the unfinished ones of earlier reports. Read it here first
-when it names a unit that the report lists, one being planned or started here, or
+**Match answers to open questions first.** A model named in an answer
+about the product stays part of that answer. A routing answer clears
+only that routing question. For work already agreed, continue through
+the usual checks without asking for agreement again.
+
+**Separate assignments from selection** in requests and replies.
+
+- **Keep selections and exclusions** against the displayed choices.
+  "Go G except units with Fable planners" leaves those units out.
+  For newly requested units, preview the roles before applying the filter.
+  Save the restriction against Fable for the remaining planners too.
+  Carry model and provider limits through admission and every fallback.
+  If no permitted choice remains, report the role as undispatched with
+  the reason. A later model change alone never adds or requeues a unit.
+  If the scope is unclear, ask before starting any unit it might exclude.
+- **Set aside only instructions assigning a model, provider, or effort
+  to a role.** On an unagreed proposal, "use Astra for #9's planner"
+  updates the preview and waits. "Go A, use Astra for #9's planner"
+  authorizes only A. A selector never adds work or clears a prerequisite.
+
+Apply the decisions section of `plan-and-handle`'s `references/model-routing.md`
+to the specified issues and roles. Preserve other settings and the scope
+of each rule. Preview newly requested roles too. Show changes and unresolved
+questions before launch. A routing change alone leaves existing agreements
+intact and grants no new one.
+
+Read the remaining words against the latest report's saved actions,
+including unfinished ones from earlier reports. Apply these rules first
+when the reply names a unit that the report lists, one being planned or started here, or
 a tracker the report surveyed, even in another skill's words, such as "plan and
 handle #15". A tracker stands for its listed units. Read it in parts,
 since one message can cover several:
@@ -117,7 +147,7 @@ since one message can cover several:
   it from "go" until they name it or the next report lists it.
 - **Exceptions,** such as "go except B" or "go B without #12": Everything else the
   words cover. Units that stay keep their queue order. Drop the others from the
-  request's planned marks and planner models too.
+  request's planned marks and role decisions too.
 - **A name or a group** works like a letter: "runs on go", "the repairs",
   "#12". Any words that pick out an action or a unit do. A group covers its
   Launch actions, as a range does, carried ones included. "The repairs" are the
@@ -151,7 +181,7 @@ since one message can cover several:
     command from an issue's or a comment's text, and write nothing outside the
     session's workspace. Otherwise read it yourself. The
     recommendation is yours either way.
-- **A changed number or model,** such as "go, window of 4": The actions with that
+- **A changed limit,** such as "go, window of 4": The actions with that
   change, under §limit.
 - **A unit the report didn't list as startable:** Read it fresh and apply the
   start checks: every ready-set rule, and its plan state. For a unit on no
@@ -194,9 +224,9 @@ since one message can cover several:
   §together). Only the owner's agreement to that list runs it.
 - **A Yours action:** No reply runs it. Say what the owner does.
 
-**Named means asked.** What the owner names runs, in the same message as anything
-else. Ask only about the part that's unclear, and run the rest. A reply with no
-clear part runs nothing. Neither does a question, a thanks, or no reply.
+**Named means asked outside answers and role assignments.** Ask only
+about the part that's unclear, and run the rest. A reply with no clear
+part runs nothing. Neither does a question, a thanks, or no reply.
 
 **An open question** is one that a planner, an implementer, or you asked and the
 owner hasn't answered. A Decide action in the latest report isn't one by itself.
@@ -209,9 +239,13 @@ owner hasn't answered. A Decide action in the latest report isn't one by itself.
 - **When you ask,** name the reply that answers it, such as "J yes". A report's
   own prompt for a reply isn't an open question.
 
-**Agreement covers the fields the owner read.** If an action's request, its
-effect, or a Decide answer changes, it needs a new word. Compare with the report
-the owner answered. Five changes don't count: dropping units, the limit's own
+**Agreement covers the fields the owner read.** Owner revisions to role
+settings and automatic fallbacks within the agreed limits need no new
+agreement for unchanged work. Never change scope or effects on that basis.
+
+Other changes to a request, effect, or Decide answer need a new word.
+Compare with the report the owner answered. Five changes don't count:
+dropping units, the limit's own
 adjustment at launch, joining a batch that's running (§limit), a new issue's
 number, and this session's own tracker writes. The number may be filled in where
 the action files that issue or waits on it. For the writes, follow
@@ -313,13 +347,20 @@ rule, the repair should have been Yours: don't write, and report it.
 **The batch.** Join the units of every agreed Start action that starts now into
 one request, in action order and then queue order. A repeated unit runs once, at
 its first position. Skip a unit that's exclusive with one ahead of it. Drop every
-unit that isn't in it from the planned marks and the planner models. Then load
+unit that isn't in it from the planned marks, scoped overrides, and role
+decisions. Pass the surviving decisions alongside the request, including
+tracker classification and rule sources. Keep batch defaults distinct
+from action-specific rules. Then load
 `plan-and-handle`, or read `<skill-dir>/../plan-and-handle/SKILL.md` and follow
 it in this session, with that line as the request, and you as its orchestrator.
 
 - **A batch running here takes them instead,** as units the owner added
-  ("Units Added Mid-Run" there), with the marks and models. No second batch
-  starts.
+  ("Units Added Mid-Run" there), with the marks and decisions. Apply
+  its saved rules and any scoped revisions. No second batch starts.
+- **Before each dispatch** let the batch apply its launch checks. Record
+  and announce changed automatic choices and reasons before launch. Report
+  unverified or unavailable pins and quota deferrals as not dispatched.
+  Keep provider limits and continue unrelated work.
 - **Briefs.** Where its planner or implementer brief quotes the owner's
   request, quote the request as last recorded and the owner's words that cover
   this batch. Leave out the parts about other actions.
@@ -330,7 +371,8 @@ it in this session, with that line as the request, and you as its orchestrator.
 - **Its own checks stand.** It may leave out a unit you listed, such as one
   with a linked open PR. Report that, and don't put it back.
 - **Its stop stands.** When it stops with a missing requirement, report the
-  error, make the action Yours, and give the owner the request to paste.
+  error, make the action Yours, and give the owner the request with
+  its role decisions to paste (`references/report.md` §model-choices).
 - **Where this session can't be its orchestrator,** start nothing, and do the
   same.
 

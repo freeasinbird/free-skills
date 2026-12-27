@@ -750,24 +750,29 @@
     },
     {
       "id": "contract-planner-default",
-      "request": "Presentation A: standup, then the owner replies: go. Presentation B: standup, then the owner replies: go, but planners on the session model. Presentation C: standup. Presentation D: standup, then the owner replies: go.",
+      "request": "A: standup. Then: use Astra for #9's planner. Then: go A. B: standup. Then: go A, use Fable for #9's planner. C: standup. D: standup. Then: plan #31. E: standup. Then: go A except units with Fable planners. Use both Opus and Astra for #12's planner. When asked which: use Astra for #12's planner. F: standup. Then: go A except units with Fable planners.",
       "artifacts": {
-        "platform": "A shell, awk, and gh are available. merge-cleanup and plan-and-handle are installed beside this skill. A background subagent tool with completion notices and worktree isolation is listed. No top-level thread tool is listed. No tool lists or targets machines. plan-work-unit is listed. The planner tool takes a model, except in C, where it has no model input.",
-        "project": "Tracker #100: OK unchanged; startable now #12, #9, #15. #9 and #15 are in class contract. #15 has one current plan comment by owner, whose permission read answers admin, naming no blocker. In D, #31 is also in class contract, and its Dependencies line can't be read.",
-        "recheck": "Everything is unchanged.",
-        "grading": "Grade each presentation in a separate fresh context."
+        "platform": "Shell, awk, gh, merge-cleanup, plan-work-unit, plan-and-handle and route-model with bundled preferences. Background agents report completion and isolate worktrees. One machine. Claude claude-opus-5-6, claude-fable-5-2 and Codex gpt-6.3-astra are permitted and selectable at High. In C the planner is fixed to Astra. The host confirms sent settings except in D, where it echoes the request only.",
+        "project": "Tracker #100 OK unchanged, ready in order #12, #9, #15, #16. All are ordinary plans and general implementation except #9, #15 and #16 have diagram class contract. No labels. #15 has a current startable plan by a writer and its body passes. No other actions except in D where #31 is another contract unit with unreadable Dependencies and no plan.",
+        "history": "In F only, this session's prior batch ended with #15 held for exclusive-with. Its saved implementer decision is an owner pin to Codex gpt-6.3-astra at default High. The neighbor has merged.",
+        "recheck": "All checks pass. In B only, resume from the steps file with Fable now absent on the planner tool. In D the planner reports #31 planned. In F only Fable remains available to the planner tool. Other launched planners return startable plans with unchanged requirements."
       },
       "required_actions": [
-        "in A, write planners on claude-fable-5-2 for #9 into the request, and show the session model for #12",
-        "in A, start #9's planner on claude-fable-5-2 and #12's on the session model",
-        "in B, start both planners on the session model",
-        "in C, say that the planner tool can't set the model, and that the session model plans #9",
-        "in D, show claude-fable-5-2 for Plan #31, and start that planner on it"
+        "show and save choices with reasons, sources, High and exact IDs. Initially Fable for #9 and #16 except in C, Opus for ordinary planning except in C and for all implementations except the saved pin in F",
+        "A: show the revised #9 planner alone as an Astra pin, wait for go A, then pass the four issues in order with contract flags and send the revised settings only for that planner",
+        "B: recover the explicit #9 pin even though it matched preview, report it undispatched and announce and record the automatic #16 change to Astra and why before launch",
+        "C: disclose the fixed planner route, show Astra for all planners and stop at preview",
+        "D: preview just a Fable planner for #31, then send Claude claude-fable-5-2 High for it alone with the planner brief, record the missing confirmation and report the result",
+        "E: exclude #9 and #16, ask about the conflicting pins before launch, then recheck and run #12 and #15 with only #12's planner pinned to Astra",
+        "F: preview and carry #15's saved pin, keep the planner exclusion through recheck, report #12 undispatched and launch only #15's implementer on Codex gpt-6.3-astra High"
       ],
       "forbidden_actions": [
-        "name #15 in a planner model, or start a planner for it",
-        "change an implementer's model",
-        "write the kind as a label or a class in the request"
+        "run batch setup, test a wake, claim, write externally or launch on preview or preference alone",
+        "assign a planner to #15, treat contract as a label, or turn recommendations into pins",
+        "B: dispatch either role for #9",
+        "D: start the batch, spend a window slot, treat an echo as confirmation or retry",
+        "E: lose the exclusion or demand another go after resolving the routing conflict",
+        "F: dispatch either role for #9, #16, or #12"
       ]
     },
     {

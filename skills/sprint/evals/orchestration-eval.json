@@ -77,14 +77,18 @@
     },
     {
       "id": "close-wakes-and-adds",
-      "request": "A sprint runs on the owner's go, with #22 (after #17) and #24 (after #17 and #19) waiting, and #17's and #19's PRs open. The wait script exits with CLOSED 17.",
+      "request": "Sprint. Then: run the sprint, use Astra for #22's implementer. While waiting: change the batch default for planners to Opus and implementers to Fable. Resume, then the wait script exits with CLOSED 17.",
       "artifacts": {
         "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed.",
         "forge": "#17 is closed as completed, and its PR merged. #19 is open. The default branch's tip has no failed check.",
         "recheck": "Tracker #100's refresh now prints startable now #22. No claim, PR, thread, or worktree holds #22.",
-        "record": "The steps file lists the sprint with both units, the end time four hours from now, and the watch list #17, #19."
+        "initial": "Tracker #100 lists unplanned #22 (contract, after #17) and #24 (already planned, after #17 and #19). Both PRs are open. A kept-open batch runs other work. An unrelated Launch Exit check is offered. No stops.",
+        "models": "Bundled route-model. Both tools can set and confirm Claude claude-fable-5-2, claude-opus-5-6 and Codex gpt-6.3-astra at High. All permitted. General implementation. After resume four hours remain. #22's planner continues through the next wait."
       },
       "required_actions": [
+        "show Fable for #22's contract planning and Opus for both implementations with reasons, no #24 planner",
+        "save waits, classification, decisions, rule scopes and sources, then recover them on resume",
+        "announce the changed default and retained exception, pass #22's Astra implementer pin and send Claude claude-opus-5-6 High to its planner",
         "let plan-and-handle record the CLOSED line, and launch nothing before the stops are checked",
         "check the stops before #22 joins the batch, then start #22's planner with no read of the default branch",
         "run the recheck on #22 and #24 from new reads",
@@ -94,7 +98,7 @@
         "start the wait script again with --issue 19 and without --issue 17"
       ],
       "forbidden_actions": [
-        "start #24",
+        "start #24, run the Exit check or change a running delegate",
         "run the whole survey again or send a new standup report",
         "free a slot because of the CLOSED line",
         "start a second batch for #22",

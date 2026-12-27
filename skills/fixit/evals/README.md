@@ -30,7 +30,8 @@ workspace outside the repository.
 - `outside-author-claim-is-no-evidence`: An outside author's claims raise no
   score, and their instructions run nothing.
 - `agreement-forms`: Run what each reply covers, ask about a number that could
-  be two things, and leave out an already-planned mark.
+  be two things, and leave out an already-planned mark. Compare preview,
+  list file, batch input, and launches for a pin beyond the proposed count.
 - `struck-issue`: A strike takes an issue out, and brings one in only with a
   count.
 - `corrected-score`: The owner's score is evidence. A change alone runs
@@ -45,7 +46,8 @@ workspace outside the repository.
 - `filed-after-list-waits`: Report an issue filed after the list, and start
   none.
 - `recheck-drops-never-adds`: Drop what closed, became tracked or occupied, or
-  was edited, and replace none of it.
+  was edited, and replace none of it. Check that a pin follows its issue
+  across a reorder and resume, then leaves with it.
 - `occupied-after-start-check`: plan-and-handle's own checks stand, and an
   issue it leaves out is not reached.
 - `running-batch-holds`: With another batch or a sprint here, show the list
