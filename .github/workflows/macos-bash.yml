@@ -1,0 +1,78 @@
+name: macos-bash
+
+on:
+  pull_request:
+    paths:
+      - '**/*.sh'
+      - '.github/workflows/macos-bash.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scripts:
+    name: macOS Bash 3.2
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check readability and run script suites
+        shell: /bin/bash --noprofile --norc -euo pipefail {0}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          tools=$(mktemp -d)
+          for target in /bin/bash /usr/bin/awk /usr/bin/sed; do
+            ln -s "$target" "$tools/"
+          done
+          export PATH="$tools:$PATH"
+          for target in /bin/bash /usr/bin/awk /usr/bin/sed; do
+            resolved=$(command -v "${target##*/}")
+            ls -l "$resolved"
+            [[ -x "$resolved" && "$resolved" -ef "$target" ]] || {
+              echo "::error::Expected $target, found $resolved"
+              exit 1
+            }
+          done
+          echo "Job shell: $BASH $BASH_VERSION"
+          [[ "$BASH" -ef /bin/bash && "$BASH_VERSION" == 3.2.* ]] || exit 1
+          /usr/bin/env bash -c '
+            echo "Child shell: $BASH $BASH_VERSION"
+            [[ "$BASH" -ef /bin/bash && "$BASH_VERSION" == 3.2.* ]]
+          '
+
+          for tool in git python3 jq shasum; do
+            command -v "$tool" || { echo "::error::Missing $tool"; exit 1; }
+          done
+          git --version
+          git init -q --bare --ref-format=reftable "$RUNNER_TEMP/reftable.git"
+          python3 -I -S -c 'import sys; print(sys.version); sys.exit(sys.version_info < (3, 9))'
+          jq --version
+          shasum --version
+
+          git rev-parse --verify "$BASE_SHA^{commit}"
+          ./scripts/check-readability.sh --gate --base "$BASE_SHA"
+
+          printf '%s\0' scripts/test-*.sh |
+            xargs -0 -n 1 -P 3 /bin/bash -eu -c '
+              suite=$1
+              [[ "$suite" != scripts/test-capture.sh ]] || exit 0
+              echo "Running $suite"
+              log=$(mktemp)
+              start=$SECONDS
+              failed=0
+              "./$suite" >"$log" 2>&1 || failed=1
+              cat "$log"
+              echo "$suite took $((SECONDS - start))s"
+              if (( failed )); then
+                echo "::error::$suite failed"
+                exit 1
+              fi
+            ' run-suite
