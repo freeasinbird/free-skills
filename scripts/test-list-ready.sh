@@ -77,8 +77,8 @@ new_repo() { # new_repo [record-body]: fresh remote, clone, and fixtures
 
 # --- validation half: dead gh shim ------------------------------------------
 # Input that passes validation reaches the first forge read against the dead
-# shim and exits 4; rejected input exits 64 first. Release and cleaned make
-# no forge read, so valid input to them exits 0.
+# shim and exits 4; rejected input exits 64 first. Release makes no
+# forge read, so valid input to it exits 0.
 
 new_repo
 OID=0123456789abcdef0123456789abcdef01234567
@@ -121,7 +121,11 @@ t 64 "pr without pushed" --repo owner/name --run r1 --pr 1
 t 64 "pr with leading zero" --repo owner/name --run r1 --pr 01 --pushed "$OID"
 t 64 "pr non-numeric" --repo owner/name --run r1 --pr x --pushed "$OID"
 t 64 "pushed with order" --repo owner/name --run r1 --pr 1 --pushed "$OID" --order 1
-t 0 "cleaned reads nothing from the forge" --repo owner/name --cleaned 7
+t 4 "valid cleaned reads who owns cleanup first" --repo owner/name --cleaned 7
+t 4 "valid transferred reaches the forge read" --repo owner/name --transferred 7
+t 64 "transferred with run" --repo owner/name --transferred 7 --run r1
+t 64 "transferred with cleaned" --repo owner/name --transferred 7 --cleaned 7
+t 64 "transferred non-numeric" --repo owner/name --transferred x
 t 64 "cleaned with run" --repo owner/name --cleaned 7 --run r1
 t 64 "cleaned with release" --repo owner/name --cleaned 7 --release r1
 t 64 "cleaned with pushed" --repo owner/name --cleaned 7 --pr 1 --pushed "$OID"
@@ -265,6 +269,8 @@ if [ "$sub" = api ]; then
       fixture="$FIX/role-$u.json"; default='{"permission":"none","role_name":""}' ;;
     repos/*/*) fixture="$FIX/repo.json" ;;
   esac
+elif [ "$sub" = pr ] && [ "$verb" = view ]; then
+  fixture="$FIX/pr-view.json"
 elif [ "$sub" = pr ] && [ "$verb" = list ]; then
   fixture="$FIX/prs.json"
   # A one-shot action between the script's lock read and its push.
@@ -1922,11 +1928,93 @@ lr --cleaned 7
 expect_rc 0 "a finished cleanup is cleared"
 [ "$(printf '%s' "$JSON" | jq -r .removed)" = true ] && ok || bad "cleaned reports the removal: $LAST"
 [ "$(cat "$CLEANUP")" = 9 ] && ok || bad "cleaned removes every entry for that PR and keeps the others"
-[ ! -s "$FIX/calls.log" ] && ok || bad "cleaned reads the forge"
+[ "$(cat "$FIX/calls.log")" = "api repos/owner/name --jq .default_branch" ] && ok || bad "cleaned reads more than the default branch: $(cat "$FIX/calls.log")"
 lr --cleaned 7
 [ "$(printf '%s' "$JSON" | jq -r .removed)" = false ] && ok || bad "cleaning an unlisted PR reports nothing removed: $LAST"
 lr --run r1
 [ "$(printf '%s' "$JSON" | jq -c .cleanup_pending)" = "[9]" ] && ok || bad "the next list reports what remains: $LAST"
+
+# transfer <role> <pr> <head> <generation> <to> [extra-line]: the delegate's record
+transfer() {
+  local c
+  c=$({ printf 'land transfer\n\nformat: 1\nrole: %s\npr: %s\nhead: %s\ngeneration: %s\nto: %s\n' "$1" "$2" "$3" "$4" "$5"
+        [ -z "${6:-}" ] || printf '%s\n' "$6"; } \
+    | git -C "$SRV" commit-tree "$(git -C "$SRV" mktree < /dev/null)")
+  git -C "$SRV" update-ref refs/land/transfer/cleanup/7 "$c"
+}
+put_transfer() { git -C "$SRV" update-ref refs/land/transfer/cleanup/7 "$1"; }
+expect_pending() { [ "$(tr '\n' , < "$CLEANUP")" = "$1" ] && ok || bad "$2: pending is $(tr '\n' , < "$CLEANUP")"; }
+pr_state() { printf '{"state":"%s","headRefOid":"%s"}\n' "$1" "$H1" > "$FIX/pr-view.json"; }
+
+new_repo
+delegate standalone 'delegated freeside'
+mkdir -p "${CLEANUP%/*}"
+printf '7\n9\n' > "$CLEANUP"
+pr_state MERGED
+lr --cleaned 7
+expect_stop cleanup-delegated "a delegated cleanup is never reported cleaned"
+expect_pending 7,9, "a refused cleaned keeps the entry"
+lr --transferred 7
+expect_stop transfer-missing "without a transfer record the entry stays"
+refuses_transfer() { # refuses_transfer <desc> <transfer-args...>
+  local desc="$1"; shift
+  transfer "$@"
+  lr --transferred 7
+  expect_stop transfer-stale "$desc"
+  expect_pending 7,9, "$desc keeps the entry"
+}
+refuses_transfer "a transfer of another head" cleanup 7 "$H2" 3 freeside
+refuses_transfer "a transfer from another generation" cleanup 7 "$H1" 2 freeside
+refuses_transfer "a transfer to another delegate" cleanup 7 "$H1" 3 other
+refuses_transfer "a transfer to standalone" cleanup 7 "$H1" 3 standalone
+refuses_transfer "a transfer of another role" landing 7 "$H1" 3 freeside
+refuses_transfer "a transfer of another PR" cleanup 9 "$H1" 3 freeside
+delegate standalone 'delegated to'
+transfer cleanup 7 "$H1" 3 to
+put_transfer "$(git -C "$SRV" log -1 --format=%B refs/land/transfer/cleanup/7 | sed 's/^to: to$/to/' \
+  | git -C "$SRV" commit-tree "$(git -C "$SRV" mktree < /dev/null)")"
+lr --transferred 7
+expect_stop transfer-stale "a transfer line with no separator, for a delegate named like its key"
+delegate standalone 'delegated freeside'
+transfer cleanup 7 "$H1" 3 freeside
+good=$(git -C "$SRV" rev-parse refs/land/transfer/cleanup/7)
+blob=$(printf x | git -C "$SRV" hash-object -w --stdin)
+tree=$(printf '100644 blob %s\tfile\n' "$blob" | git -C "$SRV" mktree)
+put_transfer "$(git -C "$SRV" log -1 --format=%B "$good" | git -C "$SRV" commit-tree "$tree")"
+lr --transferred 7
+expect_stop transfer-stale "a transfer whose tree isn't empty"
+put_transfer "$(git -C "$SRV" cat-file commit "$good" | sed 's/^to: freeside$/to: free@side/' | tr '@' '\000' \
+  | git -C "$SRV" hash-object -w -t commit --literally --stdin)"
+lr --transferred 7
+expect_stop transfer-stale "a transfer with a NUL byte in a value"
+refuses_transfer "a transfer with an unknown line" cleanup 7 "$H1" 3 freeside "note: hi"
+refuses_transfer "a transfer with a repeated line" cleanup 7 "$H1" 3 freeside "pr: 7"
+pr_state OPEN
+refuses_transfer "a transfer of an open PR" cleanup 7 "$H1" 3 freeside
+pr_state MERGED
+lr --transferred 7
+expect_rc 0 "a current transfer record drops the entry"
+expect_json '.pr == 7 and .removed == true' "transferred reports the removal"
+expect_pending 9, "transferred keeps the other entries"
+[ -z "$(git -C "$WORK" for-each-ref refs/land)" ] && ok || bad "transferred left a local ref"
+git -C "$SRV" show-ref --verify --quiet refs/land/transfer/cleanup/7 && ok || bad "transferred deleted the delegate's record"
+printf '7\n' > "$CLEANUP"
+delegate standalone standalone 4
+lr --transferred 7
+expect_stop transfer-stale "after a rollback an old transfer record is stale"
+lr --cleaned 7
+expect_rc 0 "after a rollback the standalone cleanup clears the entry"
+
+printf '7\n9' > "$CLEANUP"
+lr --status
+expect_json '.cleanup_pending == [7,9]' "a last entry with no newline still counts"
+if [ "$(id -u)" -ne 0 ]; then
+  chmod 000 "$CLEANUP"
+  lr --status
+  expect_rc 4 "an unreadable backlog isn't an empty one"
+  case "$LAST" in "LOOKUP_FAILED cleanup-pending "*) ok ;; *) bad "an unreadable backlog names the failed read: $LAST" ;; esac
+  chmod 600 "$CLEANUP"
+fi
 
 fi
 

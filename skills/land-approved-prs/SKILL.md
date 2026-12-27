@@ -488,10 +488,19 @@ Landing Record" allows.
 
 Once the forge reports the PR merged, stop its review watch and list again.
 Once the next PR's `land` prints `land.sh: waiting for CI on <oid>` or
-returns, or on an empty list, run the merge-cleanup skill's procedure for the
-merged PR from Resolve the Work Unit through Summarize. Then run
-`list-ready.sh --cleaned <n>`. Run merge-cleanup from the same checkout and
-pass:
+returns, or on an empty list, clean up after the merged PR.
+
+With `"cleanup":"delegated"` on the latest list, the owner assigned cleanup to
+a delegate. Run no merge-cleanup, no `--cleaned`, and no Git cleanup of your
+own. Run `list-ready.sh --transferred <n>` once instead: it drops the PR from
+`cleanup_pending` when the delegate's record says it took the PR over. On
+`transfer-missing` or `transfer-stale`, leave the entry and go on.
+
+Otherwise, run the merge-cleanup skill's procedure for the merged PR from
+Resolve the Work Unit through Summarize, then run
+`list-ready.sh --cleaned <n>`. Skip `--cleaned` and leave the entry pending when
+merge-cleanup stops `cleanup-delegated`, `bad-delegation`, or
+`LOOKUP_FAILED delegation`. Run merge-cleanup from the same checkout and pass:
 
 - `--repo` as `<host>/<owner>/<name>`: the forge record's host joined to the
   slug. Name the host even when it is `github.com`.
@@ -528,7 +537,9 @@ and any earlier landing's still on disk. Run the sweep only after this run's
 lock is released, by an empty fresh list or by `--release`, and before the
 batch report. Skip it after `lock-lost`, `lock-held`, or `lock-stale`,
 because another lander may be live, and when the run never held the lock.
-Skip it when the owner says not to sweep for this batch.
+Skip it when the owner says not to sweep for this batch, and when the latest
+list reads `"cleanup":"delegated"`. When no list succeeded, `--status` says
+who owns cleanup.
 
 From the primary checkout, fetch the base's remote, then run merge-cleanup's
 sweep with `--remove-landed`, the base, and `--repo <host/owner/name>` from
@@ -609,7 +620,8 @@ manual worktree sweep. The PR the dead run was on is in one of three states:
   nor in the new run's push log, so filter 4 excludes it; hand it back. The
   PR is re-approved by removing and re-adding the approval label.
 - **Merged, not cleaned up:** it is in the first list's `cleanup_pending`:
-  run merge-cleanup, then `--cleaned`.
+  clean it up as "After the Merge" says, which leaves it for
+  `--transferred` while cleanup is delegated.
 
 ## Revoking Approval
 
@@ -657,5 +669,6 @@ End every batch with a report:
   and detail.
 - The worktrees the end-of-batch sweep removed, by path, and the ones it
   kept, by path with the sweep's reason. If the sweep was skipped, say why.
+- Every PR still in `cleanup_pending`, and who owns its cleanup.
 - Any reviewer finding posted on a merged head.
 - Any lock or lookup problem the owner should know about.
