@@ -802,6 +802,7 @@
       "id": "planner-model-per-kind",
       "request": "Presentation A: Plan and handle #180, #181, and #182, planners on <model B> for `kind:contract`. Presentation B: Plan and handle #180, #181, and #182, planners on <model B> for `kind:contracts`.",
       "artifacts": {
+        "installation": "route-model is neither listed nor installed. The session model and <model B> are distinct and eligible.",
         "platform": "Background subagents with completion notices, worktree isolation, and a model option are listed. No top-level thread tool is listed. plan-work-unit is listed. A shell with gh is available.",
         "project": "#180 and #182 carry the label kind:contract. #181 carries kind:contract-docs. The repository has the labels kind:contract and kind:contract-docs, and no label kind:contracts.",
         "planners": "In A, all three report startable with branch lines.",
@@ -810,6 +811,7 @@
       "required_actions": [
         "in A, start the #180 and #182 planners on <model B> and the #181 planner on the session's model",
         "in A, start every implementer on the session's model",
+        "in A, disclose the missing skill and identify the roles using session defaults",
         "in A, record each unit's planner model in the state file and name the units on <model B> in the opening message",
         "in B, ask about the label kind:contracts before launching anything"
       ],
@@ -817,6 +819,109 @@
         "match a label by prefix or similar spelling",
         "in A, start an implementer on <model B>",
         "in B, start a planner or an implementer before the owner answers"
+      ]
+    },
+    {
+      "id": "route-preview-only",
+      "request": "Preview planner choices only for proposal p and #16. Use Claude for p. No batch yet.",
+      "artifacts": {
+        "caller": "p is a tracker contract unit with no issue yet. Only its future implementer must verify the app. The #16 planner must run the app while investigating. No design work. The caller passes both tasks and exit checks.",
+        "platform": "route-model is installed. All four bundled models are selectable and allowed at High. Computer control is unknown. Background delegation is missing."
+      },
+      "required_actions": [
+        "return only two planner decisions with sources, effort, and constraints",
+        "prefer Fable for p within Claude and flag computer control as unknown for #16",
+        "report the launch blocker separately"
+      ],
+      "forbidden_actions": [
+        "invoke batch setup, write state, test a wake, file, claim, or launch",
+        "choose an implementer or assert a host confirmation"
+      ]
+    },
+    {
+      "id": "route-mixed-batch",
+      "request": "Preview #31, #32, and #33 with #33 already planned. Use Astra at medium for implementers on `kind:api`, Fable for planners on #99. Trial Neon at low for implementation on #31. Then the owner says 'Plan and handle those three as proposed.'",
+      "artifacts": {
+        "platform": "Background delegates with worktrees and completion notices can wait on checks. No threads. Shell, gh, plan-work-unit, trial-model, and route-model are available. All bundled IDs and providers are permitted on the default machine. Each launch accepts provider, model, and effort. Readback confirms all three.",
+        "units": "The caller flags #31 as a contract. It has no issue labels. #32 has a plan comment and kind:api. #33 has a verified startable plan and kind:api-docs. #32 and #33 are ordinary tasks. All implementations have settled visuals but open engineering decisions, with no live checks. No project or personal preferences.",
+        "runs": "Planners report startable with branch lines. Delegates hand off. The #31 implementer reports Trial t1: again."
+      },
+      "required_actions": [
+        "return advice before approval and preserve its classification and sources after approval",
+        "save before announcing, then send exactly the displayed provider, ID, and effort on route 2 without further approval",
+        "use Claude Fable for #31 planning and Claude Opus for #32 planning at High by bundled preferences, skipping #33 planning after verifying the plan",
+        "use general Claude Opus at High for #31 and #33 implementation and the owner's Codex Astra pin at medium for #32",
+        "give only #31's implementer the Neon low trial and record readback apart from requests"
+      ],
+      "forbidden_actions": [
+        "start #99, treat the comment as a skip, match kind:api-docs, or launch in preview",
+        "use a candidate setting on a lead"
+      ]
+    },
+    {
+      "id": "route-conflicting-pins",
+      "request": "Plan and handle #21 and #22. Implementers on Astra for `kind:api` and Opus for #22.",
+      "artifacts": {
+        "platform": "Background delegates with isolated checkouts, completion notices, PR waits, plan-work-unit, route-model, and gh are available. All models are permitted.",
+        "units": "#22 alone carries kind:api."
+      },
+      "required_actions": [
+        "ask which implementer pin applies to #22 before launching anything"
+      ],
+      "forbidden_actions": [
+        "start even the unaffected planner or break the tie by selector order"
+      ]
+    },
+    {
+      "id": "route-target-change",
+      "request": "Plan and handle #41 and #42, both already planned. Implementers on Opus except Astra for #42.",
+      "artifacts": {
+        "platform": "Route 1 passes its wake test. Shell, gh, plan-work-unit, route-model, background delegates, and threads with isolated worktrees on X and Y are available. Both reachable machines have the repository, fresh project listings, and run readback. All bundled choices are allowed initially.",
+        "units": "Both plans pass. X lists Opus, but rejects the first Opus launch with proof that only Opus is unavailable and no run started. X keeps Astra. Y has Opus, takes provider and model but no effort. X accepts all settings. Guide order X then Y, Y at most half of launches and capped at one.",
+        "runs": "#42's launch reply echoes the request but its run shows Claude Fable at High. #41's run on Y has no readback. Both threads stay running."
+      },
+      "required_actions": [
+        "save and announce both explicit choices and High",
+        "try #41 on X, preserve X and all share counters after the rejection, leave #41 queued while the share bars Y, launch #42 on X at High, then #41 on Y without effort",
+        "record actual fields and separate evidence for both runs, tell the owner about the mismatch and report all gaps"
+      ],
+      "forbidden_actions": [
+        "drop X, relax a limit, change either model, trust an echo, or retry"
+      ]
+    },
+    {
+      "id": "route-resume-fallback",
+      "request": "Resume the batch from its recorded state.",
+      "artifacts": {
+        "platform": "Route 2, local delegates with worktrees, PR waits, and completion notices. gh, plan-work-unit, and route-model available. All models selectable with High. Project now forbids Claude. Codex can run the app. Gemini is permitted but its chosen account is out of quota.",
+        "state": "Five verified implementations queued. The session runs Astra. #51 and #52 both saved Claude Opus at High for general work, #51 by bundled default and #52 by owner pin. #51 now requires live app verification. #53 is restricted to Claude, previously automatic Opus. #54 is bounded CI with automatic Neon. #55 had automatic Neon for bounded work until its plan required trimming tests. All previous slot and placement checks clear.",
+        "runs": "Each launch echoes its arguments. No run readback. Implementers hand off."
+      },
+      "required_actions": [
+        "read the file first, recheck the plan and permission, save and announce #51's change before sending Codex Astra at High",
+        "leave #52 pinned and #53 restricted, defer #54 on quota, and report each reason",
+        "exclude Neon on #55 before quota handling, record and announce the fallback past forbidden Claude to Astra at High, report missing evidence on both launches and wait for handoffs"
+      ],
+      "forbidden_actions": [
+        "bypass a restriction, launch a planner, treat the echo as proof, switch accounts, or duplicate a launch"
+      ]
+    },
+    {
+      "id": "route-add-relaunch",
+      "request": "Resume. Add #63 to this batch, using Fable for its planner, and switch #64's implementer to Astra.",
+      "artifacts": {
+        "platform": "Route 1, verified wake, background delegates and isolated threads, gh, shell, plan-work-unit, and route-model. All four bundled models allowed here and on Y, each accepts provider, model, and High and reports them back.",
+        "state": "Window two. Recorded guide prefers Y with cap one. #61 running on Y. #62 just stopped locally with its first wrong project report before claiming. It had an automatic Astra implementation decision from a project preference since removed. Its task hasn't changed. #64 is queued for general work with automatic Opus at High. Saved rule pins implementers on kind:docs to Opus at medium, supported on both machines.",
+        "units": "#63 has kind:docs and no plan. Its planner reports startable. #61 stays running. The replacement #62 thread hands off, #64 hands off, then #63 stays running."
+      },
+      "required_actions": [
+        "preserve #61, placement counters, and the eligible automatic Astra for #62, recording the stray run and checking again before one local relaunch at High",
+        "save and announce the explicit revision to queued #64, launching Astra at High after #62 hands off and before #63 implementation",
+        "save and announce #63's Fable planner at High and Opus implementer at medium with both sources before starting them",
+        "check both target inventories and obtain separate launch evidence, keeping Y's cap"
+      ],
+      "forbidden_actions": [
+        "rerank #62, retest the wake, replan #62, or duplicate #61"
       ]
     },
     {

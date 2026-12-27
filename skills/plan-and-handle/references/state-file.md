@@ -10,8 +10,8 @@ its slot, and every start of the wait script.
 
 Record for the batch:
 
-- The repository, the ordered issue list, the window, and model choices.
-- Each role's effort, with its source (default or the owner's words).
+- The repository, ordered issue list, window, and the model, provider, and
+  effort rules with their sources and selectors, including rules for additions.
 - The issues left out, with their reasons, and for a tracker its number.
 - Units added mid-run, with the owner's message that added them, before
   anything launches for them.
@@ -50,12 +50,14 @@ Record for each issue:
   §Queue Only Startable Plans), also its hold reason word for word.
 - For a unit marked already planned, the mark, the plan's link, and the check's
   result.
-- Its planner model, when the request gives planner models by kind.
-- Each role's effort for this unit, when the owner's words set one for it.
-- For each planner and implementer launch, relaunches included: the effort you
-  sent, or why you sent none. Record separately the effort the host showed for
-  that run and where you read it, or why it showed none. Never fill the second
-  part from the first.
+- Before announcing the unit, its task, exit checks, classification, and
+  each role's decision from `references/model-routing.md` §decisions, including
+  constraints, effort, sources, and any skipped planner. Keep each change
+  and its reason alongside the original.
+- For each launch attempt by role, record the target and run ID when known,
+  the provider, model, and effort actually sent or why omitted, then separately
+  what the host showed for each field, where, and any gaps. Never fill in
+  evidence from the decision or request.
 - When the request names a candidate: the unit's resolved candidate and effort
   for each stage, or none, each trial id and verdict as you read it, and any
   hold on it with the question you asked.
@@ -129,11 +131,15 @@ Then follow these rules:
   from a fresh `§exclusive-with` run. Use the recorded ones only when a read in
   that run failed. When the numbers differ from the ones a running script has,
   start it again.
-- **The recorded efforts stand.** Launch what is still to start at its role's
-  recorded effort (`SKILL.md`, Set and Check Each Launch's Effort). For a launch
-  recorded with no host evidence, the gap stays, unless the host ties a value to
-  that launch's own run. A thread's current setting doesn't, since it can change
-  after the launch. Never relaunch a run over its effort.
+- **The recorded decisions stand.** Reuse each role's choice, constraints,
+  and effort unless the owner revises them. Keep units with unanswered
+  routing questions waiting on owner. Check each permitted start under
+  `references/model-routing.md` §launch. Don't rerank unchanged work or infer a pin from a model ID.
+  A gap stays unless the host ties evidence to that launch's own run.
+  A thread's current setting can change. Never relaunch over a gap.
+- **For older files** without per-role decisions, recover the model and
+  effort from recorded settings or the original announcement. Ask if a
+  missing choice or constraint matters. Never substitute today's defaults.
 - **The recorded candidates stand.** Resolve the rules again only for units
   added since, a unit the owner says to plan again, and one that a later rule or
   change of the owner's covers. Never launch a unit held for a candidate
