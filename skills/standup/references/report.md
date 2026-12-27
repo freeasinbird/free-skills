@@ -379,9 +379,8 @@ with every number in it, so nothing is resolved again from a tracker's text:
 - **The window, the cap on each machine, and the review brake**
   (`references/run.md` §limit), computed fresh, even while a batch runs here.
   Mark the default cap as a default, and leave a guide's caps to the guide.
-- **The planner models by kind,** as issue numbers, since a list of issues
-  carries no tracker (§planner-models).
-- **The implementer model,** when the owner names one.
+- **The owner's explicit model, provider, and effort rules** within scope.
+  Keep automatic choices in `Units` (§model-choices).
 
 Its bullet names the units in queue order, and how many open units sit behind
 the first. Its `Units` field gives the planner count, with no planner for a
@@ -640,11 +639,14 @@ steps, and they run only once the owner agrees to them.
   - Outside: edits #100's body.
 - **F. Plan #44**
   - Request: `Plan #44`
-  - Units: one planner on the session model.
+  - Units: #44 planner Claude `claude-opus-5-6`, High (default). Automatic, ordinary planning under the shared preferences.
   - Outside: the planner edits #44 and posts a plan comment.
 - **G. Start the batch**
-  - Request: `Plan and handle #21, #9, and #15, with #15 already planned, window of 6, at most 3 on each by default, review brake at 12, planners on claude-fable-5-2 for #9.`
-  - Units: 2 planners: claude-fable-5-2 for #9 (contract), the session model for #21. Implementers on the session model.
+  - Request: `Plan and handle #21, #9, and #15, with #15 already planned, window of 6, at most 3 on each by default, review brake at 12.`
+  - Units: 2 planners. All choices automatic under the shared preferences, Claude at High (default).
+    - #21 planner `claude-opus-5-6` (ordinary planning).
+    - #9 planner `claude-fable-5-2` (contract on #200).
+    - #15 already planned. All three implementers `claude-opus-5-6` (general work), conditional on target inventory.
   - Outside: plan comments, claims, branches, and PRs on the three units.
 - **H. Tick one Exit item**
   - Request: check the offline-sync item on #100 again, and tick it.
@@ -797,19 +799,36 @@ item or a criterion doesn't hold, or a unit closed unmerged. Nor did it pass whe
 only a record or comment shows a fence condition, the fence adds any other
 condition, or it states the event in other words.
 
-## §planner-models
+## §model-choices
 
-Units of class `contract` in any surveyed tracker's diagram get their planner on
-Fable 5.2 (`claude-fable-5-2`). The session model plans the rest.
+Use only the preview section of `<skill-dir>/../plan-and-handle/references/model-routing.md`
+(or the listed skill's copy). Skip batch setup, wake tests, and launches.
 
-- **It covers** Start actions and planning one unit. It never changes an
-  implementer's model, and a planned unit has no planner.
-- **The owner's words win,** in the request or the reply, such as "contract units
-  on model B" or "planners on the session model".
-- **A running batch's own model rules win** for the units that join it, so no unit
-  gets two models.
-- **Where the planner tool can't set that model,** say so in the action and use
-  the session model.
+- **Send the proposed units in order.** A Start needs an implementer and,
+  unless marked already planned, a planner. A plan or replan action needs
+  only a planner. Include each role's task and checks in your own words,
+  known host facts, and applicable owner rules. For additions include the
+  running batch's saved rules.
+- **When proposing unfinished work again,** use the latest batch record
+  for that repository and issue. For every held or undispatched role,
+  recover its decision, sources, constraints, and pins before preview.
+  Carry them into any takeover unless the owner revises them. This
+  grants no start and changes no occupancy or plan check.
+- **Combine classification across surveyed trackers before deduplication.**
+  Keep a `contract` flag from any diagram with its issue even in a
+  numbers-only request. Expand an owner's tracker-class rule to the
+  matching issue numbers. Match label rules only against actual issue labels.
+- **Show each decision under Units,** grouped when identical. Give issue,
+  role, provider, exact model ID, effort, winning rule, reason, and sources.
+  Distinguish owner pins from recommendations even when they match. Name
+  fallbacks, conflicts, unknowns, and missing launch controls. Mark a
+  skipped planner already planned.
+- **For a batch request to paste,** include the same decisions as
+  context alongside it. Identify contract issues by number even without
+  preview. Distinguish facts and recommendations from explicit rules.
+- **Without preview,** say what's missing and keep reporting. Follow
+  Requirements for Yours actions. Never invent a model or turn an
+  automatic choice into request wording.
 
 ## §queue-order
 

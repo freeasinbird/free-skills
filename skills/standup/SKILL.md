@@ -78,6 +78,10 @@ requirement from what the session lists and what is installed.
   the whole run on time (`references/exit-and-close.md` §exit-check). No OS
   sandbox is required. Without these capabilities, still survey and give the
   owner the check as Yours, with the reason.
+- **To preview models:** `plan-and-handle`'s `references/model-routing.md`
+  with its preview, decisions, and launch sections. Preview needs no
+  delegation. Starting a batch or a single planner requires this reference
+  and Set and Check Each Launch in that skill.
 - **To start work:** `plan-and-handle`, listed in this session or installed as
   `<skill-dir>/../plan-and-handle/SKILL.md`, and its own requirements met.
   Read its Requirements section for that, and leave out its wake test. Nothing
@@ -222,7 +226,8 @@ Read `references/report.md` §report for the report's shape,
 `references/report.md` §queue-order for the order of the ready units, and
 `references/run.md` §limit for the numbers. Build the actions as
 `references/report.md` §actions says, each checked first as
-`references/report.md` §checks says.
+`references/report.md` §checks says. Preview the roles for each Start
+and plan action under `references/report.md` §model-choices.
 
 Open with a bold verdict. Follow the four action groups and holds with
 In flight, Trackers, and Next moves.
@@ -239,7 +244,10 @@ running in this session needs its wait kept up, go back to that wait instead.
 ## Agreement
 
 Read `references/run.md` §agreement to decide what the owner's reply covers.
-Next moves are suggestions outside agreement. For the lettered actions:
+Match answers to open questions first. A role assignment alone selects
+no work. Keep selections and exclusions even when they name a model.
+Next moves are suggestions outside agreement. Read the remaining words
+against the lettered actions.
 
 - **"Go"** covers every unfinished Launch action that hasn't started, and
   never a Together action.

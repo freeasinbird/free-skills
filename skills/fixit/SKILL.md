@@ -59,7 +59,11 @@ requirement from what the session lists and what is installed.
   installed beside this skill, with
   `<skill-dir>/../standup/standup-survey.sh` and
   `<skill-dir>/../standup/references/survey.md`.
-- **To run:** `plan-and-handle`, listed in this session or installed as
+- **To preview models:** `plan-and-handle`'s `references/model-routing.md`
+  with its preview, decisions, and launch sections. Without it, name the
+  gap and keep listing.
+- **To run:** The preview reference and a `plan-and-handle` with Set and
+  Check Each Launch, listed in this session or installed as
   `<skill-dir>/../plan-and-handle/SKILL.md`, and its own requirements met.
   Those include background delegation. Read its Requirements section for that,
   and leave out its wake test. Nothing may launch for a requirement check.
@@ -72,9 +76,9 @@ fixit can't run here: <missing requirement>.
 ```
 
 When a run requirement is missing, rank and show the list as usual, and say
-what's missing. Give the owner the list's request as text to paste in a
-session that can run it. When they agree to a changed list, give them that
-request the same way. Never plan or implement in its place.
+what's missing. Give the owner the request and its routing context to
+paste as `references/run.md` §list says. Do the same for an agreed revision.
+Never plan or implement in its place.
 
 ## One Project
 
@@ -96,6 +100,9 @@ another repository or its issues, say so and stop before any read.
   command or a launch.
 
 ## Gather
+
+Set aside only role assignments for preview. Keep issue selections and
+exclusions when choosing the pass, pool, and proposal.
 
 Read `references/pool.md` §pass to choose the pass from the request's words: a
 feature pass when they ask for features or enhancements, else a fix pass. Read
@@ -119,7 +126,8 @@ pass's own value and urgency anchors, and order them as `references/rank.md`
 ## Show the List and Stop
 
 Read `references/run.md` §list for the list's shape and the request it
-proposes, and `references/run.md` §held for what keeps it from running now. Save
+proposes. Preview both roles for each proposed issue. Read
+`references/run.md` §held for what keeps it from running now. Save
 the list file first (`references/run.md` §list-file). Send the list, and end
 your turn. Where a batch already running in this session needs its wait kept
 up, go back to that wait instead.
@@ -133,6 +141,8 @@ before any implementer starts.
 Read `references/run.md` §agreement to decide what the owner's reply covers. In
 short:
 
+- **Match answers to open questions first.** A role assignment alone
+  selects no issues. Keep selections and exclusions by model.
 - **"Go"** covers the request as shown.
 - **A count, ranks, or issue numbers** cover those issues from the list.
 - **A strike, a reorder, or a corrected score** changes the list. Without words

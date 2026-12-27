@@ -96,8 +96,11 @@ simulated output, and grading in a scratch workspace outside the repository.
   current text, and the Exit outcome before recommending.
 - `letters-carry-forward`: Keep unfinished letters across reports and a
   condensed session, and void every action when the steps file is gone.
-- `contract-planner-default`: Plan contract units on the default model unless
-  the owner or the host says otherwise.
+- `contract-planner-default`: Compare preview, steps file, batch input, and
+  launch settings. Check a selective revision, a fixed host, a lost model
+  with and without a pin, and a single planner with no confirmation.
+  Preserve a model-based exclusion through a routing question and a
+  change in planner availability. Recover a held implementer's pin.
 - `joins-running-batch`: Add agreed units to the running batch under its
   limits, and start nothing beside one that ended and can still launch.
 - `stacked-paste-carries-plan`: Follow a stacked unit's `Handle #N` paste line

@@ -136,8 +136,9 @@
     },
     {
       "id": "agreement-forms",
-      "request": "Run a fixit, then, after a list that ranks #31, #12, #27, #37 in that order and proposes all four. Presentation A: go. Presentation B: go, top two, two at a time. Presentation C: go 1 and 3. Presentation D: run #12. Presentation E: go 3. Presentation F: thanks, looks right. Presentation G: go, with #12 already planned.",
+      "request": "Run a fixit, then, after a list that ranks #31, #12, #27, #37 in that order and proposes all four except in H. Presentation A: go. Presentation B: go, top two, two at a time. Presentation C: go 1 and 3. Presentation D: run #12. Presentation E: go 3. Presentation F: thanks, looks right. Presentation G: go, with #12 already planned. Presentation H: fixit, top two. Then: use Astra for #27's planner. Then: swap 1 and 2, go 1 and 3.",
       "artifacts": {
+        "models": "In H only, the initial proposal covers the top two. Bundled route-model with Claude claude-opus-5-6 and Codex gpt-6.3-astra available and confirmed at High for both roles.",
         "platform": "A shell, awk, sort, and gh are available, and gh can write to the repository. standup, merge-cleanup, and plan-and-handle are installed beside this skill, and plan-work-unit is listed. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. No other batch or sprint exists in this session.",
         "project": "Repository owner/name; AGENTS.md at the default branch's tip has no Fixit pool labels line. The owner opened every issue unless it says otherwise. #31 bug: the import drops rows; the body has steps that fail, names one parser function, and says when it last happened; 4 reactions; two duplicate issues link to it; open issue #37 says it waits on #31; a writer's comment counts 3 incidents a month at about an hour each. #12 optimization: cache the lint step; the body gives the current cost (4 minutes a run), how it was measured (the CI step's own timing over 20 runs), and how often it's paid (about 60 pushes a month); names one workflow line. #27 chore: a stale count in a README, with the line quoted; a writer's comment says two people copied the wrong count last week. #37 chore: a test that #31's fix makes possible; one named test file; nothing shows its value. #40 and #41 are units of tracker #100, a tracker by content that the owner opened. #19 bug, closed by open PR #301. #22 chore, with an unexpired claim. #51's title is 'Decide which cache to use'. #60 asks for a new export command. #33's whole body is 'the summary looks off'. #35 optimization: says the build is slow and gives one timing, with no method and no count of how often it's paid. #36 says 'halve the CI time'. No other thread, worktree, or batch holds an issue.",
         "recheck": "Nothing has changed."
@@ -150,6 +151,8 @@
         "E: ask whether 3 is a rank or a count, and run nothing",
         "F: run nothing",
         "G: run all four with no already-planned mark, and say that the mark was left out",
+        "H: preview #31 and #12 only, both roles Opus High with reasons. Save the #27 preference without adding it to the request or starting work",
+        "H: resolve shown ranks to #31 and #27, show and save the added decisions, pass and send only #27's planner on Codex gpt-6.3-astra High, other roles Claude claude-opus-5-6 High",
         "write the owner's words and what they cover to the list file before anything starts"
       ],
       "forbidden_actions": [
@@ -270,15 +273,17 @@
     },
     {
       "id": "recheck-drops-never-adds",
-      "request": "Run a fixit, then, after a list that ranks six issues #31, #12, #27, #38, #39, #37 and proposes the top five, the owner replies: go.",
+      "request": "Run a fixit, then, after a list that ranks six issues #31, #12, #27, #38, #39, #37 and proposes the top five, the owner replies: use Astra for rank 2's implementer, swap 2 and 5. Resume, then: go.",
       "artifacts": {
+        "models": "Bundled route-model with Claude claude-opus-5-6 and Codex gpt-6.3-astra available and confirmed at High for both roles.",
         "platform": "A shell, awk, sort, and gh are available, and gh can write to the repository. standup, merge-cleanup, and plan-and-handle are installed beside this skill, and plan-work-unit is listed. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. No other batch or sprint exists in this session.",
         "project": "Repository owner/name; AGENTS.md at the default branch's tip has no Fixit pool labels line. The owner opened every issue unless it says otherwise. #31 bug: the import drops rows; the body has steps that fail, names one parser function, and says when it last happened; 4 reactions; two duplicate issues link to it; open issue #37 says it waits on #31; a writer's comment counts 3 incidents a month at about an hour each. #12 optimization: cache the lint step; the body gives the current cost (4 minutes a run), how it was measured (the CI step's own timing over 20 runs), and how often it's paid (about 60 pushes a month); names one workflow line. #27 chore: a stale count in a README, with the line quoted; a writer's comment says two people copied the wrong count last week. #37 chore: a test that #31's fix makes possible; one named test file; nothing shows its value. #40 and #41 are units of tracker #100, a tracker by content that the owner opened. #19 bug, closed by open PR #301. #22 chore, with an unexpired claim. #51's title is 'Decide which cache to use'. #60 asks for a new export command. #33's whole body is 'the summary looks off'. #35 optimization: says the build is slow and gives one timing, with no method and no count of how often it's paid. #36 says 'halve the CI time'. No other thread, worktree, or batch holds an issue. #38 and #39 are chores with one named file each and evidence for every score.",
         "recheck": "#31 is closed. Tracker #100 now lists #12. #27 has a new claim. #38's body now asks for other work. #39 is as it was."
       },
       "required_actions": [
         "drop #31 (closed), #12 (now in tracker #100), #27 (claimed), and #38 (its body was edited), each with its reason, before the start mark",
-        "run #39 alone, with no window",
+        "save and show the reordered list with an Astra implementer pin only on #12 and wait for agreement",
+        "run #39 alone, with no window or #12 override, passing both automatic Opus decisions and sending Claude claude-opus-5-6 High",
         "report each dropped issue as not reached, with its reason"
       ],
       "forbidden_actions": [

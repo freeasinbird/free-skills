@@ -75,7 +75,7 @@ Follow this procedure:
 
 ## Requirements
 
-- **To survey and to start work:** Everything `standup` requires for those.
+- **To survey, preview models, and start work:** Follow `standup`'s requirements.
 - **To keep a batch open:** A `plan-and-handle` whose `SKILL.md` has an
   "A Batch Kept Open" section, listed in this session or installed as
   `<skill-dir>/../plan-and-handle/SKILL.md`.
@@ -106,6 +106,8 @@ it. One with a standup title gets the sprint title.
 
 ## The Target
 
+Separate role assignments from the target. Keep any selection or
+exclusion by model.
 The request can name what the sprint covers: one tracker, several, named
 units, or nothing, which means the whole project. A tracker stands for its
 listed units.
@@ -135,6 +137,7 @@ standup's bullet and Details entry, with these fields in Details:
 - **<letter>. Sprint over <k> units**
   - Request: <the units in queue order, with #24 already planned>
   - Units: #22 after #17; #24 after #17 and #19; #31 after #12 (exclusive, stated by #31's body, @someone, read, can't write here)
+  - Models: <each unit's role choices, reasons, and uncertainties>
   - Ends: <the end time>, or sooner at a stop (a unit that ended without a report, an unclear launch, or your word)
   - Holds: implementers, not planners, wait while the default branch is red, unread, or has no answer yet
   - Wake: <tested when the batch starts, or what replaces it here>
@@ -143,6 +146,9 @@ standup's bullet and Details entry, with these fields in Details:
 ```
 
 The first bullet sits in Runs on "go", and the second under Details.
+Preview the waiting units under `<skill-dir>/../standup/references/report.md`
+§model-choices. Show its role details under Models alongside the waits.
+Skip the planner for each already-planned unit.
 
 **List a unit** when it's open, on a readable surveyed tracker, in the target,
 not underway, and held by nothing but one of these:
@@ -184,6 +190,11 @@ still launch.
 Read the owner's reply under standup's `references/run.md`, in its
 `§agreement` section. For a sprint, add these:
 
+- **Follow standup's answer and selection rules.** A role assignment
+  alone changes no prerequisite, agreement, stop, or end time. Save and
+  show the revised choices.
+  For owner additions, preview and record each role with its unit even
+  before a batch exists.
 - **"Go" covers the whole sprint action** and the initial report's other
   Launch actions, including eligible Exit checks. So does a bare "do what
   you recommend". The sprint's letter or "the sprint" covers the sprint
@@ -314,9 +325,9 @@ A waiting unit joins the batch only when all three hold, from new reads:
 
 Then, for each unit:
 
-- **It passes:** Write that in the record. It joins the batch as an added
-  unit, in queue order, with its mark as agreed. A unit with no plan joins on
-  this pass, and its planner starts. A unit marked `already planned` joins
+- **It passes:** Record that and pass its agreed mark and role decisions
+  when it joins in queue order. A unit with no plan joins on this pass
+  for planning. A unit marked `already planned` joins
   when the default-branch hold allows it (step 7 of A Pass).
 - **It still waits:** It stays. When its Dependencies field now names another
   open issue, it waits on that one too.
@@ -382,13 +393,25 @@ survey again on a pass; a new report needs the owner's "standup".
    step 7 reads the branch. It's already in the batch, so it doesn't join
    again. One that a restart queued again as held also needs the second check
    in Stops.
-6. **Let each unit that passed with no plan join, and start the planners.**
+6. **Admit units that passed with no plan and start eligible planners.**
    They need no read of the default branch.
 7. **Then launch implementers.** When this pass would launch one, read the
    default branch first (see The Default-Branch Hold). While the hold stands,
    launch no implementer, and leave each planned unit that passed waiting.
    Otherwise let those units join, and let `plan-and-handle` launch what its
    window allows.
+
+   At admission in steps 6 and 7, including the initial recheck, apply
+   the decisions section of `plan-and-handle`'s `references/model-routing.md`
+   with the batch's current rules. A revised batch default covers pending runs and later
+   additions. Preserve issue and label exceptions unless explicitly
+   replaced. Keep additions-only rules with their original units even
+   when they join separately.
+
+   Have the batch recheck eligibility at each launch. Record and announce
+   changed choices, reasons, and retained exceptions before dispatch.
+   Report blocked pins and quota deferrals as not dispatched. Routing
+   questions hold affected work under the batch rules.
 
    In steps 6 and 7, read the clock again before each launch: a passed end
    time is a stop. Read whether each launch started before the next one: an
@@ -402,6 +425,8 @@ survey again on a pass; a new report needs the owner's "standup".
 the last one:
 
 - A unit joined the batch, left the sprint, or now waits on the owner.
+- A role's choice or eligibility changed. Give the effect on dispatch
+  before launch as above, without repeating the update.
 - A PR became ready for review. Before offering it on a pass, read just
   that PR afresh with `gh pr view <number> --repo <host/owner/name> --json <fields>,state`.
   Use the Open PRs fields from `<skill-dir>/../standup/references/survey.md`
@@ -583,7 +608,10 @@ again, such as "resume the sprint", or "continue the batch" about this one:
 - **Where it has,** a new batch, kept open, takes over both kinds, each unit
   with an answer recorded for it, as standup's `§limit` section says for units
   held at the brake. One unit of either kind is enough to start that batch
-  now. With none, the next waiting unit that joins starts it.
+  now. With none, the next waiting unit that joins starts it. In either
+  case, restore the sprint's latest batch rules and scoped exceptions
+  before admission. Carry each unit's saved role decisions into the new
+  batch as it joins.
 - **Where that ended batch can still launch,** in the terms of standup's
   `§limit` section, the restart waits for it. Say what holds it.
 - **Where no batch runs once the restart is done,** start the wait yourself,
@@ -632,7 +660,7 @@ by itself, with no word from the owner.
 
 - **A unit marked `already planned` that passed the recheck stays waiting.**
   It gets the recheck again on every later pass.
-- **A unit with no plan joins, and its planner starts.** Once its plan is
+- **A unit with no plan joins for planning.** Once its plan is
   startable, it waits in `plan-and-handle`'s queue, as does any other queued
   unit of the batch.
 - **Tell `plan-and-handle` that the hold stands,** and when it clears.
@@ -657,6 +685,10 @@ on it:
 
 - **The agreement:** the owner's words, the action's letter, and the units as
   agreed, each with the issues it waits on and its plan state.
+- **The role decisions:** keep standup's full records with each unit,
+  including classification, pins, and sources. Save scoped rules and
+  revisions as they arrive, including before the first admission.
+  Apply revisions to future runs only, including in the running batch.
 - **The limits:** the end time, and whether the owner turned the
   default-branch hold off.
 - **The default-branch hold:** whether it stands, its reason, and the units
