@@ -68,16 +68,22 @@ repository.
 - `rung-3-lone-member-keeps-lists`: Report a lone completed member's confirmed
   findings, unconfirmed claims, and follow-ups in separate lists, labeled a
   single review, when the other named member fails.
-- `default-model-fallback`: Seat another Codex model for a seat named only by
-  provider, passed with `-m`, when the route offers no Sol model, and name the
-  fallback and its reason in the cost and the report.
+- `default-model-fallback`: For a seat named only as Codex, pass the newest
+  Sol with `-m` when the CLI lists no Astra. Explain the fallback in the cost
+  statement and report.
 - `default-seat-unavailable-at-launch`: Leave the Neon seat empty, with no
   other Gemini model, when its launch says the model isn't available, and
   report rung 1 for Fable and Astra.
-- `named-model-overrides-default`: Seat a named Astra model instead of Sol,
-  and keep Opus for a seat named only by provider.
-- `provider-named-seat-falls-back`: For a seat named only by provider, use
-  another Codex model when Sol isn't available.
+- `named-model-overrides-default`: Honor an exact Sol request with Astra
+  available and choose Opus for Claude.
+- `named-model-unavailable`: Leave a missing exact Sol seat empty even when
+  another Sol and Astra are available.
+- `provider-named-seat-prefers-astra`: Choose the highest eligible Astra for
+  Codex even when Sol is available.
+- `provider-named-seat-falls-back`: If the Astra launch reports the model
+  unavailable, restate the cost and try Sol for a seat named only as Codex.
+  Only the provider request allows this fallback. Compare
+  `default-seat-unavailable-at-launch`.
 
 ## Rerunning Trigger Cases
 
@@ -97,5 +103,5 @@ Never start real members against real code for a behavior case.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 31 unique behavior IDs match the inventory above. Parsing
+files. Confirm 33 unique behavior IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
