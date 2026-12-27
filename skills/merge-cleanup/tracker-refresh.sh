@@ -7,6 +7,10 @@
 # rereads the tracker right before it writes, and reruns this command to
 # verify the write.
 #
+# The three AWK programs under export/evaluators/ beside this script read the
+# tracker and each Dependencies field and compute the refresh. This script
+# reads the forge, hands them facts, and runs them in the C locale.
+#
 # Usage:
 #   tracker-refresh.sh --repo host/owner/name --issue N [--comment ID]
 #   tracker-refresh.sh --help
@@ -68,14 +72,16 @@
 #   0   refreshed text printed, whether or not anything changed
 #   2   STOP: the tracker is closed, the comment is not on it, or the text is
 #       not on the shared tracker format (including a unit line, class line,
-#       or unit node it cannot read exactly)
-#   4   LOOKUP_FAILED: a read failed, a unit is listed twice, or a node maps
+#       or unit node it cannot read exactly), holds a control character other
+#       than tab, line feed, or carriage return, or is too long to read
+#   4   LOOKUP_FAILED: a read failed, a unit is listed twice, a node maps
 #       to units ambiguously (a unit's node ID declared more than once, on
-#       its own line or inline on an edge). Dependencies parsing fails closed
-#       per unit: a shape it does not know holds that unit rather than
-#       dropping a prerequisite, and the run goes on.
+#       its own line or inline on an edge), or an evaluator gave no usable
+#       decision. Dependencies parsing fails closed per unit: a shape it does
+#       not know, a control character, or a body too long to read holds that
+#       unit rather than dropping a prerequisite, and the run goes on.
 #   64  usage on stderr
-#   69  gh or awk missing
+#   69  gh, awk, or an evaluator file missing
 #
 # Runs under bash 3.2 (macOS /bin/bash) and BWK awk, as well as newer bash.
 set -u
@@ -137,6 +143,14 @@ for tool in gh awk; do
   }
 done
 
+EVALUATORS="$(dirname "$0")/export/evaluators"
+for evaluator in tracker-units unit-dependencies tracker-refresh; do
+  [ -f "$EVALUATORS/$evaluator.awk" ] && [ -r "$EVALUATORS/$evaluator.awk" ] || {
+    echo "tracker-refresh.sh: cannot read $EVALUATORS/$evaluator.awk" >&2
+    exit 69
+  }
+done
+
 TMPD=$(mktemp -d) || { echo "tracker-refresh.sh: mktemp failed" >&2; exit 69; }
 trap 'rm -rf "$TMPD"' EXIT
 REPO_LC=$(printf '%s' "$REPO" | tr 'A-Z' 'a-z')
@@ -192,695 +206,86 @@ gh_read() {
   done
 }
 
-# One awk program serves three modes, so the reference grammar is defined
-# once. scan: list the Units lines. deps: list one unit body's dependency
-# entries. rewrite: apply the refresh from a facts file.
-# Read with `read`, not `$(cat <<'AWK' ...)`: bash 3.2 (macOS /bin/bash)
-# misparses a heredoc inside `$(...)` whose body has unbalanced parentheses.
-# `read -d ''` returns 1 at end of input, so `|| true` marks that as success.
-IFS= read -r -d '' AWK_PROG <<'AWK' || true
-function die(code, msg) {
-  print "tracker-refresh.sh: " (code == 2 ? "STOP " : "LOOKUP_FAILED ") msg > "/dev/stderr"
-  failed = code
-  exit code
+TAB=$(printf '\t') CR=$(printf '\r')
+MAX_FACT_BYTES=1048576 MAX_FACT_LINES=1000
+over_bounds() {
+  local counts
+  counts=$(wc -lc <"$1") || no_facts
+  set -- $counts
+  [ "$1" -gt "$MAX_FACT_LINES" ] || [ "$2" -gt "$MAX_FACT_BYTES" ]
 }
-# hold: in deps mode, end the unit's records with one that keeps the unit
-# out of the startable set, so one unreadable field never stops the run.
-# The message quotes the issue body and lands in the `; `-separated status
-# line, so a `;` in it becomes `,` and cannot forge a field there.
-function hold(msg) { gsub(/;/, ",", msg); print "held\t" msg; exit 0 }
-# full_key: canonical lowercase owner/repo#N for `#N` (relative to base) or
-# `owner/repo#N`. A chart's short `repo#N` form returns "" with RP_PRE and
-# RP_NUM set, for the caller to resolve against the Units list.
-function full_key(ref, base,   h) {
-  h = index(ref, "#")
-  RP_PRE = tolower(substr(ref, 1, h - 1))
-  RP_NUM = substr(ref, h + 1) + 0
-  if (RP_PRE == "") return tolower(base) "#" RP_NUM
-  if (index(RP_PRE, "/")) return RP_PRE "#" RP_NUM
-  return ""
+has_control() {
+  local found
+  found=$(set -o pipefail; LC_ALL=C tr -d '\11\12\15\40-\176\200-\377' <"$1" | wc -c) || no_facts
+  [ "$found" -ne 0 ]
 }
-function last_index(s, t,   p, q) {
-  p = 0
-  while ((q = index(substr(s, p + 1), t)) > 0) p += q
-  return p
+has_nul() {
+  local found
+  found=$(set -o pipefail; LC_ALL=C tr -cd '\000' <"$1" | wc -c) || no_facts
+  [ "$found" -ne 0 ]
 }
-function join(list, item) { return list == "" ? item : list ", " item }
-
-# count_node_declarations: set NIDC[id] to how many times chart lines a..b
-# declare node id, on its own line or inline on an edge. A declaration is an
-# ID followed at once by a shape opener. The scan reads the chart as one
-# stream and tells apart only what can make a mention look like one: front
-# matter; strings, which may span lines; `%%` comments; statements that open
-# with a keyword such as `subgraph` or `accTitle`; edge text; shape bodies;
-# and longer IDs. Anything else is passed over, so unknown syntax can at
-# worst hide a redeclaration, never stop a valid chart.
-function count_node_declarations(a, b,   s, i, len, p, c, d, e, q, w, stmt, stmt_was) {
-  # Mermaid strips front matter before it parses the chart.
-  if (L[a] ~ /^[ \t]*---[ \t]*$/)
-    for (i = a + 1; i <= b; i++) if (L[i] ~ /^[ \t]*---[ \t]*$/) { a = i + 1; break }
-  s = ""
-  for (i = a; i <= b; i++) s = s L[i] "\n"
-  len = length(s); p = 1; stmt = 1
-  while (p <= len) {
-    c = substr(s, p, 1); d = substr(s, p, 2)
-    if (c == "\n" || c == ";") { stmt = 1; p++; continue }
-    if (c == " " || c == "\t") { p++; continue }
-    if (d == "%%") { p = line_end(s, p); continue }
-    stmt_was = stmt; stmt = 0
-    if (stmt_was && match(substr(s, p, 12), /^[A-Za-z]+/)) {
-      w = substr(s, p, RLENGTH); e = substr(s, p + RLENGTH, 1)
-      if (w ~ /^acc(Title|Descr)$/ && e ~ /[ \t:{]/) {
-        for (p += RLENGTH; substr(s, p, 1) ~ /[ \t]/; p++) ;
-        if (substr(s, p, 1) != "{") { p = line_end(s, p); continue }
-        q = index(substr(s, p), "}")
-        p = q ? p + q : len + 1
-        continue
-      }
-      if (w ~ /^(subgraph|end|direction|class|classDef|style|linkStyle|click|flowchart|graph)$/ && (e == "" || e ~ /[ \t\n;]/)) {
-        p = statement_end(s, p + RLENGTH); continue
-      }
+print_fact() {
+  local statuses
+  printf '%s\t' "$1"
+  LC_ALL=C sed -e 's/\\/\\\\/g' -e "s/$TAB/\\\\t/g" -e "s/$CR/\\\\r/g" "$2" \
+    | LC_ALL=C awk '{ printf "%s%s", (NR == 1 ? "" : "\\n"), $0 } END { print "" }'
+  statuses="${PIPESTATUS[*]}"
+  [ "$statuses" = "0 0" ]
+}
+print_decoded() {
+  LC_ALL=C awk -F '\t' -v id="$1" '
+    BEGIN { plain["n"] = "\n"; plain["t"] = "\t"; plain["r"] = "\r" }
+    $1 == id && !found++ {
+      total = split($2, part, /\\/)
+      printf "%s", part[1]
+      for (i = 2; i <= total; i++)
+        if (part[i] == "") printf "\\%s", part[++i]
+        else printf "%s%s", plain[substr(part[i], 1, 1)], substr(part[i], 2)
     }
-    if (c == "\"") { p = string_end(s, p); continue }
-    if (d == "--" || d == "-." || d == "==") { p = edge_end(s, p); continue }
-    # As in Mermaid, an ID runs to whitespace, a quote, `;`, one of
-    # ()<=>@[]^{|}~, or an arrow, so `a-->b` is two IDs while `lane-i10`,
-    # `lane.i10`, and `a&i10` are each one.
-    for (q = p; q <= len && substr(s, q, 1) !~ /[] \t\n";()<=>@[^{|}~]/ && substr(s, q, 2) !~ /^-[-.>]/; q++) ;
-    if (q == p) { p++; continue }
-    w = substr(s, p, q - p); p = q
-    c = substr(s, p, 1)
-    if (c == "[" || c == "(" || c == "{" || c == ">" || substr(s, p, 2) == "@{") {
-      NIDC[w]++
-      p = shape_end(s, p + (c == "@" ? 2 : 1))
-    }
-  }
+    END { exit found != 1 }
+  ' "$2"
 }
-# string_end: p is at an opening quote; return the index past its closing
-# quote, or past the end of s when it never closes.
-function string_end(s, p,   q) {
-  q = index(substr(s, p + 1), "\"")
-  return q ? p + q + 1 : length(s) + 1
+evaluate() {
+  local id="" statuses
+  DECISION=""
+  env -i PATH="$PATH" LC_ALL=C awk -f "$EVALUATORS/$1.awk" <"$2" 2>/dev/null \
+    | head -c "$((MAX_FACT_BYTES + 1))" >"$3"
+  statuses="${PIPESTATUS[*]}"
+  [ "$statuses" = "0 0" ] && ! over_bounds "$3" || return 1
+  IFS="$TAB" read -r id DECISION <"$3"
+  [ "$id" = decision ]
 }
-# line_end: the index of the newline that ends p's line.
-function line_end(s, p,   q) {
-  q = index(substr(s, p), "\n")
-  return q ? p + q - 1 : length(s) + 1
+no_facts() { lookup_failed "the facts for the evaluators could not be written"; }
+no_decision() { lookup_failed "$1 gave no usable decision"; }
+end_on_reason() {
+  local reason
+  reason=$(print_decoded reason "$2") || no_decision "$1"
+  case "$DECISION" in
+    stop) stop "$reason" ;;
+    ambiguous|missing-evidence) lookup_failed "$reason" ;;
+    *) no_decision "$1" ;;
+  esac
 }
-# statement_end: the index of the newline or `;` that ends p's statement,
-# passing over strings and stopping at a `%%` comment.
-function statement_end(s, p,   c, len) {
-  len = length(s)
-  while (p <= len) {
-    c = substr(s, p, 1)
-    if (c == "\n" || c == ";" || substr(s, p, 2) == "%%") return p
-    p = (c == "\"") ? string_end(s, p) : p + 1
-  }
-  return p
-}
-# shape_end: p is past a shape opener; return the index past the closing
-# run, such as `]`, `]]`, `)]`, or `}}`, passing over strings.
-function shape_end(s, p,   c, len) {
-  len = length(s)
-  while (p <= len) {
-    c = substr(s, p, 1)
-    if (c == "\"") { p = string_end(s, p); continue }
-    p++
-    if (c ~ /[])}]/) {
-      while (substr(s, p, 1) ~ /[])}]/) p++
-      return p
-    }
-  }
-  return p
-}
-# edge_end: p is at an edge's `--`, `-.`, or `==`. An arrow continues at once
-# (`-->`, `-.->`, `==>`, `--o`); otherwise the edge has text, as in
-# `-- text -->`, that runs to the closing arrow on the same line. Return the
-# index past the arrow and any `|text|` after it. Text with no closing
-# arrow is not edge text, and the scan resumes after the opening pair.
-function edge_end(s, p,   q, c, len, closer) {
-  len = length(s); q = p + 2
-  if (substr(s, q, 1) ~ /[-.=xo>]/) return arrow_end(s, q)
-  closer = (substr(s, p, 2) == "-.") ? ".-" : substr(s, p, 2)
-  while (q <= len) {
-    c = substr(s, q, 1)
-    if (c == "\n") break
-    if (substr(s, q, 2) == closer) return arrow_end(s, q + 2)
-    q = (c == "\"") ? string_end(s, q) : q + 1
-  }
-  return p + 2
-}
-# arrow_end: q is past an arrow's opening pair; return the index past the
-# rest of the arrow (more `-`, `.`, or `=`, then one `x`, `o`, or `>`) and
-# any `|text|` label after it.
-function arrow_end(s, q,   r, c, len) {
-  len = length(s)
-  while (substr(s, q, 1) ~ /[-.=]/) q++
-  if (substr(s, q, 1) ~ /[xo>]/) q++
-  for (r = q; substr(s, r, 1) ~ /[ \t]/; r++) ;
-  if (substr(s, r, 1) != "|") return q
-  for (r++; r <= len; ) {
-    c = substr(s, r, 1)
-    if (c == "|") return r + 1
-    if (c == "\n") return q
-    r = (c == "\"") ? string_end(s, r) : r + 1
-  }
-  return r
-}
-
-function parse_tracker(   i, s0, s1, u0, u1, lane, ref, k, ln, rest, p, dbl, lbl, q, nm, cnt, j, t, ids, m, cls, x, key_name) {
-  s0 = s1 = u0 = u1 = 0
-  for (i = 1; i <= n; i++) {
-    if (L[i] !~ /^## /) continue
-    if (s0 && !s1) s1 = i
-    if (u0 && !u1) u1 = i
-    if (!s0 && L[i] ~ /^## Status[ \t]*$/) s0 = i
-    else if (!u0 && L[i] ~ /^## Units[ \t]*$/) u0 = i
-  }
-  if (!s0 || !u0) die(2, "not on the shared tracker format: no ## Status or ## Units section")
-  if (!s1) s1 = n + 1
-  if (!u1) u1 = n + 1
-
-  lane = ""
-  for (i = u0 + 1; i < u1; i++) {
-    if (L[i] ~ /^### /) {
-      lane = ""
-      if (L[i] ~ /^### lane:[^ \t]/) { lane = substr(L[i], 10); sub(/[ \t]+$/, "", lane) }
-      continue
-    }
-    if (L[i] !~ /^[ \t]*[-*+][ \t]+\[[ xX]\]/) continue
-    if (L[i] !~ /^- \[[ xX]\] (#[0-9]+|[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#[0-9]+)[ \t]*$/)
-      die(2, "not on the shared tracker format: unit line is not `- [ ] #N`: " L[i])
-    ref = substr(L[i], 7); sub(/[ \t]+$/, "", ref)
-    k = full_key(ref, repo)
-    if (k in UIDX) die(4, "unit " ref " is listed twice under Units")
-    nu++; UK[nu] = k; UD[nu] = ref; UL[nu] = i; UIDX[k] = nu
-    ULANE[k] = lane
-    UT[k] = (substr(L[i], 4, 1) != " ")
-  }
-  if (!nu) die(2, "not on the shared tracker format: no unit lines under ## Units")
-  if (mode == "scan") return
-
-  f0 = f1 = 0
-  for (i = s0 + 1; i < s1; i++) {
-    if (!f0) { if (L[i] ~ /^[ \t]*```[ \t]*mermaid[ \t]*$/) f0 = i; continue }
-    if (L[i] ~ /^[ \t]*```[ \t]*$/) { f1 = i; break }
-  }
-  if (!f1) die(2, "not on the shared tracker format: no mermaid chart under ## Status")
-  b0 = 0
-  for (i = f1 + 1; i < s1; i++) if (L[i] ~ /^- \*\*Startable now:\*\*/) { b0 = i; break }
-  if (!b0) die(2, "not on the shared tracker format: no **Startable now** bullet")
-  bend = b0
-  while (bend + 1 < s1 && L[bend + 1] ~ /^[ \t]+[^ \t]/) bend++
-
-  count_node_declarations(f0 + 1, f1 - 1)
-  IND = ""
-  for (i = f0 + 1; i < f1; i++) {
-    ln = L[i]
-    if (ln ~ /[^ \t]/) { match(ln, /^[ \t]*/); IND = substr(ln, 1, RLENGTH) }
-    if (ln ~ /^[ \t]*class[ \t]+[^ \t]+[ \t]+[A-Za-z0-9_-]+[ \t]*;?[ \t]*$/) {
-      t = ln; sub(/^[ \t]*class[ \t]+/, "", t); sub(/[ \t]*;?[ \t]*$/, "", t)
-      match(t, /[ \t]+/)
-      cls = substr(t, RSTART + RLENGTH)
-      m = split(substr(t, 1, RSTART - 1), ids, ",")
-      for (j = 1; j <= m; j++) CLS[ids[j], cls] = 1
-      if (cls == "startable") {
-        nsl++; SL[nsl] = i
-        if (nsl == 1) { match(ln, /^[ \t]*/); SLIND = substr(ln, 1, RLENGTH) }
-        for (j = 1; j <= m; j++) if (!(ids[j] in SEEN)) { SEEN[ids[j]] = 1; nso++; SO[nso] = ids[j] }
-      }
-      continue
-    }
-    if (ln ~ /^[ \t]*class[ \t]/) die(2, "not on the shared tracker format: class line does not parse: " ln)
-    # A node standing on its own line: id["label"] or id[["label"]]. A
-    # quoted Mermaid label holds no bare quote, so an edge line that defines
-    # two nodes never matches.
-    if (ln !~ /^[ \t]*[A-Za-z0-9_-]+(\["[^"]*"\]|\[\["[^"]*"\]\])[ \t]*;?[ \t]*$/) continue
-    match(ln, /^[ \t]*/); rest = substr(ln, RLENGTH + 1)
-    p = index(rest, "[")
-    id = substr(rest, 1, p - 1)
-    dbl = (substr(rest, p, 3) == "[[\"")
-    lbl = substr(rest, p + (dbl ? 3 : 2))
-    lbl = substr(lbl, 1, last_index(lbl, "\"") - 1)
-    if (!match(lbl, /([A-Za-z0-9_.-]+\/)?[A-Za-z0-9_.-]*#[0-9]+/)) continue
-    ref = substr(lbl, RSTART, RLENGTH)
-    k = full_key(ref, repo)
-    if (k == "") {
-      nm = RP_PRE; cnt = 0
-      for (j = 1; j <= nu; j++) {
-        key_name = UK[j]; sub(/#.*/, "", key_name); sub(/.*\//, "", key_name)
-        x = UK[j]; sub(/.*#/, "", x)
-        if (key_name == nm && x + 0 == RP_NUM) { cnt++; k = UK[j] }
-      }
-      if (cnt > 1) die(4, "node " id " (" ref ") matches more than one unit")
-      if (!cnt) continue
-    }
-    if (!(k in UIDX)) continue
-    if (k in NODE) die(4, "unit " UD[UIDX[k]] " has two nodes, " NODE[k] " and " id)
-    NODE[k] = id; NL[k] = i; ND[k] = dbl; NODE_UNIT[id] = k
-  }
-  # Mermaid draws a repeated ID as one node with the last label, so a
-  # border or class on that ID could land on another issue's box.
-  for (k in NODE) if (NIDC[NODE[k]] > 1) die(4, "node " NODE[k] " of unit " UD[UIDX[k]] " is declared more than once")
-}
-
-function rewrite(   changed, j, k, i, p, q, fen, own, ids, s, item, quals, out, anyopen, anyfenced, anyowner, anyheld, allmerged, waits, nw, w, wl, why, nwhy, ticked, bordered, left, text) {
-  ticked = bordered = left = ids = out = waits = ""
-  anyopen = anyfenced = anyowner = anyheld = 0; allmerged = 1
-  for (j = 1; j <= nu; j++) {
-    k = UK[j]
-    if (!(k in M)) die(4, "no issue facts for unit " UD[j])
-    # A unit drawn some other way, such as inline on an edge or with a
-    # `:::` class, could carry a fence this command cannot see.
-    if (!(k in NODE)) die(2, "not on the shared tracker format: unit " UD[j] " has no node line of the form id[\"#N ...\"]")
-    i = UL[j]
-    if (M[k] && !UT[k]) { L[i] = "- [x]" substr(L[i], 6); ticked = join(ticked, UD[j]) }
-    else if (UT[k] && !M[k]) left = join(left, UD[j] " ticked but not merged")
-    if (k in NODE) {
-      i = NL[k]
-      if (M[k] && !ND[k]) {
-        p = index(L[i], "[\""); q = last_index(L[i], "\"]")
-        L[i] = substr(L[i], 1, p - 1) "[[\"" substr(L[i], p + 2, q - p - 2) "\"]]" substr(L[i], q + 2)
-        bordered = join(bordered, NODE[k])
-      } else if (ND[k] && !M[k]) left = join(left, NODE[k] " double-bordered but not merged")
-    }
-    fen = (k in NODE) && ((NODE[k], "fenced") in CLS)
-    own = (k in NODE) && ((NODE[k], "owner") in CLS)
-    if (!M[k]) allmerged = 0
-    if (O[k]) anyopen = 1
-    if (O[k] && fen) anyfenced = 1
-    if (O[k] && own) anyowner = 1
-    if (O[k] && H[k] != "") {
-      left = join(left, UD[j] " held: " H[k])
-      if (!fen && !own) anyheld = 1
-    }
-    if (O[k] && !fen && !own && !R[k]) {
-      nw = split(W[k], wl, ",")
-      for (w = 1; w <= nw; w++) if (!(wl[w] in WSEEN)) { WSEEN[wl[w]] = 1; waits = join(waits, wl[w]) }
-    }
-    if (!(O[k] && R[k] && !fen && !own)) continue
-    quals = ULANE[k]
-    if ((k in NODE) && ((NODE[k], "contract") in CLS)) quals = (quals == "" ? "contract" : quals ", contract")
-    out = join(out, UD[j] (quals == "" ? "" : " (" quals ")"))
-    if (k in NODE) ids = ids (ids == "" ? "" : ",") NODE[k]
-  }
-  # Keep a non-unit node's own startable membership: it is not this
-  # tracker's to refresh.
-  for (s = 1; s <= nso; s++) if (!(SO[s] in NODE_UNIT)) ids = ids (ids == "" ? "" : ",") SO[s]
-
-  if (nsl) {
-    if (ids != "") L[SL[1]] = SLIND "class " ids " startable"
-    else DEL[SL[1]] = 1
-    for (s = 2; s <= nsl; s++) DEL[SL[s]] = 1
-  } else if (ids != "") INS = IND "class " ids " startable"
-
-  text = out
-  if (text == "") {
-    if (!anyopen) text = allmerged ? "all units merged" : "no unit is open"
-    else {
-      # An open unit left out of the set is fenced, owner-run, held, or
-      # waiting, so at least one reason applies.
-      nwhy = 0
-      if (anyfenced) why[++nwhy] = "fenced"
-      if (anyheld) why[++nwhy] = "held"
-      if (anyowner) why[++nwhy] = "owner-run"
-      if (waits != "") why[++nwhy] = "waits on " waits
-      text = "every open unit " (nwhy == 1 && waits != "" ? "" : "is ") why[1]
-      for (s = 2; s <= nwhy; s++) text = text (nwhy == 2 ? " or " : (s == nwhy ? ", or " : ", ")) why[s]
-    }
-  }
-  L[b0] = "- **Startable now:** " text "."
-  for (i = b0 + 1; i <= bend; i++) DEL[i] = 1
-
-  # The text was read with the one newline gh's --jq adds after the body,
-  # so the last line is printed without one: stdout is the body exactly, and
-  # a write of it reads back the same.
-  changed = (INS != "")
-  for (i = 1; i <= n; i++) {
-    if (i == f1 && INS != "") printf "%s\n", INS (CR[i] ? "\r" : "")
-    if (i in DEL) { changed = 1; continue }
-    if (L[i] != ORIG[i]) changed = 1
-    printf "%s%s", L[i] (CR[i] ? "\r" : ""), (i < n ? "\n" : "")
-  }
-  print (changed ? "changed" : "unchanged") \
-    "; ticked " (ticked == "" ? "none" : ticked) \
-    "; double-bordered " (bordered == "" ? "none" : bordered) \
-    "; startable now " text \
-    (left == "" ? "" : "; left " left) > report
-}
-
-# parse_entry: emit `relation<TAB>key` for each relation in t and return 1
-# only when the whole entry parses. An entry is a relation followed by
-# `none` or by references joined with `,` or `and`, each optionally followed
-# by a parenthetical. Relations may follow one another after `,` or `;`. A
-# colon or a period ends the entry and starts a note, which may name
-# `starts-after` only as reverse_only allows. Anything else after a
-# reference, such as `or`, `&`, or a bare second reference, returns 0, so an
-# unforeseen shape stops the run rather than dropping a prerequisite.
-function parse_entry(t,   rel, got, s) {
-  t = tolower(t)
-  while (1) {
-    if (!match(t, /^(starts-after|merges-after|stacked-on|exclusive-with)/)) return 0
-    rel = substr(t, 1, RLENGTH)
-    t = substr(t, RLENGTH + 1)
-    if (!sub(/^:?[ \t]+/, "", t)) return 0
-    if (t ~ /^none([^a-z0-9]|$)/) t = substr(t, 5)
-    else {
-      got = 0
-      while (match(t, /^([a-z0-9_.-]+\/[a-z0-9_.-]+)?#[0-9]+/)) {
-        print rel "\t" full_key(substr(t, 1, RLENGTH), base)
-        got++
-        t = substr(t, RLENGTH + 1)
-        sub(/^[ \t]*\([^)]*\)/, "", t)
-        if (t !~ /^(,[ \t]*(and[ \t]+)?|[ \t]+and[ \t]+)([a-z0-9_.-]+\/[a-z0-9_.-]+)?#[0-9]+/) break
-        match(t, /^(,[ \t]*(and[ \t]+)?|[ \t]+and[ \t]+)/)
-        t = substr(t, RLENGTH + 1)
-      }
-      if (!got) return 0
-    }
-    if (t ~ /^[ \t]*$/) return 1
-    if (t ~ /^[ \t]*(:|\.([ \t]|$))/) return reverse_only(t)
-    if (!match(t, /^[ \t]*[;,][ \t]*(and[ \t]+)?/) && !match(t, /^[ \t]+and[ \t]+/)) return 0
-    s = substr(t, RLENGTH + 1)
-    if (s !~ /^(starts-after|merges-after|stacked-on|exclusive-with)/) return 0
-    t = s
-  }
-}
-
-# reverse_only: prose may name `starts-after` only to say which issues wait
-# on this unit, as Freeside's `Reverse:` lines do; every other mention is a
-# prerequisite this command cannot place.
-function reverse_only(t) {
-  t = tolower(t)
-  while (match(t, /starts-after/)) {
-    t = substr(t, RSTART + RLENGTH)
-    sub(/^:?[ \t]+/, "", t)
-    if (!match(t, /^([a-z0-9_.-]+\/[a-z0-9_.-]+)?#[0-9]+/)) return 0
-    if (full_key(substr(t, 1, RLENGTH), base) != self) return 0
-  }
-  return 1
-}
-
-# blocker_line: whether line t, past any list marker and emphasis, begins
-# with the word `Blocker`.
-function blocker_line(t) {
-  gsub(/\*\*|`/, "", t); sub(/^[ \t]*(([-*+]|[0-9]+[.)]|>)[ \t]+)?/, "", t)
-  return tolower(t) ~ /^blocker([^a-z]|$)/
-}
-
-# ungated: whether lowercase t, with its blanks collapsed, is exactly an entry
-# for a relation that never gates a start: `soft` and references joined with
-# `,` or `and`, or `expected additive overlap on <path> with <reference>`,
-# each optionally ending in a period. The path holds no `#`, so it can't be
-# a reference. Any other text fails, so a soft line can't carry an unread
-# prerequisite or Blocker past the parse.
-function ungated(t,   ref) {
-  ref = "([a-z0-9_.-]+/[a-z0-9_.-]+)?#[0-9]+"
-  sub(/ $/, "", t)
-  return t ~ ("^soft:? " ref "((,| and|, and) " ref ")*\\.?$") ||
-    t ~ ("^expected additive overlap on [^ #]+ with " ref "\\.?$")
-}
-
-# names_entry: whether lowercase t names a relation followed at once by a
-# reference, the shape of a typed entry.
-function names_entry(t) {
-  return t ~ /(starts-after|merges-after|stacked-on|exclusive-with):?[ \t]+([a-z0-9_.-]+\/[a-z0-9_.-]+)?#[0-9]+/
-}
-
-# plain: text t in lowercase, with its list marker, its emphasis, and runs of
-# blanks removed.
-function plain(t) {
-  t = tolower(t)
-  gsub(/\*|`/, "", t); gsub(/_+stacked-on:?_+/, "stacked-on", t)
-  sub(/^[ \t]*(([-+]|[0-9]+[.)]|>)[ \t]+)?/, "", t)
-  gsub(/[ \t]+/, " ", t); sub(/^ /, "", t); sub(/ $/, "", t)
-  return t
-}
-
-# stacked: whether text t stacks this unit on something. In an entry, text
-# that begins with a relation, `stacked-on` followed by anything but `none`
-# does. Elsewhere only `stacked-on` followed by a PR, a reference, or a token
-# with a slash does, since a note may name the relation alone. A reference to
-# this unit says what is stacked on it, as in reverse_only, unless the entry
-# declares the relation there. `and/or` and `n/a` have a slash but name no
-# branch.
-function stacked(t,   entry, declares, rest, sep) {
-  t = plain(t)
-  entry = (t ~ /^(starts-after|merges-after|stacked-on|exclusive-with)/)
-  while (match(t, /stacked-on/)) {
-    declares = entry && substr(t, 1, RSTART - 1) ~ /(^|[,;] ?)(and )?$/
-    t = rest = substr(t, RSTART + RLENGTH)
-    if (rest ~ /^[a-z0-9-]/) continue # part of a longer word or branch name
-    sub(/^ ?:? ?/, "", rest)
-    sep = length(rest) < length(t)
-    if (rest ~ /^_?none([^a-z0-9]|$)/) continue
-    if (declares) return 1
-    sub(/^["'[(<_]+/, "", rest)
-    sub(/^(prs?|pull requests?):? [[("]*#?/, "#", rest)
-    if (match(rest, /^([a-z0-9_.-]+\/)?[a-z0-9_.-]*#[0-9]+/)) {
-      if (full_key(substr(rest, 1, RLENGTH), base) != self) return 1
-      continue
-    }
-    if (entry || (sep && rest ~ /^[^ ]+\// && rest !~ /^#?(and\/or|n\/a)([^a-z0-9\/]|$)/)) return 1
-  }
-  return 0
-}
-# open_end: whether text t ends at `stacked-on`, so that the next line holds
-# its target.
-function open_end(t) { return plain(t) ~ /stacked-on ?:?( prs?| pull( requests?)?)?$/ }
-# ends_line: whether text t ends at punctuation that closes a thought, so that
-# the next line of its paragraph stands on its own.
-function ends_line(t) { return plain(t) ~ /[.;:)]$/ }
-# starts_entry: whether line t begins with a relation and is an entry, not the
-# rest of a wrapped sentence that names the relation alone, such as
-# `stacked-on, or exclusive-with`, or that names an issue stacked on this unit.
-function starts_entry(t) {
-  t = plain(t)
-  if (t !~ /^(starts-after|merges-after|stacked-on|exclusive-with)/) return 0
-  gsub(/stacked-on (and|or|nor|empty|n\/a|relations?|#[0-9]+)([^a-z0-9-]|$)/, "", t)
-  return t ~ /stacked-on(: ?| )[^ ]/
-}
-
-# dep_text: one entry or note from the field. An entry for a relation whose
-# targets are not read here may be prose, such as `exclusive-with other open
-# contract units`, unless it also names `starts-after`. A `stacked-on` target
-# holds the unit through stacked instead, so it need not parse here.
-function dep_text(t, item,   lt) {
-  lt = tolower(t)
-  if (lt ~ /^(starts-after|merges-after|stacked-on|exclusive-with)/) {
-    if (parse_entry(t)) return
-    if (lt ~ /starts-after/) hold("cannot parse a Dependencies entry of " unit ": " t)
+read_dependencies() {
+  local key="$1" shown="$2" body="$3" facts="$TMPD/unit-facts" refusal=""
+  DEPS="$TMPD/deps.${key%%/*}~${key#*/}"
+  [ ! -f "$DEPS" ] || return 0
+  if has_control "$body"; then
+    refusal="the body of $shown holds a control character"
+  else
+    {
+      printf 'repository\t%s\nunit\t%s\nunit-ref\t%s\n' "${key%#*}" "$key" "$shown" \
+        && print_fact unit-body "$body"
+    } >"$facts" || return 1
+    ! over_bounds "$facts" || refusal="the body of $shown is too long to read"
+  fi
+  if [ -n "$refusal" ]; then
+    printf 'decision\theld\nreason\t%s\n' "$refusal" >"$DEPS"
     return
-  }
-  if (item || lt ~ /^([a-z0-9_.-]+\/[a-z0-9_.-]+)?#[0-9]+/ || !reverse_only(t))
-    hold("cannot parse a Dependencies entry of " unit ": " t)
+  fi
+  evaluate unit-dependencies "$facts" "$TMPD/deps" || return 1
+  case "$DECISION" in stated|held) mv "$TMPD/deps" "$DEPS" ;; *) return 1 ;; esac
 }
-
-# mark_hidden: set HID[i] for each body line inside a fenced code block or an
-# HTML comment block, by CommonMark's block rules, so the rendered page and
-# this scan agree on which headings are real. A fence opens on a line of up
-# to three spaces, then three or more backticks or tildes, with no backtick
-# after a backtick run. It closes on a line of up to three spaces, then at
-# least as many of the same character, then only blanks. A comment opens on
-# a line of up to three spaces, then `<!--`, and closes on the first line
-# with `-->`, the opening line included. Every line of either block is
-# hidden, and markers inside the other block are text. A mid-line `<!--`
-# hides nothing, since on the page it cannot hide a heading.
-#
-# A scan that hides a real field can leave a visible decoy `none` to read,
-# so a block whose end the scan cannot place sets HID_DOUBT to the first
-# heading or Dependencies lead it hides, and parse_deps holds on it. Those
-# are a block opened by an indented line, which ends early on the page when
-# it sits in a list item; a comment that a `<!--` reopens on its `-->` line,
-# which on GitHub hides the rest of the body; a block opened inside raw HTML,
-# where the page shows its marker as text; and a block still open at the end
-# of the body. Raw HTML runs from a line that starts with a tag to the next
-# blank line, or for `pre`, `script`, `style`, and `textarea` to the closing
-# tag. Reading too much as raw HTML only adds holds.
-function mark_hidden(   i, t, k, run, kind, len, unsure, shown, html) {
-  kind = ""
-  for (i = 1; i <= n; i++) {
-    t = L[i]; HID[i] = 0
-    match(t, /^ */); k = RLENGTH
-    run = substr(t, k + 1); sub(/[ \t]+$/, "", run)
-    if (kind != "") {
-      HID[i] = 1
-      if (shown == "" && (t ~ /^#+[ \t]/ || t ~ /^([-*][ \t]+)?(\*\*)?Dependencies(\*\*)?[:.]/)) shown = t
-      if (kind == "comment") {
-        if (index(t, "-->")) { if (open_comment(t)) unsure = 1; else kind = "" }
-      } else if (k <= 3 && run ~ /^(`+|~+)$/ && substr(run, 1, 1) == kind && length(run) >= len) kind = ""
-      if (kind == "" && unsure && shown != "" && HID_DOUBT == "") HID_DOUBT = shown
-      continue
-    }
-    if (html == "pre") { if (tolower(t) ~ /<\/(pre|script|style|textarea)>/) html = "" }
-    else if (t !~ /[^ \t]/) html = ""
-    if (k > 3) continue
-    if (match(run, /^(```+|~~~+)/)) {
-      len = RLENGTH; kind = substr(run, 1, 1)
-      if (kind == "`" && index(substr(run, len + 1), "`")) { kind = ""; continue }
-    } else if (substr(run, 1, 4) == "<!--") {
-      HID[i] = 1
-      if (!open_comment(t)) continue
-      kind = "comment"
-    } else {
-      if (html == "" && run ~ /^<[A-Za-z\/?!]/) {
-        html = tolower(run) ~ /^<(pre|script|style|textarea)([ \t>]|$)/ ? "pre" : "raw"
-        if (html == "pre" && tolower(run) ~ /<\/(pre|script|style|textarea)>/) html = ""
-      }
-      continue
-    }
-    HID[i] = 1; shown = ""; unsure = k > 0 || index(t, "-->") > 0 || html != ""
-  }
-  if (kind != "" && shown != "" && HID_DOUBT == "") HID_DOUBT = shown
-}
-# open_comment: whether a comment is open after line t: its last `<!--`
-# follows its last `-->`.
-function open_comment(t) { return last_index(t, "<!--") > last_index(t, "-->") }
-
-# parse_deps reads a `Dependencies` heading's section, or failing that a
-# `**Dependencies.**` lead and its paragraph. In a section, every list item
-# and every line that begins with a relation or a reference is an entry; a
-# list item's indented continuation lines join it. `Fence:` lines and
-# other prose, such as Freeside's `Refs` lines, are notes. A section that
-# opens with a line leading with `none` or `_No response_` declares no
-# dependency. The rest of that line is a note; it holds the unit if it names
-# a relation followed by a reference. Unlike reverse_only, this permits bare
-# relation names, as in `none (starts-after, merges-after, stacked-on empty)`.
-# Later lines explain the none, as Freeside's #2019 does; a line there shaped
-# like an entry contradicts it and fails. A field that is
-# absent, or a section with neither an entry nor `none`, fails, since this
-# runs only for an open unit and its prerequisites cannot be known. A failure
-# holds the unit. A list item, or a lead's whole paragraph, that is exactly a
-# `soft` or `expected additive overlap` entry by ungated, as Straylight's
-# Dependencies vocabulary writes them, states a relation that gates nothing
-# and counts as a stated entry; any other such line parses as before. A line
-# whose first word is `Blocker`, such as Freeside's
-# `Blocker, not yet filed: ...`, says a prerequisite is unfiled: it holds the
-# unit as a stated field, and it fails like an entry if it names a relation
-# followed by a reference.
-#
-# A `stacked` record says the field stacks the unit on something, and holds it
-# as a stated field too. It comes before the `none` test, so a line such as
-# `none, stacked-on PR #12` is caught. It leaves the rest of the parse alone,
-# so a failure or a `Blocker` line still holds the unit under its own reason.
-#
-# A hard wrap must neither hide a target nor make a bare mention look like an
-# entry, so `stacked` sees some lines joined. The next line joins one that ends
-# in the relation, or in `PR` after it. In a section, a line that begins with a
-# relation but is no entry by starts_entry joins the note line above it. In a
-# lead, a list item or an entry starts a new line, and so does anything after
-# closing punctuation.
-#
-# Only lines outside fenced code blocks and HTML comments can be a field's
-# heading or lead, or end its section; a hidden line inside the section still
-# parses as an entry or note. More than one field, in any mix of the two
-# forms, holds the unit, since parsing either one alone could drop the
-# other's prerequisite. So does a hidden heading or lead that mark_hidden
-# cannot place.
-function parse_deps(   i, lvl, t, lt, item, para, seen, nonef, stated, blk, c, hd, ld, line, prev) {
-  mark_hidden()
-  if (HID_DOUBT != "") hold("cannot tell whether a line of " unit " is in a code block or comment: " HID_DOUBT)
-  for (i = 1; i <= n; i++) {
-    if (HID[i]) continue
-    if (L[i] ~ /^#+[ \t]+Dependencies([^A-Za-z]|$)/) { c++; if (!hd) hd = i }
-    else if (L[i] ~ /^([-*][ \t]+)?(\*\*)?Dependencies(\*\*)?[:.](\*\*)?/) { c++; if (!ld) ld = i }
-  }
-  if (c > 1) hold("the body of " unit " has " c " Dependencies fields")
-  if (hd) {
-    i = hd
-    match(L[i], /^#+/); lvl = RLENGTH
-    for (i++; i <= n; i++) {
-      t = L[i]
-      if (!HID[i] && t ~ /^#+[ \t]/) { match(t, /^#+/); if (RLENGTH <= lvl) break; prev = ""; continue }
-      item = (t ~ /^[ \t]*([-*+]|[0-9]+[.)]|>)[ \t]+/)
-      if (item)
-        while (i < n && L[i + 1] ~ /^[ \t]+[^ \t]/ && L[i + 1] !~ /^[ \t]*([-*+]|[0-9]+[.)]|>)[ \t]+/) {
-          if (starts_entry(L[i + 1]) && stacked(L[i + 1])) print "stacked\t" L[i + 1]
-          t = t " " L[++i]
-        }
-      sub(/^[ \t]*(([-*+]|[0-9]+[.)]|>)[ \t]+)?/, "", t); gsub(/\*\*|`/, "", t)
-      gsub(/[ \t]+/, " ", t); sub(/[ \t]+$/, "", t)
-      if (t == "") { prev = ""; continue }
-      lt = tolower(t)
-      line = (!item && !starts_entry(t) && lt ~ /^(starts-after|merges-after|stacked-on|exclusive-with)/) ? prev " " t : t
-      prev = item ? "" : t
-      if (stacked(open_end(line) && i < n ? line " " plain(L[i + 1]) : line)) print "stacked\t" t
-      if (lt ~ /^(none|_no response_)([^a-z0-9_]|$)/) {
-        if (names_entry(lt)) hold("Dependencies of " unit " say none, then: " t)
-        if (!seen) nonef = 1; seen = stated = 1; continue
-      }
-      seen = 1
-      if (blocker_line(t)) {
-        if (names_entry(lt)) hold("cannot parse a Dependencies entry of " unit ": " t)
-        print "blocker\t" t; stated = 1
-        continue
-      }
-      if (lt ~ /^fence[.:]/) {
-        if (!reverse_only(t)) hold("cannot parse a Dependencies entry of " unit ": " t)
-        continue
-      }
-      if (item && ungated(lt)) { stated = 1; continue }
-      if (!nonef) {
-        dep_text(t, item)
-        if (lt ~ /^(starts-after|merges-after|stacked-on|exclusive-with)/) stated = 1
-        continue
-      }
-      if (lt ~ /^(starts-after|merges-after|stacked-on|exclusive-with)/ || lt ~ /^(([a-z0-9_.-]+\/[a-z0-9_.-]+)?#[0-9]+[ \t,.]*(and[ \t]+)?)+$/)
-        hold("Dependencies of " unit " say none, then: " t)
-    }
-    if (!stated) hold("the Dependencies section of " unit " has no entry and no none")
-    return
-  }
-  if (!ld) hold("open unit " unit " has no Dependencies field")
-  i = ld
-  para = L[i]
-  sub(/^([-*][ \t]+)?(\*\*)?Dependencies(\*\*)?[:.](\*\*)?[ \t]*/, "", para)
-  # A Blocker line holds the unit wherever it falls in the paragraph.
-  blk = blocker_line(para) ? para : ""
-  line = para
-  for (i++; i <= n && L[i] ~ /[^ \t]/; i++) {
-    para = para " " L[i]
-    if (blk == "" && blocker_line(L[i])) blk = L[i]
-    # A list item, or a line after one that ended, is a line of its own here.
-    if (open_end(line)) line = line " " plain(L[i])
-    else if (L[i] ~ /^[ \t]*([-*+]|[0-9]+[.)]|>)[ \t]+/ || ends_line(line) || starts_entry(L[i])) {
-      if (stacked(line)) print "stacked\t" line
-      line = L[i]
-    } else line = line " " L[i]
-  }
-  gsub(/\*\*|`/, "", para); gsub(/[ \t]+/, " ", para)
-  lt = tolower(para)
-  if (stacked(line)) print "stacked\t" line
-  if (blk != "") {
-    gsub(/\*\*|`/, "", blk); gsub(/[ \t]+/, " ", blk)
-    if (names_entry(tolower(blk))) hold("cannot parse the Dependencies field of " unit ": " para)
-    print "blocker\t" blk
-    return
-  }
-  if (lt ~ /^(none|_no response_)([^a-z0-9_]|$)/) {
-    if (!reverse_only(para)) hold("cannot parse the Dependencies field of " unit ": " para)
-    return
-  }
-  # The lead's paragraph is the field's value, never a note.
-  if (lt ~ /^(starts-after|merges-after|stacked-on|exclusive-with)/ && (parse_entry(para) || lt !~ /starts-after/)) return
-  if (ungated(lt)) return
-  hold("cannot parse the Dependencies field of " unit ": " para)
-}
-
-mode == "rewrite" && FILENAME == facts {
-  split($0, f, "\t")
-  M[f[1]] = f[2] + 0; O[f[1]] = f[3] + 0; R[f[1]] = f[4] + 0; W[f[1]] = f[5]; H[f[1]] = f[6]
-  next
-}
-{ line = $0; cr = sub(/\r$/, "", line); n++; L[n] = ORIG[n] = line; CR[n] = cr }
-END {
-  if (failed) exit failed
-  if (mode == "deps") { parse_deps(); exit }
-  parse_tracker()
-  if (mode == "scan") { for (j = 1; j <= nu; j++) print UK[j] "\t" UD[j]; exit }
-  rewrite()
-}
-AWK
 
 # closed_state <owner/repo> <N>: set STATE to MERGED or CLOSED for an issue
 # closed as completed. It reads the close, not the issue's author: the
@@ -1029,7 +434,7 @@ batch_chunk() {
   query="query(\$owner:String!,\$name:String!){repository(owner:\$owner,name:\$name){$query}}"
   if ! GH_DEBUG= GODEBUG="$GH_GODEBUG" gh api graphql --hostname "$FORGE_HOST" \
     -f owner="${or%/*}" -f name="${or#*/}" -f query="$query" \
-    --jq "$jqf" </dev/null >"$GH_OUT" 2>"$GH_ERR"; then
+    --jq "$jqf" </dev/null >"$GH_OUT" 2>"$GH_ERR" || has_nul "$GH_OUT"; then
     echo "tracker-refresh.sh: batched read failed: issues in $or; reading each issue" >&2
     return 0
   fi
@@ -1050,7 +455,7 @@ batch_chunk() {
 batch_read() {
   local or="$1" want_body="$2" nums_file="$3"
   local safe count=0 chunk_file="$TMPD/bnums.chunk" num
-  safe=$(printf '%s' "$or" | tr '/' '~')
+  safe="${or%%/*}~${or#*/}"
   : >"$chunk_file"
   while IFS= read -r num; do
     case "$num" in ''|0*|*[!0-9]*) continue ;; esac
@@ -1091,17 +496,16 @@ prefetch_batches() {
   : >"$TMPD/prereqs"
   while IFS="$(printf '\t')" read -r key shown; do
     or="${key%#*}"; num="${key##*#}"
-    safe=$(printf '%s' "$or" | tr '/' '~')
+    safe="${or%%/*}~${or#*/}"
     bbody="$TMPD/bbody.$safe.$num"
     [ -f "$bbody" ] || continue
     [ "$(sed -n 1p "$bbody")" = OPEN ] || continue
-    tail -n +3 "$bbody" >"$TMPD/pre-body"
-    awk -v mode=deps -v base="$or" -v self="$key" -v unit="$shown" "$AWK_PROG" \
-      "$TMPD/pre-body" >"$TMPD/pre-deps" 2>/dev/null || continue
+    tail -n +3 "$bbody" >"$TMPD/pre-body" || continue
+    read_dependencies "$key" "$shown" "$TMPD/pre-body" || continue
     while IFS="$(printf '\t')" read -r rel prereq; do
       [ "$rel" = starts-after ] || continue
       printf '%s\n' "$prereq" >>"$TMPD/prereqs"
-    done <"$TMPD/pre-deps"
+    done <"$DEPS"
   done <"$TMPD/units"
   [ -s "$TMPD/prereqs" ] || return 0
   awk -F '\t' '
@@ -1114,14 +518,14 @@ prefetch_batches() {
 
 closed_state() {
   local or="$1" num="$2" ev actor login closer merged perm cache
-  cache="$TMPD/closed.$(printf '%s' "$or" | tr '/' '~').$num"
+  cache="$TMPD/closed.${or%%/*}~${or#*/}.$num"
   if [ -f "$cache" ]; then STATE=$(cat "$cache"); return; fi
   closed_state_read "$or" "$num"
   printf '%s' "$STATE" >"$cache"
 }
 closed_state_read() {
   local or="$1" num="$2" ev bclose actor login closer merged perm
-  bclose="$TMPD/bclose.$(printf '%s' "$or" | tr '/' '~').$num"
+  bclose="$TMPD/bclose.${or%%/*}~${or#*/}.$num"
   if [ -f "$bclose" ]; then
     ev="$bclose"
   else
@@ -1144,7 +548,7 @@ closed_state_read() {
   [ "$actor" = User ] || return 0
   # Enterprise Managed Users logins carry an underscore.
   case "$login" in ''|[-_]*|*[!A-Za-z0-9_-]*) return 0 ;; esac
-  perm="$TMPD/perm.$(printf '%s' "$or" | tr '/' '~').$login"
+  perm="$TMPD/perm.${or%%/*}~${or#*/}.$login"
   if [ ! -f "$perm" ]; then
     if ! gh_read "permission $login on $or" api --hostname "$FORGE_HOST" \
       "repos/$or/collaborators/$login/permission" --jq .permission >"$perm"; then
@@ -1162,7 +566,7 @@ closed_state_read() {
 issue_state() {
   local key="$1" body="${2:-}" or num safe cache raw bbody bmeta
   or="${key%#*}"; num="${key##*#}"
-  safe=$(printf '%s' "$or" | tr '/' '~')
+  safe="${or%%/*}~${or#*/}"
   cache="$TMPD/state.${safe}@$num"
   if [ -z "$body" ] && [ -f "$cache" ]; then STATE=$(cat "$cache"); return; fi
   bbody="$TMPD/bbody.$safe.$num"
@@ -1176,7 +580,7 @@ issue_state() {
         --json state,stateReason,body --jq '.state, (.stateReason // ""), .body' >"$raw" \
         || lookup_failed "issue $key"
     fi
-    tail -n +3 "$raw" >"$body"
+    tail -n +3 "$raw" >"$body" || lookup_failed "issue $key: its body could not be copied"
   else
     if [ -f "$bbody" ]; then
       raw="$bbody"
@@ -1199,13 +603,6 @@ issue_state() {
   printf '%s' "$STATE" >"$cache"
 }
 
-display() { # display <key>: the form a tracker in this repository writes
-  case "${1%#*}" in
-    "$REPO_LC") printf '#%s' "${1##*#}" ;;
-    *) printf '%s' "$1" ;;
-  esac
-}
-
 TEXT="$TMPD/text"
 gh_read "tracker issue #$ISSUE" issue view "$ISSUE" --repo "$REPO_SPEC" \
   --json state,body --jq '.state, .body' >"$TMPD/tracker" \
@@ -1216,7 +613,7 @@ case "$(sed -n 1p "$TMPD/tracker")" in
   *) lookup_failed "tracker issue #$ISSUE: unrecognized state" ;;
 esac
 if [ -z "$COMMENT" ]; then
-  tail -n +2 "$TMPD/tracker" >"$TEXT"
+  tail -n +2 "$TMPD/tracker" >"$TEXT" || no_facts
 else
   gh_read "comment $COMMENT" api --hostname "$FORGE_HOST" \
     "repos/$REPO/issues/comments/$COMMENT" --jq '.issue_url, .body' >"$TMPD/comment" \
@@ -1226,48 +623,60 @@ else
     */repos/"$REPO_LC"/issues/"$ISSUE") ;;
     *) stop "comment $COMMENT is not on tracker #$ISSUE" ;;
   esac
-  tail -n +2 "$TMPD/comment" >"$TEXT"
+  tail -n +2 "$TMPD/comment" >"$TEXT" || no_facts
 fi
 
-awk -v mode=scan -v repo="$REPO_LC" "$AWK_PROG" "$TEXT" >"$TMPD/units" || exit $?
+! has_control "$TEXT" \
+  || stop "the tracker text holds a control character other than tab, line feed, or carriage return"
+{
+  printf 'repository\t%s\ntracker-state\topen\n' "$REPO_LC" \
+    && print_fact tracker-text "$TEXT"
+} >"$TMPD/tracker-facts" || no_facts
+! over_bounds "$TMPD/tracker-facts" || stop "the tracker text is too long to read"
+evaluate tracker-units "$TMPD/tracker-facts" "$TMPD/units.out" || no_decision tracker-units
+[ "$DECISION" = listed ] || end_on_reason tracker-units "$TMPD/units.out"
+sed -n "s/^unit$TAB\(.*\)\\\\t\(.*\)\$/\1$TAB\2/p" "$TMPD/units.out" >"$TMPD/units" || no_facts
 prefetch_batches
 
-FACTS="$TMPD/facts"
-: >"$FACTS"
-while IFS="$(printf '\t')" read -r key shown; do
+note_state() {
+  case "$STATE" in
+    MERGED) printf '%s\tmerged\n' "$1" ;;
+    OPEN) printf '%s\topen\n' "$1" ;;
+    CLOSED) printf '%s\tclosed\n' "$1" ;;
+  esac >>"$TMPD/states" || no_facts
+}
+: >"$TMPD/states"; : >"$TMPD/records"
+while IFS="$TAB" read -r key shown; do
   issue_state "$key" "$TMPD/unit-body"
-  unit_state="$STATE"
-  ready=1 waits="" hold=""
+  note_state "$key"
   # Only an open unit can be startable, so a closed unit's Dependencies
   # field, often stale history by then, is never read.
-  if [ "$unit_state" = OPEN ]; then
-    awk -v mode=deps -v base="${key%#*}" -v self="$key" -v unit="$shown" "$AWK_PROG" \
-      "$TMPD/unit-body" >"$TMPD/deps" || exit $?
-    while IFS="$(printf '\t')" read -r rel prereq; do
-      # A `held` record comes last and names the parse failure; a `Blocker`
-      # line's reason goes before a `stacked-on` line's in either order.
-      case "$rel" in
-        held) hold="$prereq"; continue ;;
-        blocker) hold="Blocker line in Dependencies"; continue ;;
-        stacked) hold="${hold:-stacked-on line in Dependencies}"; continue ;;
-      esac
-      [ "$rel" = starts-after ] || continue
-      issue_state "$prereq"
-      [ "$STATE" = MERGED ] && continue
-      ready=0
-      waits="${waits:+$waits,}$(display "$prereq")"
-    done <"$TMPD/deps"
-    # A held unit's prerequisite list may be incomplete, so it names none.
-    [ -z "$hold" ] || { ready=0; waits=""; }
-  fi
-  merged=0 open=0
-  [ "$unit_state" = MERGED ] && merged=1
-  [ "$unit_state" = OPEN ] && open=1
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$key" "$merged" "$open" "$ready" "$waits" "$hold" >>"$FACTS"
+  [ "$STATE" = OPEN ] || continue
+  read_dependencies "$key" "$shown" "$TMPD/unit-body" || no_decision "unit-dependencies for $key"
+  while IFS="$TAB" read -r id value; do
+    printf '%s\t%s\t%s\n' "$key" "$id" "$value" >>"$TMPD/records" || no_facts
+    [ "$id" = starts-after ] || continue
+    issue_state "$value"
+    note_state "$value"
+  done <"$DEPS"
 done <"$TMPD/units"
+awk -F '\t' '
+  !($1 in latest) { key[++count] = $1 }
+  { latest[$1] = $2 }
+  END { for (i = 1; i <= count; i++) print key[i] "\t" latest[key[i]] }
+' "$TMPD/states" >"$TMPD/latest-states" || no_facts
 
-awk -v mode=rewrite -v repo="$REPO_LC" -v facts="$FACTS" -v report="$TMPD/report" \
-  "$AWK_PROG" "$FACTS" "$TEXT" >"$TMPD/out" || exit $?
+{
+  cat "$TMPD/tracker-facts" \
+    && print_fact issue-states "$TMPD/latest-states" \
+    && print_fact dependency-records "$TMPD/records" \
+    && printf 'stack-rule\thold\nstack-evidence\tnone\n'
+} >"$TMPD/facts" || no_facts
+! over_bounds "$TMPD/facts" || lookup_failed "the units' Dependencies fields are too long to read together"
+evaluate tracker-refresh "$TMPD/facts" "$TMPD/refresh.out" || no_decision tracker-refresh
+case "$DECISION" in changed|unchanged) ;; *) end_on_reason tracker-refresh "$TMPD/refresh.out" ;; esac
+print_decoded text "$TMPD/refresh.out" >"$TMPD/out" \
+  && print_decoded report "$TMPD/refresh.out" >"$TMPD/report" || no_decision tracker-refresh
 cat "$TMPD/out"
 echo "tracker-refresh.sh: OK $(cat "$TMPD/report")" >&2
 exit 0

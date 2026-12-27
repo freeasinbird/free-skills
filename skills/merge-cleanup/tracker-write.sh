@@ -170,7 +170,8 @@ refresh() {
 # change are found as tracker-refresh.sh finds them: the first `## Status`
 # section, its first mermaid fence, the `class <ids> startable` lines inside
 # that fence, and the first **Startable now** bullet after the fence. The
-# patterns match tracker-refresh.sh's parse_tracker; keep them in step.
+# patterns match parse_tracker in export/evaluators/tracker-refresh.awk; keep
+# them in step.
 IFS= read -r -d '' SPLICE_PROG <<'AWK' || true
 function refuse(msg) { print "tracker-write.sh: --edited refused: " msg > "/dev/stderr"; failed = 1; exit 1 }
 function bare(s) { sub(/\r$/, "", s); return s }
