@@ -120,8 +120,19 @@ repository.
 - `guide-caps-block-dispatch`: Hold a guide cap and a default cap together
   with an unknown launch; report and ask when a share bars every launch; and
   hold the request's cap where it's tighter than the guide's.
-- `planner-model-per-kind`: Give only the units with the named label the named
-  planner model, and ask about a label that doesn't exist before launching.
+- `planner-model-per-kind`: Without `route-model`, honor the exact label,
+  disclose session defaults, and ask about an unknown label before launching.
+- `route-preview-only`: Return conditional planner advice without batch setup.
+- `route-mixed-batch`: Match proposal, saved decisions, opening message,
+  launch fields, and readback across a contract, an override, a skipped
+  planner, and a separate trial.
+- `route-conflicting-pins`: Ask before any launch when two selectors conflict.
+- `route-target-change`: Keep pins after a model rejection within a share and cap,
+  and report missing and mismatched settings without restarting.
+- `route-resume-fallback`: Recheck exclusions, permissions, and tools. Distinguish a pin
+  from the identical default, retain provider limits, and defer on quota.
+- `route-add-relaunch`: Apply saved rules to additions and reuse the eligible
+  choice on the one permitted wrong-project relaunch.
 - `model-only-effort-high`: When the request names only models, send High
   effort on the planner and implementer launches under the option name each
   model has on its target machine, and read both back there.
@@ -361,5 +372,5 @@ temporary directory, or to `--out`.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 84 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 90 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

@@ -45,14 +45,12 @@ output on 2026-12-16, and the effort options and readback on 2026-12-17.
   `{type: "worktree", baseRef: "origin/<default>", branch: <plan branch>, startFromOrigin: true}`.
   Always pass `projectId`; never let the launch inherit the orchestrator's
   project.
-- **Effort option.** `orchestrator_capabilities`, with the target machine's
-  `environmentId`, lists models with their options, values, and defaults. The
-  list is short, and `omittedModels` counts what it leaves out. Find a missing
-  model with `search` before you treat its effort as unsupported.
-  Codex models such as `gpt-6.3-astra` call it `reasoningEffort` (default
-  `low`), and Claude models such as `claude-opus-5-5` call it `effort` (default
-  `medium`). Planners take it in `delegate_task`'s `target.options`, and route 1
-  implementers in `t3_thread_launch`'s `modelSelection.options`:
+- **Provider, model, and effort.** `orchestrator_capabilities` with the
+  target's `environmentId` lists models, options, values, and defaults.
+  When `omittedModels` is positive, look up a missing model with `search`.
+  Use the provider instance ID, model ID, and supported options in
+  `delegate_task`'s `target` for planners and `t3_thread_launch`'s
+  `modelSelection` for route 1 implementers.
 
   ```text
   delegate_task:    target: {providerInstanceId: "codex", model: "gpt-6.3-astra",
@@ -61,14 +59,14 @@ output on 2026-12-16, and the effort options and readback on 2026-12-17.
                                      options: {effort: "high"}}
   ```
 
-- **Read the effort back.** `t3_thread_configure` with only the run's `threadId`
+- **Read the settings back.** `t3_thread_configure` with only the run's `threadId`
   and its `environmentId` returns the `modelSelection` T3 holds for that thread,
   options included. For a delegate, use its `childThreadId`. Never pass
-  `modelSelection` in that call, since it changes the thread. A readback with no
-  effort option is a gap. Read it right after the launch: it shows the thread's
-  current setting and names no run, so a later read confirms nothing about the
-  launch. `delegate_task`'s own reply lists `options` while the run is still
-  starting, so use the readback instead.
+  `modelSelection` in that call, since it changes the thread. Compare the provider
+  instance, model, and effort separately. A missing field is a gap for that
+  field. Read immediately, since a later thread setting can't confirm what
+  applied at launch. A reply that echoes `target` or `modelSelection` gives
+  no evidence for the run.
 - **Check after launch.** `t3_thread_list` with the same `environmentId` and
   `allProjects: true` lists the launched thread with its `projectId`. Confirm
   it is the ID taken for the launch, or another project there whose

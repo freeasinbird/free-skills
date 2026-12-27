@@ -8,7 +8,9 @@ one short message and start without waiting for a reply:
 ```text
 Plan and handle batch: #3268, #3171, #3166 (3 issues, in dispatch order).
 Window: 3 implementations at a time (default; tell me a number to change it).
-Model: session model for planners and implementers.
+Models: planners on Claude claude-fable-5-2 for #3268 (bundled contract rule)
+and Claude claude-opus-5-6 for #3171 and #3166 (bundled ordinary tasks).
+All implementers on Claude claude-opus-5-6 (bundled general implementation).
 Effort: high for planners and implementers (default).
 Planners: background delegates through <planner tool>.
 Implementers: new top-level threads with worktrees (route 1).
@@ -17,12 +19,14 @@ State: <state file path>
 Starting 3 planners now.
 ```
 
-When the request gives planner models by kind, list the units on each model in
-the Model line:
+Show each role's provider, exact model, and source. Group identical choices.
+Identify pins, provider limits, fallbacks and reasons, unresolved choices,
+and unsupported controls. Say when `route-model` is missing and which roles
+use session defaults. For example:
 
 ```text
-Model: planners on <model B> for #9 and #15 (kind:contract), session model for
-the rest; session model for implementers.
+Models: #9 planner on Claude claude-fable-5-2 (owner pin for kind:contract).
+#9 and #15 implementers on Codex gpt-6.3-astra (project preference).
 ```
 
 The Effort line states each role's effort and where it came from, never what
@@ -162,7 +166,7 @@ Filed: #530 (new, <link>), #531 (new, <link>).
 
 ## §added-units
 
-When units join a running batch, send one line before anything launches for
+When units join a running batch, send one update before anything launches for
 them. Leave out a part that is empty:
 
 ```text
@@ -173,6 +177,7 @@ Added: #40 (planner starting), #41 (already planned, <plan link>). Left out:
 Mark an added unit whose issue author can't write here as the opening message
 does, inside its parentheses, such as `#40 (outside author, planner starting)`.
 
+Include the new units' Models and Effort details as in §opening-message.
 When a candidate covers any of them, add a Trials line in the opening message's
 form.
 
@@ -396,12 +401,14 @@ or the check after launch found it in another project, as
 `Stray run: #N, <thread or agent link>, <checkout>`, so the owner can remove
 it.
 
-Name each effort gap below the table, one line for each launch whose effort the
-host didn't confirm (`SKILL.md`, Set and Check Each Launch's Effort). Give the
-issue, the role, what you sent, and what the host showed. With no gap, leave
+Below the table, name each provider, model, or effort gap by launch
+(`SKILL.md`, Set and Check Each Launch). Give the issue, the role,
+what you sent, and what the host showed. With no gap, leave
 these lines out:
 
 ```text
+Model gap: #3268 planner, sent Claude claude-fable-5-2, host shows Claude
+claude-opus-5-6.
 Effort gap: #3268 planner, sent high, host shows low.
 Effort gap: #3268 implementer, sent high, not confirmed: <reason>.
 Effort gap: #3171 planner, high not sent: <tool> has no effort option; not
