@@ -185,7 +185,9 @@ skills/
 
 A behavior export lets another program reuse part of a skill's judgment. See
 the [behavior export contract](docs/behavior-export.md) for the format and the
-two skills that may have one.
+two skills that may have one. merge-cleanup ships one in
+[skills/merge-cleanup/export/](skills/merge-cleanup/export/): the tracker
+refresh and the judgment for project reconciliation.
 
 ## Contributing
 
