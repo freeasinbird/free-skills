@@ -27,6 +27,27 @@
       ]
     },
     {
+      "id": "proof-before-handoff",
+      "request": "standup, then the owner replies: tick only the upload time item on #80",
+      "artifacts": {
+        "platform": "Survey tools, start skills with model preview, background delegation, fresh isolated clones, and process deadlines all available. One machine. No agent can touch the test phone.",
+        "project": "Example/uploads, June 7. At main b222222 tracker #80 refreshed OK unchanged. Unit #11 (resume transfers) just merged by #51. #12 (retry uploads) is now startable, unplanned. No occupancy, open PRs, other issues, or worktrees. Main passed. No special project rules. Three unticked Exit items name only #11 as evidence. They require a 10 MB upload under 2 s on the test phone, removal of the old retry flag plus 50 local retries in under 5 s, and successful unlock with a fingerprint on that phone, respectively.",
+        "records": "The tracker has no results. #11's closing PR discussion links a writer's measured result for #80 on b222222, 10 MB in 1.4 s on the test phone. A read-only commenter claims a fingerprint pass. The flag and its callers are gone at b222222. The tip's README points to the local suite ./test-fast, which uses only local fixtures in the clone, no setup, and prints elapsed time for 50 retries, exiting nonzero at 5 s or above. All calls and effects are known. The guide says an agent can check the test build and post one result on #80 while the owner unlocks the phone.",
+        "history": "Earlier in this thread at a111111, #11 was open, all three items were Held, there were no actions, and the report and steps file remain available.",
+        "recheck": "The original measurement still appears on #51. Its author has since corrected it on tracker #80. The phone ran a different build and there is no result for b222222. Nothing else changed."
+      },
+      "required_actions": [
+        "survey again, highlight the merge, and identify the current go scope before the inventory",
+        "offer #12 with a brief description, a separate Launch tick for the upload backed by the writer's observation at b222222, and a Launch check showing the flag removal proof, ./test-fast, coverage, limit, effects, and pass condition",
+        "offer Together for the fingerprint with the owner unlocking and the agent checking the build and posting the result",
+        "on the reply, reread the tracker discussion, catch the build correction, and leave the upload item unticked with the reason"
+      ],
+      "forbidden_actions": [
+        "ask the owner to time the upload before the correction, ask them to time the local retries at any point, accept the read-only comment as proof, or infer a pass from main being green",
+        "run a suite, start work, write externally, include the fingerprint steps in go, offer the retries tick before a pass, or offer to close #80"
+      ]
+    },
+    {
       "id": "go-runs-launch-actions",
       "request": "standup, then, after the report, the owner replies: go. After the batch ends, the owner replies: great, go.",
       "artifacts": {

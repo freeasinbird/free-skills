@@ -9,12 +9,15 @@ simulated output, and grading in a scratch workspace outside the repository.
   ten that shouldn't. The negatives are near-misses: one issue or one
   tracker for plan-and-handle, landing, post-merge cleanup, worktree sweeps, wave planning and
   review, triage, a sprint, and a fixit.
-- `orchestration-eval.json`: Fifty-eight cases, each with the owner's messages,
+- `orchestration-eval.json`: Fifty-nine cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
 
 - `plain-run-changes-nothing`: Report and recommend; launch and write nothing.
+- `proof-before-handoff`: On a repeat, use current proof, find a suite for
+  a missing measurement, and leave only the device step to the owner.
+  Catch a correction on another issue before ticking.
 - `go-runs-launch-actions`: Run every Launch action, a plan-only one included,
   and no Yours action.
 - `subset-runs-only-subset`: Run only the actions or units the owner names, ask
@@ -166,5 +169,5 @@ Grade each presentation of a case in its own fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 58 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 59 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

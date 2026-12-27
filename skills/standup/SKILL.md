@@ -229,11 +229,11 @@ Read `references/report.md` §report for the report's shape,
 `references/report.md` §checks says. Preview the roles for each Start
 and plan action under `references/report.md` §model-choices.
 
-Open with a bold verdict. Follow the four action groups and holds with
-In flight, Trackers, and Next moves.
-Show a path to close under each finishing tracker (`references/survey.md`
-§overall). Put each action's fields and the run's details under Details,
-below. Send the report as Markdown, never inside a code block.
+Before handing work back, look for proof and tasks agents can take on
+(`references/survey.md` §overall). Offer every eligible Launch action.
+Lead with what "go" does and what still needs the owner. On a repeat in
+this thread, lead with changes and the current offer. Send the report as
+Markdown, never inside a code block.
 
 Save the steps file before you send the report (`references/run.md`
 §steps-file), so a reply runs the same list in a condensed session.

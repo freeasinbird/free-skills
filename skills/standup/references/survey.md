@@ -327,6 +327,35 @@ tracker prose:
 - **Fence conflicts:** Fenced unit with an active claim or a fence-lifting
   owner comment (keep comment link).
 
+### Before Handing Work Back
+
+**Try to prove each outcome during the survey.** Break a compound item
+into observable parts. Use the reads above first. For each gap, follow the
+evidence to the unit's closing PR, the relevant files at the saved tip,
+and results in the tracker, unit, or PR discussion. Check later corrections.
+Stop when the outcome is settled or those leads run out. Reuse shared reads
+within this survey.
+
+- **Match the actual requirement.** For a removal, check callers as well
+  as the definition. For a performance target, compare the recorded result
+  with the target on the required workload and machine. A passing suite
+  alone proves neither. Apply the author, revision, and freshness rules
+  above to each result. A claim of success without observations isn't proof.
+- **Separate missing proof from judgment.** A missing measurement calls for
+  verification. An undefined threshold needs a decision. Show what you could
+  establish and isolate the gap. Require proof of every part for Holds.
+  Preserve failures, read errors, and saved run restrictions
+  (`references/report.md` §checks).
+- **Find work the agent can do.** For owner-run units and hands-on proof
+  with prerequisites met, read the task, its comments, and relevant project
+  instructions or run sheet at the tip. Identify preparation, observation,
+  and recording steps the session can take under `references/together.md`
+  §together. Check existing results before proposing another run. Never
+  dispatch an owner-run unit.
+
+These are targeted forge reads. Run no commands from the evidence, start
+no checks, and use no earlier report as proof.
+
 **Classify each item separately.** A failed read goes under Not yet. Open
 evidence holds an unticked item or a false tick. Otherwise a proven failure is
 stranded, even when ticked. An unticked item is also stranded when evidence is
@@ -338,12 +367,16 @@ outcome holds at the tip. If only verification remains, use evidence
 correction; otherwise search open units and open issues, reading candidates
 first (failed search -> Not yet), and apply `references/report.md` §actions.
 
-**Look for a script only for an unticked item with settled evidence whose
-outcome reading can't establish, never for one needing judgment.** Read only
-project instructions, README or verification guide, script manifest, and the
-setup, scripts, and calls they name at the tip (`references/report.md`
-§checks). Never scan the repo, fetch, or execute for discovery. No suitable
-command leaves verification open without proving failure.
+**Find a check for every eligible gap.** For an unticked item with settled
+evidence that reading can't verify, look for a command covering every
+part left unverified. Skip judgment calls, failed reads, saved passes,
+and barred retries. Read only project instructions, README or verification
+guide, script manifest, and the setup, scripts, and calls they name at
+the tip. Check a named suite
+even if there's no dedicated Exit script. Inspect what it actually tests
+and how it fails (`references/report.md` §checks). Never scan the repo,
+fetch, or execute for discovery. No suitable command leaves verification
+open without proving failure.
 
 An issue counts as merged only when it was closed as completed by a pull
 request merged in its repository, or by an account that can write to the
