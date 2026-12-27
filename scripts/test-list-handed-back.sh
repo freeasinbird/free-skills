@@ -13,6 +13,8 @@
 #
 # Set LIST_HANDED_BACK_SCRIPT to test a different copy of the script.
 set -u
+export DELEGATION_SHIM="$(cd "$(dirname "$0")" && pwd)/fixtures/delegation-api.sh"
+export SRV
 
 SCRIPT="${LIST_HANDED_BACK_SCRIPT:-$(cd "$(dirname "$0")/.." && pwd)/skills/fix-handed-back-prs/list-handed-back.sh}"
 [ -f "$SCRIPT" ] || { echo "not found: $SCRIPT" >&2; exit 1; }
@@ -80,6 +82,7 @@ new_repo() { # new_repo [record-body]: a fresh remote, clone, and fixtures
 cat > "$SHIMD/gh" <<'SHIMEOF'
 #!/bin/bash
 echo "$*" >> "$FIX/calls.log"
+. "$DELEGATION_SHIM" "$SRV" "$@"
 sub='' verb='' api='' jqval='' prev='' branch='' num=''
 for a in "$@"; do
   case "$prev" in
@@ -174,11 +177,10 @@ handed_back() { # handed_back <num> <branch> <oid>
   event "$1" labeled 2026-10-03T00:00:02Z needs-rework
 }
 
-delegate() { # delegate <landing> <cleanup>: the delegation record at remote main
-  printf 'format 1\ngeneration 3\nlanding %s\ncleanup %s\n' "$1" "$2" > "$SEED/.landing-delegation"
-  git -C "$SEED" add .landing-delegation
-  git -C "$SEED" commit -q -m delegate
-  git -C "$SEED" push -q "$SRV" main
+delegate() {
+  local oid
+  oid=$(printf 'format 1\ngeneration 3\nlanding %s\ncleanup %s\n' "$1" "$2" | git -C "$SRV" hash-object -w --stdin)
+  git -C "$SRV" update-ref refs/land/delegation "$oid"
 }
 release() { # release <num> <head>: the delegate releases that PR for repair
   local c

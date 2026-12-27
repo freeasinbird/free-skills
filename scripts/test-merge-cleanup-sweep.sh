@@ -51,12 +51,14 @@
 # Usage: test-merge-cleanup-sweep.sh
 # Exit codes: 0 all passed, 1 a case failed.
 set -u
+export DELEGATION_SHIM="$(cd "$(dirname "$0")" && pwd)/fixtures/delegation-api.sh"
+export REPO
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SUT="$ROOT/skills/merge-cleanup/worktree-sweep.sh"
 # Physical path: git reports worktrees by their resolved path, and macOS's
 # temporary directory sits behind the /var -> /private/var symlink.
-TMP=$(cd "$(mktemp -d)" && pwd -P)
+TMP=$(mktemp -d) && TMP=$(cd "$TMP" && pwd -P) && [ -n "$TMP" ] || exit 1
 trap 'chmod -R u+w "$TMP" 2>/dev/null; rm -rf "$TMP"' EXIT
 export GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t \
   GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
@@ -100,8 +102,22 @@ land() { # land <branch>: merge it into main with a merge commit, as a PR lands
   sync_origin
 }
 
+mkdir "$TMP/ownership"
+cat > "$TMP/ownership/gh" <<'GH'
+#!/usr/bin/env bash
+. "$DELEGATION_SHIM" "$REPO" "$@"
+case "$*" in
+  *graphql*) echo '{"data":{"repository":{"pullRequests":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}}}}' | jq -r "${!#}" ;;
+  *) exit 1 ;;
+esac
+GH
+chmod +x "$TMP/ownership/gh"
+
 run() { # run <args...>: run the sweep from the primary checkout
-  OUT=$(cd "$REPO" && "$SUT" "$@" 2>&1)
+  if [ "${1:-}" = --remove-landed ]; then
+    set -- "$@" --repo github.invalid/acme/app
+  fi
+  OUT=$(cd "$REPO" && PATH="$TMP/ownership:$PATH" "$SUT" "$@" 2>&1)
   RC=$?
 }
 
@@ -656,6 +672,24 @@ want_kept "$WT"
 
 # --- the end-of-batch sweep (--remove-landed) ---------------------------------
 
+scenario "a local mirror cannot prove absence of upstream delegation"
+land feat
+G "$REPO" remote add origin "$REPO"
+OUT=$(cd "$REPO" && "$SUT" --remove-landed --base origin/main 2>&1)
+RC=$?
+want_rc 4
+want_out 'LOOKUP_FAILED delegation'
+want_kept "$WT"
+
+scenario "an implicit origin could be a fork without the upstream assignment"
+land feat
+G "$REPO" remote add origin "$REPO"
+OUT=$(cd "$REPO" && "$SUT" --remove-landed 2>&1)
+RC=$?
+want_rc 4
+want_out 'LOOKUP_FAILED delegation'
+want_kept "$WT"
+
 scenario "--remove-landed removes a landed clean branch"
 land feat
 run --remove-landed
@@ -666,10 +700,8 @@ want_out '"removed":1,"kept":0'
 want_removed "$WT"
 
 scenario "delegated cleanup stops --remove-landed and nothing else"
-printf 'format 1\ngeneration 3\nlanding standalone\ncleanup delegated freeside\n' \
-  > "$REPO/.landing-delegation"
-G "$REPO" add .landing-delegation
-G "$REPO" commit -m delegate
+oid=$(printf 'format 1\ngeneration 3\nlanding standalone\ncleanup delegated freeside\n' | git -C "$REPO" hash-object -w --stdin)
+G "$REPO" update-ref refs/land/delegation "$oid"
 land feat
 run --remove-landed
 want_rc 2
@@ -1969,6 +2001,12 @@ printf '#!/bin/sh\nexit 0\n' > "$GH_SHIMD/sleep"
 cat > "$GH_SHIMD/gh" <<'GH_SHIM'
 #!/usr/bin/env bash
 set -u
+case "$*" in
+  *"/git/matching-refs/land/delegation "*)
+    [ ! -f "$GH_FIX/ref-fails" ] || exit 1
+    echo absent
+    exit ;;
+esac
 { printf '%s' "$*" | tr '\n' ' '; echo; } >> "$GH_FIX/calls.log"
 printf 'GH_DEBUG=%s GODEBUG=%s\n' "${GH_DEBUG-UNSET}" "${GODEBUG-UNSET}" >> "$GH_FIX/env.log"
 if [ -f "$GH_FIX/fail-left" ]; then
@@ -2131,6 +2169,20 @@ ev_node() {
     '{beforeCommit:(if $b == null then null else {oid:$b} end),
       afterCommit:(if $a == null then null else {oid:$a} end)}'
 }
+
+scenario "no landed removal on a failed ownership read"
+gh_setup
+land feat
+touch "$GH_FIX/ref-fails"
+gh_run --repo github.invalid/acme/app --remove-landed
+want_rc 4
+want_out 'LOOKUP_FAILED delegation'
+want_kept "$WT"
+G "$REPO" remote add origin https://github.invalid/acme/app.git
+gh_run --remove-landed --base origin/main
+want_rc 4
+want_out 'LOOKUP_FAILED delegation'
+want_kept "$WT"
 
 scenario "rebased-and-merged PR worktree is recognized in dry-run, --remove, and --remove-landed"
 gh_setup
@@ -2325,7 +2377,7 @@ do
   EV=$(ev_node "\"$OLD_TIP\"" "\"$REBASED_TIP\"")
   NODE=$(pr_node 52 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV]")
   write_pr_page feat 1 "[$NODE]"
-  gh_run --remove-landed
+  gh_run --remove-landed --base origin/main
   want_rc 0
   want_out '"former_head_pr":52'
   want_removed "$WT"
@@ -2518,7 +2570,7 @@ for bad_oid in "not-a-sha" "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" "012345678
   EV=$(ev_node "\"$bad_oid\"" "\"$REBASED_TIP\"")
   NODE=$(pr_node 64 "$REBASED_TIP" false '"2026-12-20T12:00:00Z"' "\"$MERGE_OID\"" "[$EV]")
   write_pr_page feat 1 "[$NODE]"
-  gh_run --remove-landed
+  gh_run --remove-landed --base origin/main
   want_rc 4
   want_out 'LOOKUP_FAILED former-head'
   want_kept "$WT"
@@ -2529,7 +2581,7 @@ scenario "non-object JSON payload exits 4 under inferred remote instead of treat
 gh_setup
 G "$REPO" remote add origin "https://github.invalid/acme/app.git"
 printf '[]\n' > "$GH_FIX/pr.feat.1.json"
-gh_run --remove-landed
+gh_run --remove-landed --base origin/main
 want_rc 4
 want_out 'LOOKUP_FAILED former-head'
 want_kept "$WT"
@@ -2541,7 +2593,7 @@ gh_run --repo github.invalid/acme/app
 want_rc 4
 want_out 'LOOKUP_FAILED former-head'
 
-scenario "inferred-remote gh failure keeps non-ancestor branch unmerged while removing ancestor-merged sibling"
+scenario "inferred-remote PR lookup failure after ownership was confirmed keeps non-ancestor branch unmerged while removing ancestor-merged sibling"
 gh_setup
 G "$REPO" remote add origin "https://github.invalid/acme/app.git"
 G "$REPO" worktree add -b anc "$SCEN/anc"
@@ -2551,7 +2603,7 @@ G "$SCEN/anc" commit -m "anc work"
 land anc
 echo 10 > "$GH_FIX/fail-left"
 echo "HTTP 401: Bad credentials" > "$GH_FIX/fail-stderr"
-gh_run --remove-landed
+gh_run --remove-landed --base origin/main
 want_rc 0
 want_out 'WORKTREE unmerged {"path":"'"$WT"'"'
 want_out 'forge check unavailable'

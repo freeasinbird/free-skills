@@ -31,9 +31,8 @@
 # owner deletes that directory. The script never deletes it.
 # It never closes issues or interprets project post-merge policy.
 #
-# A repository can assign cleanup to a delegate in .landing-delegation
-# (references/delegation.md). The script reads that record at the default
-# branch's freshly fetched tip, whatever the PR's base, and stops
+# A repository can assign cleanup to a delegate in refs/land/delegation
+# (references/delegation.md). The script checks the base repository on the forge and stops
 # cleanup-delegated before its first change. Until then it has only read, so
 # every disposition still says nothing ran.
 #
@@ -1419,20 +1418,11 @@ remove_head_worktree() { # remove_head_worktree <path> <base-fetch-url>
 }
 
 refuse_delegated_cleanup() {
-  local url="$1" seen="refs/merge-cleanup/delegation-tip-$$" tip where
-  git_fetch_pinned "$url" fetch --no-tags -- @PINNED_URL@ \
-    "+refs/heads/$DEFAULT_BRANCH:$seen" \
-    || lookup_failed delegation "could not fetch $DEFAULT_BRANCH from $BASE_REMOTE"
-  tip=$(git rev-parse --verify --quiet "$seen^{commit}" 2>/dev/null) || tip=""
-  git update-ref -d "$seen" 2>/dev/null
-  [ -n "$tip" ] \
-    || lookup_failed delegation "could not read fetched $DEFAULT_BRANCH from $BASE_REMOTE"
-  where="$DEFAULT_BRANCH's tip ${tip:0:12}"
   # shellcheck source=delegation-record.sh
   . "$DELEGATION_READER"
-  read_delegation_record "$tip" "$where"
+  read_delegation_record "$REPO" gh api --hostname "$FORGE_HOST" 2>/dev/null
   [ "$DELEGATION_CLEANUP" = standalone ] \
-    || stop cleanup-delegated "$DELEGATION_FILE at $where assigns cleanup to $DELEGATION_CLEANUP_TO (generation $DELEGATION_GENERATION); this run changed nothing"
+    || stop cleanup-delegated "$DELEGATION_REF assigns cleanup to $DELEGATION_CLEANUP_TO (generation $DELEGATION_GENERATION); this run changed nothing"
 }
 
 phase_cleanup() {
@@ -1492,7 +1482,7 @@ phase_cleanup() {
     initial_head_id="$initial_base_id"
   fi
 
-  refuse_delegated_cleanup "$initial_base_url"
+  refuse_delegated_cleanup
 
   INCOMPLETE_STEP=base_landing
   load_landing_plan "$BASE_REMOTE"

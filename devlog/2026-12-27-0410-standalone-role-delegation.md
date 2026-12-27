@@ -2,16 +2,20 @@
 
 The owner's issue #733 asked for landing and cleanup to honor opt-in
 repository assignments, so a daemon can take a role while the standalone
-skills keep the rest. Planning fixed the record shapes in the issue body. This
-note keeps the reasons and what the refute-first pass found.
+skills keep the rest. The owner chose to change assignments without a PR.
+This note keeps the reasons and what the refute-first pass found.
 
 ## Decisions
 
-- **Chose a file, `.landing-delegation`, over bullets in `AGENTS.md`.** A
-  daemon and four Bash scripts have to agree on every byte. The landing
-  record's Markdown reader is long because prose can be read more than one
-  way. A line format has one reading, and a missing file is a clear default.
-  The landing record and its reader stay as they were.
+- **Chose a remote blob ref over a committed file.** Switching roles is an
+  operational change. The owner can move `refs/land/delegation` with a lease
+  without editing project policy or asking a stopped lander to merge its own
+  replacement. A blob needs no commit and preserves the record bytes. Every
+  writer to that namespace must be trusted because branch review rules may
+  leave custom refs unprotected.
+- **Require an explicit return.** A missing heartbeat cannot prove the old
+  writer has stopped. Rollback raises the generation and keeps the ref.
+  Only a confirmed absence defaults to both roles standalone.
 - **Chose a ref per PR over a comment or a label for the transfer record.** A
   ref names one PR and one head, it can be deleted, and only an account with
   push access can write it. A comment outlives what it says, and a label says
@@ -28,12 +32,13 @@ note keeps the reasons and what the refute-first pass found.
   `refs/land/lock` stops an old lander. Nothing stops an old merge-cleanup, so
   the cutover procedure updates every install first and gives the check that
   proves it.
-- **`tracker-reconcile.sh` reads the record through the forge.** It uses no
-  checkout, so a record read from a local ref could be stale.
-
-- **`land.sh` rereads the record just before it reads the base's tip again,**
-  not just before the merge call. The base-moved guard needs the smallest
-  window, and a new record on the base moves that tip too.
+- **Use the base repository's forge for every ownership read.** A mirror
+  can have the latest default branch and still omit custom refs. Resolve
+  both assignments and transfers on the forge. A Git remote can supply the
+  transfer commit only by its verified object ID.
+- **Read the assignment before the final base check.** The branch and ref can
+  change independently. Keep the base check close to the merge and require a
+  drained handover for role changes.
 - **A sweep the owner asks for stays allowed.** The issue names only
   `worktree-sweep.sh --remove-landed`. A hand-run `--remove` is the owner's own
   act on their machine.
@@ -47,9 +52,8 @@ before the first push. The second round confirmed no blocker.
   nonempty tree or a NUL byte in a value.
 - **Confirmed and fixed:** The landing prompt let an agent push a hand-made
   rework without rereading who owns landing.
-- **Confirmed and fixed:** The last ownership read reused the default branch's
-  name from the start of the run, so a renamed or switched default could hide a
-  new record.
+- **Confirmed and fixed:** A default branch switch could hide a new
+  assignment. Reading the remote ref makes ownership independent of the base.
 - **Confirmed and fixed:** `list-ready.sh --status` showed an empty backlog
   when the pending file couldn't be read.
 - **Confirmed and fixed:** `list-ready.sh` read the record before its scan and
@@ -57,10 +61,6 @@ before the first push. The second round confirmed no blocker.
   run the lock.
 - **Confirmed and fixed:** The transfer reader took a line with no separator as
   its own value, so a bare `to` passed for a delegate named `to`.
-- **Allowed by decision:** A remote passes when it serves the same owner and
-  name on any host, since remotes here use SSH host aliases. The landing
-  record already trusts that remote for the label names and the permission
-  floor, so the delegation record adds no new trust.
 - **Disproved by the issue:** The claim that `--remove` must refuse too. The
   reference's wording said more than the issue does, and now names the
   exception.
@@ -71,13 +71,35 @@ before the first push. The second round confirmed no blocker.
   `.git/land-approved-prs/` hides the pending file. The script makes that
   directory itself, in the user's own clone.
 
+### Remote Ref Review
+
+Claude Opus 5.6 reviewed the ref change in three rounds. The final review
+found no blocker. The landing suite then exposed a second mock forge in
+its cleanup handoff case. It now serves the same ref lookup as the first.
+
+- **Confirmed and fixed.** An implicit sweep base could point to a fork
+  without the upstream assignment. Require the caller to name the repository
+  or its remote-tracking base. The landing batch already passes both.
+- **Confirmed and fixed.** The forge matches prefixes. Select the exact ref
+  so another PR's transfer cannot count for this one.
+- **Confirmed and fixed.** The readiness test still expected a branch lookup
+  during local completion. It now checks the ownership read directly.
+- **Confirmed and fixed.** An up-to-date mirror without the assignment could
+  allow a write. All readers now query the forge. Even an inferred upstream
+  must answer the ownership check before a sweep can remove anything.
+- **Checked.** Local Git replacements cannot substitute assignment bytes.
+  The forge supplies those bytes and the transfer reader disables local
+  replacements when inspecting a commit.
+
 ## Limits
 
 - `land.sh` can't make its last read and the merge one step, and
   `reapprove.sh` can't make its last read and the label edit one step. The
   drain step closes both windows.
-- `worktree-sweep.sh --remove-landed` never fetches. It reads the record at the
-  base it was given, so its caller fetches first.
+- `worktree-sweep.sh --remove-landed` trusts the caller to name the
+  upstream forge. When a remote points to a fork, pass the upstream
+  repository with `--repo`. The caller still fetches the base for merge
+  and disposables checks.
 
-Revisit when a delegate can't push refs under `refs/land/transfer/`: the
-transfer record then needs another carrier.
+Revisit if the host cannot publish or expose blob refs and transfer refs to
+all readers.

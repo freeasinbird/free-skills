@@ -177,7 +177,7 @@ owner=$(bash "$STATUS" --repo "$REPO_SPEC" </dev/null 2>"$TMPD/status.err" | tai
 case "$owner" in
   'OK delegation {'*'"cleanup":"standalone"}') ;;
   'OK delegation {'*'"cleanup":"delegated"}')
-    say "STOP cleanup-delegated: .landing-delegation assigns cleanup to a delegate: ${owner#OK delegation }"
+    say "STOP cleanup-delegated: refs/land/delegation assigns cleanup to a delegate: ${owner#OK delegation }"
     exit 3 ;;
   'STOP bad-delegation '* | 'LOOKUP_FAILED '*) say "$owner"; exit 3 ;;
   *) cat "$TMPD/status.err" >&2; say "LOOKUP_FAILED delegation: delegation-status.sh gave no result"; exit 3 ;;

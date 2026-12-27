@@ -342,12 +342,9 @@ case "$sub" in
           commits/*) jq -n --arg s "$sha" '{sha:$s}' >"$tmp" ;;
           *) jq -n --arg b "$b" --arg s "$sha" '{ref:("refs/heads/"+$b), object:{sha:$s, type:"commit"}}' >"$tmp" ;;
         esac ;;
-      git/trees/*)
-        tree="${rest#git/trees/}"
-        git --git-dir="$ORIGIN" cat-file -e "$tree^{tree}" 2>/dev/null \
-          || die "HTTP 404: Not Found (https://api.$HOST/${path})"
-        git --git-dir="$ORIGIN" ls-tree "$tree" \
-          | jq -Rn '{truncated:false, tree:[inputs | capture("^(?<mode>[0-9]+) (?<type>[a-z]+) (?<sha>[0-9a-f]+)\t(?<path>.*)$")]}' >"$tmp" ;;
+      git/matching-refs/land/delegation)
+        git --git-dir="$ORIGIN" for-each-ref --format='%(refname) %(objecttype) %(objectname)' refs/land/delegation \
+          | jq -Rn '[inputs | split(" ") | {ref:.[0], object:{type:.[1],sha:.[2]}}]' >"$tmp" ;;
       git/blobs/*)
         blob="${rest#git/blobs/}"
         git --git-dir="$ORIGIN" cat-file -e "$blob^{blob}" 2>/dev/null \

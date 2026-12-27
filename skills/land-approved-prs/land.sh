@@ -87,13 +87,13 @@
 #          PR must still be open, and under land the base tip unchanged,
 #          before each retry. Any other failure, or a third server error,
 #          stops merge-refused.
-#          land and merge read .landing-delegation at the default branch's
-#          freshly fetched tip: land before it rebases or waits, and both
+#          land and merge read refs/land/delegation on the forge.
+#          Land checks before it rebases or waits, and both
 #          before the merge and each merge retry. While the owner has
 #          assigned landing to a delegate they stop landing-delegated. A
-#          malformed file stops bad-delegation, and a failed read is
+#          malformed record stops bad-delegation, and a failed read is
 #          LOOKUP_FAILED delegation. The merge-cleanup skill's
-#          references/delegation.md defines the file.
+#          references/delegation.md defines the record.
 # rerun    Reruns the failed jobs of the head's failed GitHub Actions runs
 #          once, after land stopped checks-failed. Waits for every workflow
 #          run on --head to finish (GitHub refuses to rerun a running one),
@@ -1697,21 +1697,15 @@ base_remote_select() { # sets BASE_REMOTE to a checked remote for $REPO
 LAND_TIP="" LAND_TMP_WT="" LAND_WT="" NEW_HEAD="" MOVE_ERR="" MOVE_IGNORED=false
 
 landing_role_check() {
-  local helper tip
+  local helper
   helper="$(cd "$(dirname "$0")/.." && pwd)/merge-cleanup/delegation-record.sh"
   [ -r "$helper" ] \
     || lookup_failed delegation "$helper is missing; install or update merge-cleanup beside this skill"
   # shellcheck source=../merge-cleanup/delegation-record.sh
   . "$helper"
-  REPO_FACTS_LOADED=""
-  load_repo_facts
-  [ -n "$BASE_REMOTE" ] || base_remote_select
-  tip="refs/remotes/$BASE_REMOTE/$DEFAULT_BRANCH"
-  git_fetch --no-tags -- "$BASE_REMOTE" "+refs/heads/$DEFAULT_BRANCH:$tip" \
-    || lookup_failed delegation "could not fetch $DEFAULT_BRANCH from $BASE_REMOTE to read who owns landing"
-  read_delegation_record "$tip" "$DEFAULT_BRANCH"
+  read_delegation_record "$REPO" gh_read api --hostname "$PR_HOST"
   [ "$DELEGATION_LANDING" = standalone ] \
-    || stop landing-delegated "$DELEGATION_FILE at $DEFAULT_BRANCH assigns landing to '$DELEGATION_LANDING_TO', so this run doesn't push or merge PR $PR"
+    || stop landing-delegated "$DELEGATION_REF assigns landing to '$DELEGATION_LANDING_TO', so this run doesn't push or merge PR $PR"
 }
 # Set only when --prepared passes the base-tree check in phase_land.
 PREP_BASE="" PREP_TREE="" REPLAY_ERR=""

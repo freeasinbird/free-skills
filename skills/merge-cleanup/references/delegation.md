@@ -18,9 +18,12 @@ fix-handed-back-prs. They only read these records; they never write one.
 
 ## §record
 
-The delegation record is a file named `.landing-delegation` at the repository
-root. Scripts read it at the default branch's freshly fetched tip, never from
-the working tree, so a branch can't change it before it lands.
+The base repository's `refs/land/delegation` points directly to a Git blob
+containing the assignment. Readers query the base repository on the forge
+each time and read the exact blob it names. A mirror can have a current
+default branch and still lack the ref. No branch, commit, or working tree
+changes.
+For example, this record gives Freeside landing and leaves cleanup local.
 
 ```text
 format 1
@@ -36,13 +39,20 @@ cleanup standalone
   letters, digits, and hyphens.
 - **Generation:** a positive whole number of at most 15 digits, with no
   leading zero. The owner raises it with every change to either role.
-- **Absent file:** both roles are `standalone`.
+- **Confirmed absent ref:** both roles default to `standalone`.
 - **Anything else:** `STOP bad-delegation`. That covers an unknown format,
-  key, or role, a repeated or missing line, a NUL byte, and a symlink.
+  key, or role, a repeated or missing line, a NUL byte, and a ref pointing at
+  anything except a blob.
 - **Failed read:** `LOOKUP_FAILED delegation`, never treated as absent.
 
-Only the owner changes a role. An agent proposes that change in a PR only
-when the owner asks for it.
+The owner or the service they authorize publishes the assignment. The skills
+only read it. Stopping or losing contact with the service leaves the assignment
+in force. Pause, drain, and explicitly return the role before working locally.
+
+A custom ref has different permissions from a protected branch. Use delegation
+only where you trust everyone who can replace or delete the ref. The record
+tells standalone tools when to stand down. It grants no authority to a service
+and cannot exclude a second installation on its own.
 
 | Role delegated | What the standalone skills refuse                             |
 | -------------- | ------------------------------------------------------------- |
@@ -50,8 +60,11 @@ when the owner asks for it.
 | `cleanup`      | Branch and worktree cleanup, retargeting, and tracker updates |
 
 The worktree cleanup it refuses is the part that follows a merge, including
-`worktree-sweep.sh --remove-landed`. A sweep the owner asks for by hand, with
-`--remove`, still runs: it's the owner's own act on this machine.
+`worktree-sweep.sh --remove-landed`. Pass the base repository with `--repo`
+or name a remote-tracking branch whose URL identifies the upstream forge
+with `--base`. An implicit
+`origin` could be a fork that lacks the upstream assignment. A sweep the owner
+asks for by hand with `--remove` still runs.
 
 A delegated landing also holds each handed-back PR's repair until the
 delegate releases it, as §transfer describes.
@@ -77,7 +90,10 @@ to: standalone
   released its repair slot for that PR at that head. The delegate deletes the
   ref when it takes the PR back, so a record that is present means "released
   now." A repair push changes the head, so the delegate releases the new head
-  before the PR can be pushed again or re-approved here.
+  before the PR can be pushed again or re-approved here. While the fixer
+  holds the PR, the delegate keeps its own repairs paused. It verifies the
+  successor before renewing the release. If it cannot verify the change, both
+  sides hold for the owner.
 - **Cleanup backlog:** `role: cleanup` with `to: <delegate name>` says the
   delegate took over the cleanup of that merged PR.
 - **Current:** the commit's tree is empty, each of the six fields appears once
@@ -85,7 +101,9 @@ to: standalone
   equals the delegation record's, and `head` is the PR's live head. For
   cleanup, the PR must also read as merged. Anything else is stale.
 
-Only the delegate writes and deletes these refs. Never create, edit, or
+Readers resolve the transfer ref on the same forge and fetch that exact
+commit by object ID from the remote. Only the delegate writes and deletes
+these refs. Never create, edit, or
 delete one to get past a stop.
 
 ## §check
@@ -106,7 +124,10 @@ ignores the record.
 
 ## §cutover
 
-Finish each step before the next. The owner decides when to merge the record.
+Finish each step before the next. The owner decides when to switch roles.
+The generation covers both roles. Even a change to cleanup alone invalidates
+outstanding repair releases. Drain any existing delegate too, then recheck and
+renew any transfers still needed under the new generation before resuming.
 
 1. **Update every install** of the three skills on every machine that lands or
    cleans up. Run §check with each merge-cleanup install, and
@@ -117,16 +138,35 @@ Finish each step before the next. The owner decides when to merge the record.
    `list-ready.sh --status` must show `"lock":"absent"` and an empty
    `cleanup_pending`. Finish a pending PR with merge-cleanup, then
    `list-ready.sh --cleaned`.
-3. **Merge the record** into the default branch through a PR, with the new
-   roles and a raised `generation`.
-4. **Confirm it** with §check, and only then start the delegate.
+3. **Publish the assignment.** Read the current object ID from the base
+   remote with `git ls-remote --refs --exit-code <remote> refs/land/delegation`.
+   Use only the exact ref name. Exit 2 with no output means absent. On any
+   other failure, stop.
+   Inspect the assignment at that ID and raise the generation when either
+   role changes. Use 1 for the first assignment.
+4. **Confirm both reads.** Repeat the Git lookup and verify the published
+   object ID. Check the assignment on the forge with §check and
+   `list-ready.sh --status`. If any read fails or disagrees, keep both
+   writers stopped.
+
+For step 3, the owner can publish with Git from a clone. Set `remote` to the
+base remote, `expected` to the inspected object ID (empty only on first use),
+and `generation` to the new number. This example assigns landing alone.
+The lease refuses a concurrent change. If it fails, inspect ownership again.
+
+```sh
+ref=refs/land/delegation
+oid=$(printf 'format 1\ngeneration %s\nlanding delegated freeside\ncleanup standalone\n' \
+  "$generation" | git hash-object -w --stdin) &&
+  git push --force-with-lease="${ref}:${expected}" "$remote" "${oid}:${ref}"
+```
 
 An old land-approved-prs install stops at another holder's `refs/land/lock`,
 so a delegate that holds the lock while it lands also stops one that was
 missed. Nothing stops an old merge-cleanup install, which is why step 1 comes
 first.
 
-A batch that was still running when the record landed stops
+A batch still running when landing passes to the delegate stops with
 `landing-delegated`. Any merge it hadn't cleaned up stays in
 `cleanup_pending`. While cleanup is standalone, finish it as step 2 says.
 While cleanup is delegated, `list-ready.sh --transferred <n>` drops the entry
@@ -136,10 +176,11 @@ once the delegate has written that PR's transfer record.
 
 1. **Stop the delegate.** Let its current landing, cleanup, or repair end, and
    have it release `refs/land/lock` if it holds it.
-2. **Merge a record** with the role back at `standalone` and a higher
-   `generation`. Keep the file: the higher number makes every older transfer
-   record stale.
-3. **Confirm it** with §check. Standalone work can start again, and
+2. **Update the same ref** with the role back at `standalone` and a higher
+   `generation`, using the lease in §cutover. Preserve the other role.
+   Never delete the ref. The new generation invalidates old transfers even
+   when both roles are standalone.
+3. **Confirm both reads** as in §cutover. Standalone work can start again, and
    merge-cleanup with `list-ready.sh --cleaned` finishes what is still
    pending.
 
@@ -148,8 +189,8 @@ once the delegate has written that PR's transfer record.
 Two checks can't be made in one step with the write they guard:
 
 - **Merge:** the record can change between `land.sh`'s last read and the
-  merge. For a PR into the default branch, `land` also reads the branch's tip
-  after that and refuses a moved one, so only the last forge calls remain.
+  merge. The final base check cannot detect a role change because the ref
+  moves independently of the branch.
 - **Re-approval:** the delegate can take a repair slot back between
   `reapprove.sh`'s last read and its label edit.
 

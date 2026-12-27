@@ -159,9 +159,7 @@ fi
 # --- gh shim ------------------------------------------------------------------
 # Reads serve fixtures through jq; `issue edit` and a comment PATCH store the
 # file as the body. A commits/<branch> lookup prints line n of $FIX/tips on
-# the nth lookup (the last line once they run out), and fails on `fail`. The
-# default branch is trunk, whose tree holds .landing-delegation when
-# $FIX/delegation exists, and whose listing fails when $FIX/tree-fails does.
+# the nth lookup (the last line once they run out), and fails on `fail`.
 cat >"$SHIMD/gh" <<'GH'
 #!/usr/bin/env bash
 set -u
@@ -191,14 +189,12 @@ case "$path" in
     [ "$t" != fail ] || { echo "HTTP 502" >&2; exit 1; }
     echo "$t"; exit ;;
   repos/*/commits/*) exit 1 ;;
-  repos/acme/app) echo '{"default_branch":"trunk"}' | jq -r "$jqf"; exit ;;
-  repos/acme/app/git/ref/heads/trunk)
-    echo '{"object":{"sha":"cccccccccccccccccccccccccccccccccccccccc"}}' | jq -r "$jqf"; exit ;;
-  repos/acme/app/git/trees/cccccccccccccccccccccccccccccccccccccccc)
-    [ ! -f "$FIX/tree-fails" ] || { echo "HTTP 502" >&2; exit 1; }
-    tree='[{"mode":"100644","type":"blob","path":"README.md","sha":"dddddddddddddddddddddddddddddddddddddddd"}]'
-    [ ! -f "$FIX/delegation" ] || tree=$(echo "$tree" | jq -c '. + [.[0] | .path = ".landing-delegation"]')
-    echo "{\"truncated\":false,\"tree\":$tree}" | jq -r "$jqf"; exit ;;
+  repos/acme/app/git/matching-refs/land/delegation)
+    [ ! -f "$FIX/ref-fails" ] || { echo "HTTP 502" >&2; exit 1; }
+    if [ -f "$FIX/refs" ]; then cat "$FIX/refs"
+    elif [ -f "$FIX/delegation" ]; then
+      echo '[{"ref":"refs/land/delegation","object":{"type":"blob","sha":"dddddddddddddddddddddddddddddddddddddddd"}}]'
+    else echo '[]'; fi | jq -r "$jqf"; exit ;;
   repos/acme/app/git/blobs/dddddddddddddddddddddddddddddddddddddddd) exec cat "$FIX/delegation" ;;
 esac
 if [ "$sub" = issue ]; then
@@ -425,16 +421,32 @@ printf 'format 1\ngeneration 3\nlanding standalone\ncleanup delegated freeside\n
 go
 refuses_owner "STOP cleanup-delegated"
 
+CASE="a prefix neighbor cannot hide the real assignment"
+echo '[{"ref":"refs/land/delegation-old"},{"ref":"refs/land/delegation","object":{"type":"blob","sha":"dddddddddddddddddddddddddddddddddddddddd"}}]' >"$FIX/refs"
+go
+refuses_owner "STOP cleanup-delegated"
+rm -f "$FIX/refs"
+
 CASE="malformed delegation record: no tracker write"
 printf 'format 2\n' >"$FIX/delegation"
 go
 refuses_owner "STOP bad-delegation"
 
-CASE="unread delegation record: no tracker write"
-rm -f "$FIX/delegation"; : >"$FIX/tree-fails"
+CASE="a malformed ref listing cannot establish absence"
+echo '[{}]' >"$FIX/refs"
 go
 refuses_owner "LOOKUP_FAILED delegation"
-rm -f "$FIX/tree-fails"
+CASE="a listed delegation blob cannot be read"
+echo '[{"ref":"refs/land/delegation","object":{"type":"blob","sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}}]' >"$FIX/refs"
+go
+refuses_owner "LOOKUP_FAILED delegation"
+rm -f "$FIX/refs"
+
+CASE="unread delegation record: no tracker write"
+rm -f "$FIX/delegation"; : >"$FIX/ref-fails"
+go
+refuses_owner "LOOKUP_FAILED delegation"
+rm -f "$FIX/ref-fails"
 
 CASE="absent policy records only final"
 tips "$A"

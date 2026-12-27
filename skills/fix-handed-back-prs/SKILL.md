@@ -349,7 +349,7 @@ last line:
   guard or the failed read. `LOOKUP_FAILED record` or `lib` can mean a broken
   install: check that `land-approved-prs` is beside this skill. For
   `LOOKUP_FAILED delegation`, check `merge-cleanup` the same way. For
-  `STOP bad-delegation`, the owner has to fix `.landing-delegation`.
+  `STOP bad-delegation`, the owner has to fix `refs/land/delegation`.
 - **No result line,** such as a run that timed out: Read the labels and the head
   before anything else, and report them. Exit 64 is a usage error, and 69 means
   `gh` is missing; neither wrote anything.

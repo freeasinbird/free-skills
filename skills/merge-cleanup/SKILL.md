@@ -154,9 +154,9 @@ of them, run no Git command, retarget, tracker write, or worktree sweep for this
 PR. Stop any review watch, report the result, and finish.
 
 - **`STOP cleanup-delegated`:** The repository assigned cleanup to a delegate in
-  `.landing-delegation`. Report the delegate the detail names.
+  `refs/land/delegation`. Report the delegate the detail names.
 - **`STOP bad-delegation`:** That record is malformed, so nobody can tell who
-  owns cleanup. The owner fixes it on the default branch, by the rules in
+  owns cleanup. The owner updates the remote ref as described in
   `references/delegation.md` §record.
 - **`LOOKUP_FAILED delegation`:** The record couldn't be read. Rerun later.
 
@@ -391,7 +391,7 @@ manual removal while a landing batch runs: its live temporary worktree is a
 candidate too. Removal deletes files, ignored ones included.
 
 1. Fetch the base's remote with `git fetch --prune <remote>`: `origin`, or
-   the remote of the ref `--base` names. The sweep never fetches.
+   the remote of the ref `--base` names. The sweep never fetches the base.
 2. From the primary checkout, run the dry run and show the owner its report:
 
    ```sh
@@ -415,9 +415,12 @@ removal runs.
 When `--repo` is omitted in sweep modes, the script infers `host/owner/name`
 from the base remote's single credential-free HTTPS, SSH, or SCP URL with a
 dotted host. Local paths, dotless SSH aliases, credential-bearing or
-multi-URL remotes, and missing `gh` skip forge lookups silently. A failed
-inferred lookup keeps the branch `unmerged`, while a malformed payload still
-exits 4.
+multi-URL remotes, and missing `gh` skip former-head lookups. A failed
+inferred PR lookup keeps the branch `unmerged`. A malformed payload exits 4.
+
+For `--remove-landed`, the ownership check always needs the upstream forge.
+Pass `--repo` or an explicit `--base` that identifies it. A failed ownership
+lookup stops the whole sweep before any removal.
 
 A non-ancestor branch counts as landed only when a merged, same-repository PR
 lists that exact tip as `headRefOid` or a `HeadRefForcePushedEvent` commit

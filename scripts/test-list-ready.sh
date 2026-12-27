@@ -11,6 +11,8 @@
 #
 # Set LIST_READY_SCRIPT to test a different copy of the script.
 set -u
+export DELEGATION_SHIM="$(cd "$(dirname "$0")" && pwd)/fixtures/delegation-api.sh"
+export SRV
 
 SCRIPT="${LIST_READY_SCRIPT:-$(cd "$(dirname "$0")/.." && pwd)/skills/land-approved-prs/list-ready.sh}"
 [ -f "$SCRIPT" ] || { echo "not found: $SCRIPT" >&2; exit 1; }
@@ -122,6 +124,7 @@ t 64 "pr with leading zero" --repo owner/name --run r1 --pr 01 --pushed "$OID"
 t 64 "pr non-numeric" --repo owner/name --run r1 --pr x --pushed "$OID"
 t 64 "pushed with order" --repo owner/name --run r1 --pr 1 --pushed "$OID" --order 1
 t 4 "valid cleaned reads who owns cleanup first" --repo owner/name --cleaned 7
+t 4 "valid status reaches the remote ownership read" --repo owner/name --status
 t 4 "valid transferred reaches the forge read" --repo owner/name --transferred 7
 t 64 "transferred with run" --repo owner/name --transferred 7 --run r1
 t 64 "transferred with cleaned" --repo owner/name --transferred 7 --cleaned 7
@@ -131,7 +134,6 @@ t 64 "cleaned with release" --repo owner/name --cleaned 7 --release r1
 t 64 "cleaned with pushed" --repo owner/name --cleaned 7 --pr 1 --pushed "$OID"
 t 64 "cleaned with leading zero" --repo owner/name --cleaned 07
 t 64 "cleaned non-numeric" --repo owner/name --cleaned x
-t 4 "valid status reaches the forge read" --repo owner/name --status
 t 64 "status with run" --repo owner/name --status --run r1
 t 64 "status with pushed" --repo owner/name --status --pr 1 --pushed "$OID"
 t 64 "base remote leading hyphen" --repo owner/name --run r1 --base-remote --upload-pack=/x
@@ -295,6 +297,7 @@ for f in "$FIX"/fail-*; do
   [ -f "$FIX/gh-stderr" ] && cat "$FIX/gh-stderr" >&2
   exit 1
 done
+. "$DELEGATION_SHIM" "$SRV" "$@"
 if [ -z "$fixture" ]; then exit 1; fi
 if [ ! -f "$fixture" ]; then
   [ -n "$default" ] || exit 1
@@ -832,11 +835,10 @@ expect_stop lock-held "with a bad record, releasing another run's lock is refuse
 expect_remote_lock other "with a bad record, a refused release leaves the lock"
 if printf '%s' "$JSON" | jq -e '.run == "other" and .stale_minutes == null' >/dev/null 2>&1; then ok; else bad "a refused release is valid JSON with a null stale age: $LAST"; fi
 
-delegate() { # delegate <landing> <cleanup> [generation]: the record at remote main
-  printf 'format 1\ngeneration %s\nlanding %s\ncleanup %s\n' "${3:-3}" "$1" "$2" > "$TMP/seed/.landing-delegation"
-  git -C "$TMP/seed" add .landing-delegation
-  git -C "$TMP/seed" commit -q -m delegate
-  git -C "$TMP/seed" push -q "$SRV" main
+delegate() {
+  local oid
+  oid=$(printf 'format 1\ngeneration %s\nlanding %s\ncleanup %s\n' "${3:-3}" "$1" "$2" | git -C "$SRV" hash-object -w --stdin)
+  git -C "$SRV" update-ref refs/land/delegation "$oid"
 }
 expect_json() { # expect_json <jq-test> <desc>
   if printf '%s' "$JSON" | jq -e "$1" >/dev/null 2>&1; then ok; else bad "$2: $LAST"; fi
@@ -847,6 +849,21 @@ ready_pr 1 feat/one "$H1"
 lr --run r1
 expect_ready 1 "with no delegation record, the list is as before"
 expect_json '.delegation_format == 1 and .generation == null and .landing == "standalone" and .cleanup == "standalone"' "an absent record reads as both standalone"
+
+new_repo
+ready_pr 1 feat/one "$H1"
+delegate 'delegated freeside' standalone
+git -C "$WORK" update-ref refs/land/delegation HEAD
+mkdir -p "$TMP/mirror/owner"
+git clone -q --bare "$SRV" "$TMP/mirror/owner/name.git"
+git -C "$WORK" remote set-url origin "$TMP/mirror/owner/name.git"
+lr --run r1
+expect_stop landing-delegated "a branch-only mirror cannot override the forge assignment"
+git -C "$WORK" remote set-url origin "$SRV"
+delegate standalone standalone 4
+lr --run r1
+expect_ready 1 "a higher-generation rollback works without a base commit"
+expect_json '.generation == 4' "rollback keeps its generation"
 
 new_repo
 ready_pr 1 feat/one "$H1"
@@ -866,12 +883,11 @@ done
 
 new_repo
 ready_pr 1 feat/one "$H1"
-delegate 'delegated freeside' standalone 4
-git -C "$SRV" update-ref refs/heads/main main~1
+late_oid=$(printf 'format 1\ngeneration 4\nlanding delegated freeside\ncleanup standalone\n' | git -C "$SRV" hash-object -w --stdin)
 late="$TMP/delegate-late"; mkdir -p "$late"
 {
   echo '#!/bin/bash'
-  printf 'case "$*" in *"pr list"*) git -C %q push -q %q main ;; esac\n' "$TMP/seed" "$SRV"
+  printf 'case "$*" in *"pr list"*) git -C %q update-ref refs/land/delegation %q ;; esac\n' "$SRV" "$late_oid"
   printf 'exec %q "$@"\n' "$SHIMD/gh"
 } > "$late/gh"
 chmod +x "$late/gh"
@@ -1815,11 +1831,19 @@ LOCK_FETCH=refs/land/seen-lock
 DNS_ERR="fatal: unable to access 'https://github.invalid/owner/name.git/': Could not resolve host: github.invalid"
 
 new_repo
+delegate 'delegated freeside' standalone
+printf 'git/blobs\n1\n' > "$FIX/fail-ownership"
+echo 'HTTP 503: temporarily unavailable' > "$FIX/gh-stderr"
+lr --run r1
+expect_stop landing-delegated "a transient blob read failure still finds the forge owner"
+expect_calls 2 'git/blobs/' "the failed ownership read was retried once"
+
+new_repo
 ready_pr 1 feat/one "$H1"
 fetch_fail_fx "$BASE_FETCH" 2 "$DNS_ERR"
 lr_fetch_shim --run r1
 expect_ready 1 "a base fetch that fails twice with a DNS error then works"
-expect_fetch_calls 4 "the base fetch took three attempts, and the reread before the lock one"
+expect_fetch_calls 3 "the base fetch took three attempts"
 expect_err "list-ready.sh: git fetch failed (attempt 1 of 3): $DNS_ERR; retrying in 1s" "the first fetch retry is logged"
 expect_err 'list-ready.sh: git fetch failed (attempt 2 of 3)' "the second fetch retry is logged"
 
@@ -1928,7 +1952,8 @@ lr --cleaned 7
 expect_rc 0 "a finished cleanup is cleared"
 [ "$(printf '%s' "$JSON" | jq -r .removed)" = true ] && ok || bad "cleaned reports the removal: $LAST"
 [ "$(cat "$CLEANUP")" = 9 ] && ok || bad "cleaned removes every entry for that PR and keeps the others"
-[ "$(cat "$FIX/calls.log")" = "api repos/owner/name --jq .default_branch" ] && ok || bad "cleaned reads more than the default branch: $(cat "$FIX/calls.log")"
+expect_calls 1 'git/matching-refs/land/delegation' "cleaned checked ownership on the forge"
+expect_calls 0 '.default_branch' "cleaned needed no default branch read"
 lr --cleaned 7
 [ "$(printf '%s' "$JSON" | jq -r .removed)" = false ] && ok || bad "cleaning an unlisted PR reports nothing removed: $LAST"
 lr --run r1

@@ -70,18 +70,17 @@
 # adds the approval label), "hand_back", "approver_permission", "reviewer"
 # (the record's automated reviewer, or "none"), "read_at", "handed_back",
 # and "left_out", and the four delegation fields: "delegation_format" (1),
-# "generation" (null with no .landing-delegation file), and "landing" and
+# "generation" (null with no delegation ref), and "landing" and
 # "cleanup", each standalone or delegated.
 #
 # "read_at" is the UTC time, to the second, taken just before the first PR
 # row is read, so it marks the start of the reads. Rows in a multi-PR call
 # can reflect different moments.
 #
-# The landing record is read from AGENTS.md, and the delegation record from
-# .landing-delegation, at the fetched default-branch tip. A delegation record
-# this version can't read is STOP bad-delegation. The script takes no lock and
-# writes nothing to the forge, to a branch, or to a worktree; it only fetches
-# the default branch and the delegate's transfer records.
+# The landing record comes from AGENTS.md at the fetched default-branch tip.
+# The forge identifies refs/land/delegation and the transfer commits.
+# An invalid record stops bad-delegation. The script takes no lock and
+# writes nothing to the forge, to a branch, or to a worktree.
 #
 # Last line on stdout is the machine-readable result:
 #   OK list <json>

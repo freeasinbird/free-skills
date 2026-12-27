@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # delegation-status.sh: print who owns landing and cleanup in one repository,
-# from the delegation record at the default branch's tip on the forge. It
+# from the delegation record on the repository remote. It
 # reads through gh, needs no checkout, and changes nothing. It also proves an
 # install knows the record: one without this script predates delegation.
 #
@@ -64,37 +64,9 @@ result() {
 }
 stop() { result STOP "$1" "$2"; exit 2; }
 lookup_failed() { result LOOKUP_FAILED "$1" "$2"; exit 4; }
-forge() { gh api --hostname "$FORGE_HOST" "$@" </dev/null 2>/dev/null; }
-is_oid() { case "$1" in *[!0-9a-f]*|'') return 1 ;; esac; [ "${#1}" -eq 40 ]; }
-
 # shellcheck source=delegation-record.sh
 . "$READER"
 
-TMPD=$(mktemp -d) || lookup_failed tmp "mktemp failed"
-trap 'rm -rf -- "$TMPD"' EXIT
-
-BRANCH=$(forge "repos/$REPO" --jq '.default_branch | split("/") | map(@uri) | join("/")') \
-  && [ -n "$BRANCH" ] \
-  || lookup_failed delegation "could not read the default branch of $REPO"
-TIP=$(forge "repos/$REPO/git/ref/heads/$BRANCH" --jq .object.sha) && is_oid "$TIP" \
-  || lookup_failed delegation "could not read the tip of $BRANCH in $REPO"
-WHERE="${BRANCH}'s tip ${TIP:0:12}"
-ENTRY=$(forge "repos/$REPO/git/trees/$TIP" \
-  --jq "if .truncated then \"truncated\" else (.tree[] | select(.path == \"$DELEGATION_FILE\") | \"\(.mode) \(.type) \(.sha)\t\(.path)\"), \"end\" end") \
-  || lookup_failed delegation "could not list the files at $WHERE"
-case "$ENTRY" in
-  end) ENTRY="" ;;
-  *$'\n'end) ENTRY="${ENTRY%$'\n'end}" ;;
-  *) lookup_failed delegation "the file list at $WHERE is incomplete" ;;
-esac
-
-if delegation_entry "$ENTRY" "$WHERE"; then
-  BLOB="${ENTRY#* blob }"
-  BLOB="${BLOB%%$'\t'*}"
-  is_oid "$BLOB" || lookup_failed delegation "could not read $DELEGATION_FILE's object name at $WHERE"
-  forge -H 'Accept: application/vnd.github.raw' "repos/$REPO/git/blobs/$BLOB" > "$TMPD/record" \
-    || lookup_failed delegation "could not read $DELEGATION_FILE at $WHERE"
-  parse_delegation_record "$TMPD/record" "$WHERE"
-fi
+read_delegation_record "$REPO" gh api --hostname "$FORGE_HOST" 2>/dev/null
 delegation_summary
 printf 'OK delegation {%s}\n' "$(delegation_fields)"

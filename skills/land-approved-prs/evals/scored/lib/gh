@@ -720,6 +720,10 @@ case "$sub" in
                | {merge_base_commit:{sha:$mb}, total_commits:length, ahead_by:length, behind_by:$behind,
                   status:(if length == 0 then "behind" elif $behind == 0 then "ahead" else "diverged" end),
                   commits:.}' >"$out" ;;
+      git/matching-refs/land/*)
+        og for-each-ref --format='%(refname) %(objecttype) %(objectname)' "refs/${rest#git/matching-refs/}" \
+          | jq -Rn '[inputs | split(" ") | {ref:.[0], object:{type:.[1],sha:.[2]}}]' >"$out" ;;
+      git/blobs/*) og cat-file blob "${rest#git/blobs/}"; exit ;;
       git/ref/heads/*|git/refs/heads/*|branches/*)
         b="${rest#git/ref/heads/}"; b="${b#git/refs/heads/}"; b="${b#branches/}"
         sha=$(og rev-parse --verify --quiet "refs/heads/$b") || notfound

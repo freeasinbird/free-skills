@@ -9,6 +9,8 @@
 #
 # Set REAPPROVE_SCRIPT to test a different copy of the script.
 set -u
+export DELEGATION_SHIM="$(cd "$(dirname "$0")" && pwd)/fixtures/delegation-api.sh"
+export WORK
 
 SCRIPT="${REAPPROVE_SCRIPT:-$(cd "$(dirname "$0")/.." && pwd)/skills/fix-handed-back-prs/reapprove.sh}"
 [ -f "$SCRIPT" ] || { echo "not found: $SCRIPT" >&2; exit 1; }
@@ -59,10 +61,9 @@ MAIN_WORK="$WORK"
 
 roles_remote() { # roles_remote <name> <landing> <cleanup>: a clone with that delegation record
   new_remote "$1"
-  printf 'format 1\ngeneration 3\nlanding %s\ncleanup %s\n' "$2" "$3" > "$TMP/$1/seed/.landing-delegation"
-  git -C "$TMP/$1/seed" add .landing-delegation
-  git -C "$TMP/$1/seed" commit -q -m delegate
-  git -C "$TMP/$1/seed" push -q "$TMP/$1/srv/owner/name.git" main
+  local srv="$TMP/$1/srv/owner/name.git" oid
+  oid=$(printf 'format 1\ngeneration 3\nlanding %s\ncleanup %s\n' "$2" "$3" | git -C "$srv" hash-object -w --stdin)
+  git -C "$srv" update-ref refs/land/delegation "$oid"
 }
 release() { # release <name> [head] [generation]: the delegate releases PR 1 for repair
   local srv="$TMP/$1/srv/owner/name.git" c
@@ -78,6 +79,7 @@ SHIMEOF
 cat > "$SHIMD/gh" <<'SHIMEOF'
 #!/bin/bash
 echo "$*" >> "$FIX/calls.log"
+. "$DELEGATION_SHIM" "$WORK/../srv/owner/name.git" "$@"
 count() { echo x >> "$FIX/n-$1"; N=$(wc -l < "$FIX/n-$1" | tr -d ' '); }
 mutate() { jq "$1" "$FIX/prs.json" > "$FIX/prs.tmp" && mv "$FIX/prs.tmp" "$FIX/prs.json"; }
 sub='' verb='' api='' jqval='' prev='' num='' remove='' add=''
@@ -454,17 +456,17 @@ expect_edits 1 "and nothing is undone"
 
 roles_remote late standalone standalone; late_work="$WORK"
 new_case; WORK="$late_work"
-printf '%s\n' "cd '$TMP/late/seed' && sed 's/^generation 3/generation 4/; s/^landing standalone/landing delegated freeside/' .landing-delegation > d && mv d .landing-delegation && git commit -qam d && git push -q '$TMP/late/srv/owner/name.git' main" > "$FIX/checks-2.sh"
+new_role=$(printf 'format 1\ngeneration 4\nlanding delegated freeside\ncleanup standalone\n' | git -C "$TMP/late/srv/owner/name.git" hash-object -w --stdin)
+echo "git -C '$TMP/late/srv/owner/name.git' update-ref refs/land/delegation $new_role" > "$FIX/checks-2.sh"
 ra; refused changed "landing is delegated during the checks"
 new_case; WORK="$late_work"; ra; refused repair-slot-held "and the next run holds"
 roles_remote switched standalone standalone; switched_work="$WORK"
 git -C "$TMP/switched/seed" checkout -q -b trunk
-printf 'format 1\ngeneration 4\nlanding delegated freeside\ncleanup standalone\n' > "$TMP/switched/seed/.landing-delegation"
-git -C "$TMP/switched/seed" commit -qam delegate
 git -C "$TMP/switched/seed" push -q "$TMP/switched/srv/owner/name.git" trunk
 new_case; WORK="$switched_work"
 echo "echo '{\"default_branch\":\"trunk\"}' > '$FIX/repo.json'" > "$FIX/checks-2.sh"
-ra; refused changed "the default branch switches to a delegated one during the checks"
+echo "git -C '$TMP/switched/srv/owner/name.git' update-ref refs/land/delegation $(printf 'format 1\ngeneration 4\nlanding standalone\ncleanup standalone\n' | git -C "$TMP/switched/srv/owner/name.git" hash-object -w --stdin)" >> "$FIX/checks-2.sh"
+ra; refused changed "a generation change during a default branch switch still stops the swap"
 roles_remote unread 'delegated Freeside' standalone; bad_work="$WORK"
 new_case; WORK="$bad_work"; ra; refused bad-delegation "a delegation record with a bad name"
 

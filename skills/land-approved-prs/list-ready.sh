@@ -52,12 +52,12 @@
 # PR in progress, whose committer date is the heartbeat. A lock held by
 # another run, fresh or stale, is reported and never taken over.
 #
-# The same tip's .landing-delegation says whether the owner assigned landing
+# The forge's refs/land/delegation says whether the owner assigned landing
 # or cleanup to a delegate; the merge-cleanup skill's references/delegation.md
 # defines it. While landing is delegated, --run and --pushed stop
 # landing-delegated before they touch the lock, and --run reads the record
 # again after its scan, right before it takes or refreshes the lock. A
-# malformed file stops
+# malformed record stops
 # bad-delegation, and a failed read is LOOKUP_FAILED delegation. --release
 # reads no record, so a batch the assignment interrupts frees its own lock.
 # OK list and OK status carry "delegation_format", "generation", "landing",
@@ -485,15 +485,6 @@ if [ -n "$RELEASE" ]; then
   exit 0
 fi
 
-DEFAULT=$(gh_read api "repos/$REPO" --jq .default_branch) \
-  || lookup_failed repo "could not read $REPO's default branch"
-[ -n "$DEFAULT" ] || lookup_failed repo "$REPO reported no default branch"
-fetch_default() {
-  git_fetch -q --no-tags -- "$REMOTE" "+refs/heads/$DEFAULT:refs/remotes/$REMOTE/$DEFAULT" \
-    || lookup_failed base-fetch "could not fetch $DEFAULT from $REMOTE"
-}
-fetch_default
-
 DELEGATION_HELPER="$(cd "$(dirname "$0")/.." && pwd)/merge-cleanup/delegation-record.sh"
 [ -r "$DELEGATION_HELPER" ] \
   || lookup_failed delegation "$DELEGATION_HELPER is missing; install or update merge-cleanup beside this skill"
@@ -525,7 +516,7 @@ pending_cleanup() { # sets cleanup_json
 # --- status mode ----------------------------------------------------------
 
 if [ "$STATUS" = true ]; then
-  read_delegation_record "refs/remotes/$REMOTE/$DEFAULT" "$DEFAULT"
+  read_delegation_record "$REPO" gh_read api
   read_lock
   delegation_summary
   if [ -n "$LOCK_OID" ]; then
@@ -558,16 +549,16 @@ drop_pending() { # drop_pending <pr>: sets removed
 }
 
 if [ -n "$CLEANED" ]; then
-  read_delegation_record "refs/remotes/$REMOTE/$DEFAULT" "$DEFAULT"
+  read_delegation_record "$REPO" gh_read api
   [ "$DELEGATION_CLEANUP" = standalone ] \
-    || stop cleanup-delegated "$DELEGATION_FILE at $DEFAULT assigns cleanup to '$DELEGATION_CLEANUP_TO'; PR $CLEANED stays pending until --transferred finds the delegate's transfer record"
+    || stop cleanup-delegated "$DELEGATION_REF assigns cleanup to '$DELEGATION_CLEANUP_TO'; PR $CLEANED stays pending until --transferred finds the delegate's transfer record"
   drop_pending "$CLEANED"
   echo "OK cleaned {\"pr\":$CLEANED,\"removed\":$removed}"
   exit 0
 fi
 
 if [ -n "$TRANSFERRED" ]; then
-  read_delegation_record "refs/remotes/$REMOTE/$DEFAULT" "$DEFAULT"
+  read_delegation_record "$REPO" gh_read api
   facts=$(gh_read pr view "$TRANSFERRED" --repo "$REPO" --json state,headRefOid \
     --jq '[.state, .headRefOid] | @tsv') \
     || lookup_failed pr-view "could not read PR $TRANSFERRED"
@@ -587,6 +578,12 @@ if [ -n "$TRANSFERRED" ]; then
   exit 0
 fi
 
+DEFAULT=$(gh_read api "repos/$REPO" --jq .default_branch) \
+  || lookup_failed repo "could not read $REPO's default branch"
+[ -n "$DEFAULT" ] || lookup_failed repo "$REPO reported no default branch"
+git_fetch -q --no-tags -- "$REMOTE" "+refs/heads/$DEFAULT:refs/remotes/$REMOTE/$DEFAULT" \
+  || lookup_failed base-fetch "could not fetch $DEFAULT from $REMOTE"
+
 LANDING_RECORD_HELPER="$(cd "$(dirname "$0")" && pwd)/landing-record.sh"
 [ -r "$LANDING_RECORD_HELPER" ] \
   || lookup_failed record "landing-record.sh is missing beside $0"
@@ -594,9 +591,9 @@ LANDING_RECORD_HELPER="$(cd "$(dirname "$0")" && pwd)/landing-record.sh"
 . "$LANDING_RECORD_HELPER"
 read_landing_record "refs/remotes/$REMOTE/$DEFAULT" "$DEFAULT"
 require_landing_here() {
-  read_delegation_record "refs/remotes/$REMOTE/$DEFAULT" "$DEFAULT"
+  read_delegation_record "$REPO" gh_read api
   [ "$DELEGATION_LANDING" = standalone ] \
-    || stop landing-delegated "$DELEGATION_FILE at $DEFAULT assigns landing to '$DELEGATION_LANDING_TO'; nothing was listed or recorded, and the lock was not taken or refreshed"
+    || stop landing-delegated "$DELEGATION_REF assigns landing to '$DELEGATION_LANDING_TO'; nothing was listed or recorded, and the lock was not taken or refreshed"
 }
 require_landing_here
 
@@ -1019,7 +1016,6 @@ fi
 
 FIRST=$(awk -F'\t' 'NR == 1 { print $2 }' "$TMPD/final")
 if [ -n "$FIRST" ]; then
-  fetch_default
   require_landing_here
   hold_lock "$FIRST"
 else

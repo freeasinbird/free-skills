@@ -12,6 +12,8 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+export DELEGATION_SHIM="$ROOT/scripts/fixtures/delegation-api.sh"
+export ORIGIN
 SCRIPT="${MERGE_CLEANUP_SCRIPT:-$ROOT/skills/merge-cleanup/merge-cleanup.sh}"
 [ -x "$SCRIPT" ] || { echo "not executable: $SCRIPT" >&2; exit 1; }
 REAL_GIT=$(command -v git)
@@ -91,6 +93,8 @@ cat >"$SHIMD/gh" <<'GH'
 #!/usr/bin/env bash
 set -u
 echo "$*" >>"$FIX/calls.log"
+case "$*" in *'/git/matching-refs/'*) [ ! -f "$FIX/ref-fails" ] || exit 1 ;; esac
+. "$DELEGATION_SHIM" "$ORIGIN" "$@"
 [ "${GH_FAIL_PR:-}" != 1 ] || {
   case " $* " in *" pr view "*"headRefName"*) exit 1 ;; esac
 }
@@ -275,10 +279,9 @@ fi
 delegate_with() {
   setup_same merge
   RUN_REPO=acme/repo; HEAD_REMOTE_ARG="--head-remote origin"
-  printf "$1" >"$SEED/.landing-delegation"
-  git -C "$SEED" add .landing-delegation
-  git -C "$SEED" commit -qm delegate
-  git -C "$SEED" push -q origin main
+  local oid
+  oid=$(printf "$1" | git -C "$SEED" hash-object -w --stdin)
+  git -C "$SEED" push -q origin "$oid:refs/land/delegation"
 }
 all_refs() { git --git-dir="$ORIGIN" show-ref; git -C "$WORK" show-ref; git -C "$WORK" symbolic-ref HEAD; }
 want_untouched() {
@@ -320,36 +323,27 @@ refuses_record "generation zero" bad-delegation \
   'format 1\ngeneration 0\nlanding standalone\ncleanup standalone\n'
 refuses_record "repeated line" bad-delegation "format 1\n${STANDALONE}cleanup standalone\n"
 refuses_record "missing line" bad-delegation 'format 1\ngeneration 3\nlanding standalone\n'
-refuses_record "empty file" bad-delegation ''
+refuses_record "empty blob" bad-delegation ''
 refuses_record "carriage return" bad-delegation "format 1\r\n$STANDALONE"
 refuses_record "NUL byte" bad-delegation "format 1\n${STANDALONE}#\\0\n"
 
-SCENARIO="delegation record: a symlink"
+SCENARIO="delegation record: a commit instead of a blob"
 setup_same merge
 RUN_REPO=acme/repo; HEAD_REMOTE_ARG="--head-remote origin"
-ln -s file "$SEED/.landing-delegation"
-git -C "$SEED" add .landing-delegation
-git -C "$SEED" commit -qm delegate
-git -C "$SEED" push -q origin main
+git -C "$SEED" push -q origin HEAD:refs/land/delegation
 REFS_BEFORE=$(all_refs)
 run_cleanup
 want_rc 2; want_out 'STOP bad-delegation '; want_untouched
 
-SCENARIO="delegation record: unread at the default branch, not absent"
+SCENARIO="delegation record: unread on the remote, not absent"
 delegate_with "format 1\n$STANDALONE"
-cat >"$TMP/git-shim" <<'SH'
-#!/bin/sh
-case " $* " in *" ls-tree "*.landing-delegation*) exit 128 ;; esac
-exec "$REAL_GIT" "$@"
-SH
-mkdir -p "$TMP/git-fails"; mv "$TMP/git-shim" "$TMP/git-fails/git"; chmod +x "$TMP/git-fails/git"
+touch "$FIX/ref-fails"
 REFS_BEFORE=$(all_refs)
-PATH_SAVED="$PATH"; PATH="$TMP/git-fails:$PATH"
 run_cleanup
-PATH="$PATH_SAVED"
+rm -f "$FIX/ref-fails"
 want_rc 4; want_out 'LOOKUP_FAILED delegation '; want_untouched
 
-SCENARIO="delegation record: read at the default branch for a PR into another"
+SCENARIO="delegation record: applies even to a PR targeting a release branch"
 delegate_with 'format 1\ngeneration 3\nlanding standalone\ncleanup delegated freeside\n'
 git -C "$SEED" branch release HEAD^
 git -C "$SEED" push -q origin release
@@ -1217,6 +1211,7 @@ RUN_REPO=acme/repo; HEAD_REMOTE_ARG="--head-remote head"
 run_cleanup
 rm "$SHIMD/git"
 unset SHIM_ORIGIN SHIM_OTHER
+[ -e "$FIX/url-rewrite-raced" ] && ok || bad "the head URL race did not run"
 want_rc 0
 want_no_ref "$ORIGIN" refs/heads/feature
 want_ref "$OTHER" refs/heads/feature

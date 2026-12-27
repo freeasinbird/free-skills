@@ -364,9 +364,9 @@ next PR's preparation still starts on its CI-wait line.
 - **`landing-delegated`:** The owner assigned landing to a delegate, which the
   detail names. End the batch as "Ending Early" says. Run no engine phase and
   hand nothing back: the PRs are the delegate's now.
-- **`bad-delegation`:** `.landing-delegation` on the default branch is
+- **`bad-delegation`:** The remote `refs/land/delegation` record is
   malformed, so nobody can tell who owns landing. End the batch as "Ending
-  Early" says, naming the guard and its detail. The owner fixes the file.
+  Early" says, naming the guard and its detail. The owner fixes the ref.
 - **`merge-refused`:** The engine already retried a forge server error twice.
   When the detail says all 3 attempts failed that way, or names an
   authentication or network error, the forge or the session is failing, not

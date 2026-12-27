@@ -16,9 +16,7 @@
 #                      PERMISSION_RANK, REVIEWER, and MARKER, and the
 #                      DELEGATION_* variables of merge-cleanup's
 #                      delegation-record.sh.
-#   read_roles         Reads which branch is the default, fetches it, and
-#                      rereads only the delegation record. Sets DEFAULT, TIP,
-#                      and DELEGATION_*.
+#   read_roles         Rereads DELEGATION_* on the forge.
 #   read_pr <num>      Sets PR_STATE, PR_HEAD, PR_BRANCH, PR_BASE, PR_DRAFT,
 #                      PR_CROSS, PR_CREATED, and PR_LABELS.
 #   check_handed_back  Applies the four qualifying tests to the last
@@ -225,8 +223,7 @@ fetch_tip() {
 }
 
 read_roles() {
-  fetch_tip
-  read_delegation_record "$TIP" "$DEFAULT"
+  read_delegation_record "$REPO" gh_read api
 }
 
 read_repair_slot() {
@@ -271,7 +268,7 @@ open_record() {
     || lookup_failed delegation "delegation-record.sh is missing; install or update merge-cleanup beside this skill"
   # shellcheck source=../merge-cleanup/delegation-record.sh
   . "$helper"
-  read_delegation_record "$TIP" "$DEFAULT"
+  read_delegation_record "$REPO" gh_read api
 
   local mechanism
   mechanism=$(record_span Mechanism)

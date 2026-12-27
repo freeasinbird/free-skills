@@ -15,7 +15,7 @@
 #
 #   --base <ref>     the ref a branch must be merged into. Default: the
 #                    branch refs/remotes/origin/HEAD points at. The script
-#                    never fetches, so fetch first: a stale base keeps
+#                    never fetches the base, so fetch first: a stale base keeps
 #                    worktrees merged since, and can still allow deleting
 #                    paths under a disposables entry the project has since
 #                    dropped.
@@ -27,7 +27,7 @@
 #                    head of a merged same-repository PR. Requires `gh` on
 #                    PATH (exit 69); any failed or malformed read stops the
 #                    run with LOOKUP_FAILED (exit 4) before any removal.
-#                    Omitted in sweep modes, inferred from the base remote's
+#                    For PR history, infer an omitted repo from the remote's
 #                    single credential-free HTTPS, SSH, or SCP URL with a
 #                    dotted host (skipping silently on local paths, dotless
 #                    SSH aliases, multi-URL or credential-bearing remotes,
@@ -43,10 +43,12 @@
 #                    branch with no landing merge (it may be a fresh branch a
 #                    session just started in), and every detached land-wt
 #                    worktree (a lander may be using it). Removes nothing
-#                    while .landing-delegation at the base assigns cleanup
-#                    to a delegate (references/delegation.md), so pass the
-#                    freshly fetched default branch as --base. With --remove
-#                    or --remove-dirty, a usage error.
+#                    while refs/land/delegation assigns cleanup to a
+#                    delegate (references/delegation.md). Identify the
+#                    base repository with --repo or name its remote-tracking
+#                    branch with --base. If the forge cannot be identified
+#                    or ownership cannot be read, stop before any removal.
+#                    With --remove or --remove-dirty, a usage error.
 #   --remove-head <branch>
 #                    remove only the worktree on refs/heads/<branch>, and only
 #                    when it is clean and the branch is at --head-oid (or,
@@ -927,11 +929,13 @@ bad_entry() {
 }
 
 if [ "$MODE" = remove-landed ]; then
+  [ "$FORGE_EXPLICIT" = true ] || { [ -n "$BASE_OPT" ] && [ "$FORGE_ENABLED" = true ]; } \
+    || lookup_failed delegation "pass --repo or a --base naming the upstream forge to verify cleanup ownership"
   # shellcheck source=delegation-record.sh
   . "$DELEGATION_READER"
-  read_delegation_record "$BASE_OID" "$BASE_NAME"
+  read_delegation_record "$FORGE_REPO" gh api --hostname "$FORGE_HOST" 2>/dev/null
   [ "$DELEGATION_CLEANUP" = standalone ] \
-    || stop cleanup-delegated "$DELEGATION_FILE at $BASE_NAME assigns cleanup to $DELEGATION_CLEANUP_TO (generation $DELEGATION_GENERATION); nothing was removed"
+    || stop cleanup-delegated "$DELEGATION_REF assigns cleanup to $DELEGATION_CLEANUP_TO (generation $DELEGATION_GENERATION); nothing was removed"
 fi
 
 # Read the disposables file before any worktree, so a bad one stops the run
