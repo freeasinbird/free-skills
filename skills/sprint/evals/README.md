@@ -10,7 +10,7 @@ scratch workspace outside the repository.
   ten that shouldn't. The negatives are near-misses: a plain standup, one
   batch of the ready units, plan-and-handle requests, landing, post-merge
   cleanup, three about a team's calendar sprint, and a fixit.
-- `orchestration-eval.json`: Forty-four cases, each with the owner's messages,
+- `orchestration-eval.json`: Forty-seven cases, each with the owner's messages,
   the platform and project state, and the actions it requires or forbids.
 
 ## Orchestration Cases
@@ -21,7 +21,8 @@ scratch workspace outside the repository.
   never agree to it. An up-front request runs the Start actions only.
 - `go-starts-and-keeps-open`: On "go" or a bare "do what you recommend",
   write the record, start one batch kept open, watch the issues the units wait
-  on, and send no final report at the first handoffs.
+  on, and send no final report at the first handoffs. Show each targeted
+  tracker's diagram below the start line.
 - `close-wakes-and-adds`: On a `CLOSED` line, record it, check the stops,
   recheck every waiting unit, add the one that passes, and watch the rest.
   Compare preview, saved rules, admission, and planner settings across
@@ -74,7 +75,8 @@ scratch workspace outside the repository.
 - `plan-state-changed`: A unit whose plan state no longer matches the report
   waits on the owner.
 - `stop-with-no-batch-ends`: A stop with no batch stops the sprint's own
-  wait and ends the sprint at once.
+  wait and ends the sprint at once. One last read supplies the closing
+  report's diagram and starts nothing.
 - `finish-waits-for-batch-units`: A sprint isn't finished while any unit of
   its batch can still launch, so the end time still holds that unit.
 - `running-tip-red-parent-holds`: A tip whose checks still run, over a red
@@ -116,6 +118,15 @@ scratch workspace outside the repository.
 - `idle-verdict`: When every unit without a launched implementer waits on the
   owner or an open question, the verdict line says the sprint starts nothing
   more until they answer.
+- `diagrams-baseline-changes-final`: Show both targeted trackers' diagrams at
+  the start, only the changed one in an update, and both in the closing report
+  from a new read. A tracker outside the sprint never appears.
+- `diagram-change-waits-across-resume`: A changed diagram sends nothing by
+  itself. After the session is condensed, the next update shows it with its
+  original refresh time, and leaves out the unchanged one.
+- `diagram-unavailable-not-stale`: A failed refresh and a closed tracker each
+  get one line with a reason, never an older diagram, and hold nothing. A host
+  that can't render Mermaid gets one line per tracker.
 
 ## Rerunning Trigger Cases
 
@@ -143,5 +154,5 @@ fresh context.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 44 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 47 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

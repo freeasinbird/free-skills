@@ -30,11 +30,11 @@ a sprint too. Use `<skill-dir>/../standup/standup-survey.sh --mode full`
 (including `<skill-dir>/../standup/references/survey.md` §overall) for the
 initial report and every full report the owner requests. Never run the project
 snapshot on a pass; use `--mode recheck` when refreshing trackers and
-occupancy on a pass, and keep sprint's own fresh `--walk-parents 3` branch
-read and per-PR `gh pr view` reads separate. Where this file is silent,
-standup decides.
+occupancy on a pass, and once more for the closing report's diagrams (see End
+the Sprint). Keep sprint's own fresh `--walk-parents 3` branch read and per-PR
+`gh pr view` reads separate. Where this file is silent, standup decides.
 
-Sprint adds four things, and changes nothing else but the thread's title
+Sprint adds five things, and changes nothing else but the thread's title
 (Thread Title):
 
 1. **One more action** in the report, which lists the units that would follow.
@@ -42,6 +42,8 @@ Sprint adds four things, and changes nothing else but the thread's title
 3. **A wake** when an issue that the sprint watches closes.
 4. **Stops** that hold every launch, and one hold on implementers alone,
    while the default branch is red.
+5. **Tracker diagrams** in the start message, the updates, and the closing
+   report (see Diagrams).
 
 **The sprint boundary.** These five rules hold whatever else you read:
 
@@ -276,7 +278,8 @@ its stops. One sprint runs in a session at a time.
    the wait over.
 7. **Say that it started,** in one line: the unit count, the end time, and the
    wake. With no question prompt, add that questions will reach the owner only
-   in updates.
+   in updates. Below that, show every targeted tracker's diagram, from step
+   5's refresh and not the report's older one (see Diagrams).
 
 **The watch list** is every issue that a waiting unit waits on and that is
 still open. While the default-branch hold stands, it also has each held unit's
@@ -451,7 +454,7 @@ Send the update as standup's report goes out, under its `references/report.md`
 `§report` section: as Markdown, never inside a code block, and where the owner
 reads all of it. Use this shape, and leave out a part that is empty:
 
-```markdown
+````markdown
 **Sprint, <time>. <What changed, and what it needs from you, in one sentence.>**
 
 **Changed:** started #22, after #17 merged ([#17](link)). #24 left the sprint, now fenced.
@@ -467,7 +470,17 @@ reads all of it. Use this shape, and leave out a part that is empty:
 **Startable, not in the sprint:** #60. Name it to add it.
 
 **Still waiting:** #30 on #19.
+
+**Diagrams**
+
+**[Tracker #100](link), as of 14:05**
+
+```mermaid
+<the refreshed page's diagram, unchanged>
 ```
+
+<that page's legend line, unchanged>
+````
 
 - **The verdict line** comes first, in bold, with the time. It says what
   changed and what waits on the owner. A stop leads it. When some units
@@ -522,6 +535,74 @@ reads all of it. Use this shape, and leave out a part that is empty:
   the sprint, such as closing a tracker whose units all merged, waits for the
   owner's "standup" and its new report. A unit startable outside the sprint
   joins only when the owner names it (see Agreement).
+- **The diagrams come last,** and only those that changed (see Diagrams). A
+  changed diagram, or one that became unavailable, never sends an update by
+  itself. It waits for the next one. An unreadable tracker counts as a failed
+  read above only when a waiting unit's recheck needed it.
+
+## Diagrams
+
+Show each targeted tracker's own work unit diagram, so the owner sees what
+merged and what became startable without opening the tracker. A diagram is for
+display only: it starts, holds, and stops nothing, and it never calls for a
+refresh of its own outside End the Sprint.
+
+| Message        | Diagrams it shows                                           |
+| -------------- | ----------------------------------------------------------- |
+| Start message  | Every targeted tracker's                                    |
+| An update      | Those that changed since the owner last saw them            |
+| Closing report | Every targeted tracker's, changed or not, from its own read |
+
+A stop's update leaves them out when the closing report follows at once.
+
+- **Targeted trackers:** each one the owner's request names, plus each surveyed
+  tracker that lists a unit the sprint or its batch covers. A unit added later
+  brings its tracker in.
+- **Source:** the tracker's `md_path` page under `trackers.verified`, from the
+  latest `--mode recheck` or `--mode full` run. A `--mode permissions` lookup
+  refreshes no tracker, so it never replaces that run. Where the project has
+  its own Startable now rule, use the copy with that rule applied
+  (`<skill-dir>/../standup/references/survey.md` §trackers). Never use the
+  tracker as saved on GitHub, or memory.
+- **Copy:** Save the first `mermaid` fence under that page's `## Status`, and
+  its `**Legend:**` line when it has one, to a file with a shell command. Show
+  that file's text unchanged. Add no color, state, or legend.
+- **Layout:** the tracker's link and the refresh time in bold, the diagram,
+  then its legend, as in the update's shape above. The time is that run's
+  `survey_at`, in the zone your other times use. A message may hold
+  one `mermaid` block for each tracker it shows, and no other code block.
+- **Changed:** the new file differs from the saved copy of what the owner last
+  saw, compared exactly with a tool such as `cmp`. A tracker with no usable
+  saved copy counts as changed. So does one whose last display was an
+  unavailable line.
+- **A wrong double border:** The refresh leaves a node that is
+  double-bordered but not merged, and names it in the tracker's `left` field.
+  Say so in one line under the diagram.
+- **Unavailable:** the tracker is under `unreadable`, it's missing from
+  `trackers.verified`, or that run failed. Show this line in place of the
+  diagram, and never an older diagram:
+
+  ```markdown
+  [Tracker #100](link)'s diagram isn't available: <reason>. Last shown at 14:05.
+  ```
+
+  The time is when you last sent the diagram, not its refresh time. Leave out
+  that sentence when it was never shown. Take the reason from the run's
+  output. After a run that exited 0, a missing tracker that isn't in its
+  `issues.json`, which lists the open issues, is no longer open here: say that.
+  For one that's still open with no reason given, say that the refresh didn't
+  return it.
+
+  An update shows this line only when the owner's last display of that tracker
+  wasn't it, or had another reason.
+
+- **No Mermaid:** Where you know that the host can't render it, show one line
+  per tracker instead: its link, the refresh time, the merged count, and what
+  its page lists as startable now. The merged count is `ticked_units`, less any
+  unit that `left` names as ticked but not merged, of `total_units`. Which
+  trackers to show stays the same. When you don't know, show the diagram.
+- **Long messages:** Where the host limits a message's length, split between
+  diagrams, never inside one, and send the parts one right after another.
 
 ## Stops
 
@@ -699,6 +780,11 @@ on it:
   held by the default branch, held at a stop, or left, with the reason where
   there is one.
 - **What the owner last heard,** so a pass can tell what changed.
+- **Each targeted tracker's diagram:** the path and refresh time of the saved
+  copy that the owner last saw, when you sent it, and whether the last display
+  was an unavailable line, with its reason. Write these right before each message
+  that shows them. After every refresh, even when no message goes out, record
+  its time with the page's path or the failure's reason.
 - **Each open question:** when it was last asked, and how (prompt or update).
   Record it before the prompt opens, so a condensed session knows it was
   asked. If the prompt then fails, record it as asked by update.
@@ -730,6 +816,11 @@ A sprint ends in one of two ways:
 Until then the sprint is running, and its stops hold every launch, the last
 unit's included.
 
+**Read the trackers once more** right before the closing report: run
+`<skill-dir>/../standup/standup-survey.sh --mode recheck` once. This read is
+for the diagrams only. It isn't The Recheck: it starts no unit, clears no
+wait, changes no unit's state, and restarts nothing, whatever it shows.
+
 Then send standup's final report, with these added:
 
 - **Each sprint unit's result:** launched (with a link), left (with the
@@ -742,3 +833,6 @@ Then send standup's final report, with these added:
 - **What an unstarted unit needs:** the owner's word in this session, such as
   "resume the sprint". Nothing carries a sprint into another session; there,
   it needs a new report.
+- **Every targeted tracker's diagram,** last, changed or not, from that read
+  (see Diagrams). When the steps file is lost, so is the list of targeted
+  trackers. Say that instead of rebuilding the list from memory.
