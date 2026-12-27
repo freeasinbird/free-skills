@@ -7,7 +7,8 @@
 #
 # Covers each readiness filter's pass and fail, the lock's acquire, refuse,
 # heartbeat, release, and stale report, and the transitions the work
-# contract names (issue #307).
+# contract names (issue #307). The exported readiness vectors run here too,
+# each as a forge fixture built from the vector's facts.
 #
 # Set LIST_READY_SCRIPT to test a different copy of the script.
 set -u
@@ -1931,6 +1932,154 @@ touch "$FIX/git-fetch-fake-ok"
 lr_fetch_shim --run r1
 if [ "$RC" -eq 4 ] && [[ "$LAST" == "LOOKUP_FAILED lock-read "* ]]; then ok; else bad "a fetch that left no seen-lock ref is LOOKUP_FAILED lock-read: $LAST"; fi
 case "$LAST" in *'"stderr"'*) bad "a successful fetch's output reached a later failure: $LAST" ;; *) ok ;; esac
+
+# --- the shared evaluator ---
+
+TAB=$'\t'
+
+SKILL_DIR=$(dirname "$SCRIPT")
+VECTORS="$SKILL_DIR/export/vectors"
+mkdir "$TMP/merge-cleanup" && cp "$SKILL_DIR/../merge-cleanup/delegation-record.sh" "$TMP/merge-cleanup/" || exit 1
+
+fact() { # fact <vector> <id>: prints the fact's unescaped value
+  local value
+  value=$(awk -F'\t' -v id="$2" '$1 == id { print $2 }' "$VECTORS/$1.facts.tsv")
+  printf '%b' "$value"
+}
+known_fact() { [ "$(fact "$1" "$2")" != unread ]; } # known_fact <vector> <id>
+vector_fx() { # vector_fx <vector>: forge fixtures for PR 1 from the vector's facts
+  local v="$1" reviewer kind at label actor sha role
+  reviewer=$(fact "$v" reviewer)
+  new_repo "  - **Mechanism:** \`label\`.
+  - **Approval:** \`$(fact "$v" approval-label)\`.
+  - **Hand-back:** \`$(fact "$v" hand-back-label)\`.
+  - **Approver permission:** \`$(fact "$v" approver-permission)\`.
+  - **Reviewer:** \`$reviewer\`.$([ "$reviewer" = none ] || printf '\n  - **Reviewer completion marker:** `codex-pull-request-review-summary`.')"
+  jq -n --arg b "$(fact "$v" default-branch)" '{default_branch:$b}' > "$FIX/repo.json"
+  CREATED=$(fact "$v" created-at) pr_add 1 feat/one "$(fact "$v" head)" "$(fact "$v" draft)" \
+    "$(fact "$v" base-branch)" "$(fact "$v" cross-repository)" \
+    "$(fact "$v" labels | jq -Rnc '[inputs]')"
+  if known_fact "$v" timeline; then
+    while IFS=$'\t' read -r kind at label actor sha; do
+      case "$kind" in
+        labeled) labeled 1 "$at" "$actor" "$label" ;;
+        unlabeled) unlabeled 1 "$at" "$actor" "$label" ;;
+        head_ref_force_pushed) force_pushed 1 "$at" "$sha" ;;
+      esac
+    done < <(fact "$v" timeline; echo)
+  fi
+  while IFS=$'\t' read -r actor role; do
+    [ -z "$actor" ] || collaborator "$actor" "$role"
+  done < <(fact "$v" roles; echo)
+  if known_fact "$v" ci-runs; then
+    while IFS=$'\t' read -r at sha; do [ -z "$at" ] || ci_run feat/one "$at" "$sha"; done < <(fact "$v" ci-runs; echo)
+  fi
+  mkdir -p "$WORK/.git/land-approved-prs"
+  while IFS= read -r sha; do
+    [ -z "$sha" ] || echo "1 $sha" >> "$WORK/.git/land-approved-prs/pushed-r1"
+  done < <(fact "$v" own-pushes; echo)
+  if known_fact "$v" open-threads; then threads 1 "$(fact "$v" open-threads)"; fi
+  if known_fact "$v" completed-reviews && [ -n "$(fact "$v" completed-reviews)" ]; then
+    reviewed 1 "$(fact "$v" completed-reviews)"
+  fi
+}
+vector_result() { # vector_result: reads evaluator output, prints what the list must report
+  local id value decision='' filter='' detail='' at=''
+  while IFS=$'\t' read -r id value; do
+    case "$id" in decision) decision="$value" ;; filter) filter="$value" ;; detail) detail=$(printf '%b' "$value") ;; approved-at) at="$value" ;; esac
+  done
+  printf '%s|%s|%s|%s' "$decision" "$filter" "$detail" "$at"
+}
+listed_result() { # listed_result: the same line, from the last list
+  printf '%s' "$JSON" | jq -j '(.ready[] | "ready|||" + .approved_at), (.excluded[] | "excluded|" + .filter + "|" + .detail + "|")' 2>/dev/null
+}
+expect_vector() { # expect_vector <vector> <evaluator-output-file> <desc>
+  local want got
+  want=$(vector_result < "$2"); got=$(listed_result)
+  if [ "$RC" -eq 0 ] && [ -n "$got" ] && [ "$got" = "$want" ]; then ok; else bad "$3: '$got', want '$want' (exit $RC): $LAST"; fi
+}
+
+compared=0
+while IFS=$'\t' read -r kind v evaluator status _; do
+  [ "$kind" = vector ] && [ "$status" = 0 ] || continue
+  if grep -qx "decision${TAB}undetermined" "$VECTORS/$v.expected.tsv"; then continue; fi
+  vector_fx "$v"
+  lr --run r1
+  expect_vector "$v" "$VECTORS/$v.expected.tsv" "vector $v: the list agrees with the evaluator"
+  compared=$((compared + 1))
+done < "$SKILL_DIR/export/manifest.tsv"
+if [ "$compared" -gt 0 ]; then ok; else bad "no vector was compared"; fi
+
+COPY="$TMP/skill-copy" COMMITTED_SCRIPT="$SCRIPT"
+evaluator_copy() { # evaluator_copy: a fresh copy of the skill, used by the next lists
+  rm -rf "$COPY"
+  mkdir "$COPY"
+  cp "$SKILL_DIR"/*.sh "$COPY/"
+  cp -R "$SKILL_DIR/export" "$COPY/export"
+  SCRIPT="$COPY/list-ready.sh"
+}
+
+evaluator_copy
+sed 's/if (!same(fact\["open-threads"\], "0"))/if (same(fact["open-threads"], "9"))/' \
+  "$SKILL_DIR/export/evaluators/readiness.awk" > "$COPY/export/evaluators/readiness.awk"
+LC_ALL=C awk -f "$COPY/export/evaluators/readiness.awk" < "$VECTORS/unresolved-threads.facts.tsv" > "$TMP/changed"
+if grep -qx "decision${TAB}ready" "$TMP/changed"; then ok; else bad "a changed comparison did not reach the direct reader"; fi
+vector_fx unresolved-threads
+lr --run r1
+expect_vector unresolved-threads "$TMP/changed" "a changed comparison reaches the list with no other edit"
+SCRIPT="$COMMITTED_SCRIPT"
+vector_fx unresolved-threads
+lr --run r1
+expect_vector unresolved-threads "$VECTORS/unresolved-threads.expected.tsv" "the committed evaluator still gives the old result"
+
+expect_evaluator_failure() { # expect_evaluator_failure <desc> [vector]: list its PR through the copy
+  vector_fx "${2:-ready}"
+  lr --run r1
+  if [ "$RC" -eq 4 ] && [[ "$LAST" == "LOOKUP_FAILED evaluator "* ]]; then ok; else bad "$1: want LOOKUP_FAILED evaluator, got exit $RC: $LAST"; fi
+  if grep -q '^ready:' "$TMP/out"; then bad "$1: the list named ready PRs"; else ok; fi
+  expect_remote_lock absent "$1 takes no lock"
+  SCRIPT="$COMMITTED_SCRIPT"
+}
+evaluator_copy
+rm "$COPY/export/evaluators/readiness.awk"
+expect_evaluator_failure "a missing evaluator"
+evaluator_copy
+echo 'BEGIN { exit 1 }' > "$COPY/export/evaluators/readiness.awk"
+expect_evaluator_failure "an evaluator that exits 1"
+evaluator_copy
+echo 'BEGIN { print "decision\tready"; print "malformed" }' > "$COPY/export/evaluators/readiness.awk"
+expect_evaluator_failure "an evaluator that prints a malformed line"
+evaluator_copy
+echo 'BEGIN { print "decision\tready"; print "approved-at\t2026-10-02T00:00:00Z" }' > "$COPY/export/evaluators/readiness.awk"
+expect_evaluator_failure "an evaluator that says ready before the evidence was read"
+evaluator_copy
+sed 's/^  if (!same(fact\["reviewer"\], "none")) {$/  if (0) {/' \
+  "$SKILL_DIR/export/evaluators/readiness.awk" > "$COPY/export/evaluators/readiness.awk"
+expect_evaluator_failure "an evaluator that says ready before the review was read" review-incomplete
+evaluator_copy
+sed 's/print "reason\\t" reason/print "reason\\tdraft"/' \
+  "$SKILL_DIR/export/evaluators/readiness.awk" > "$COPY/export/evaluators/readiness.awk"
+expect_evaluator_failure "an evaluator that gives a filter 4 exclusion another filter's reason" head-not-approved
+evaluator_copy
+sed 's/print "operation\\thand-back"/print "operation\\tnonexistent"/' \
+  "$SKILL_DIR/export/evaluators/readiness.awk" > "$COPY/export/evaluators/readiness.awk"
+expect_evaluator_failure "an evaluator that names an unknown operation" head-not-approved
+evaluator_copy
+echo 'BEGIN { print "decision\tundetermined"; print "reason\tmissing-evidence"; print "needs\troles"; print "approver\towner1" }' \
+  > "$COPY/export/evaluators/readiness.awk"
+expect_evaluator_failure "an evaluator that asks for a role before the timeline was read"
+
+SED_SHIM="$TMP/sed-shim" REAL_SED=$(command -v sed)
+mkdir "$SED_SHIM"
+printf '#!/bin/sh\ncase "$*" in *"\$!s"*) exit 1 ;; esac\nexec "%s" "$@"\n' "$REAL_SED" > "$SED_SHIM/sed"
+chmod +x "$SED_SHIM/sed"
+SHIMD="$SHIMD:$SED_SHIM" expect_evaluator_failure "a fact that could not be escaped"
+
+vector_fx approver-below-permission
+lr --run r1
+expect_excluded 1 3 "an approver below the permission is excluded"
+expect_calls 0 actions/runs "a failed filter 3 skips the CI-run read"
+expect_calls 0 /comments "a failed filter 3 skips the reviewer read"
 
 # --- merges awaiting cleanup ---
 

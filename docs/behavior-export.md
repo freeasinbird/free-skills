@@ -6,8 +6,10 @@ small deterministic evaluators, the names of the facts and operations they
 use, and test vectors.
 
 Only two skills may have an export: `land-approved-prs` and `merge-cleanup`.
-A skill's own files stay authoritative for anyone who runs the skill, and
-nobody needs an export to install or use one.
+A skill's own files stay authoritative for anyone who runs the skill. An
+export ships inside the skill's directory, so installing the skill installs
+it. land-approved-prs needs its export: `list-ready.sh` runs the readiness
+evaluator to decide which PRs are ready.
 
 `scripts/check-behavior-export.sh` enforces the rules here that a check can
 see. It's a contributor tool: someone who only uses a skill never runs it, and
