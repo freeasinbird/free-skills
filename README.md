@@ -179,8 +179,13 @@ skills/
   <skill-name>/
     SKILL.md             # Skill prompt (required entry point)
     references/          # Supporting material (optional)
+    export/              # Behavior export (optional, two skills only)
     ...
 ```
+
+A behavior export lets another program reuse part of a skill's judgment. See
+the [behavior export contract](docs/behavior-export.md) for the format and the
+two skills that may have one.
 
 ## Contributing
 
