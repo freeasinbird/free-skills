@@ -7,7 +7,8 @@ Read the section for each step before you do it. Each section covers one PR.
 Work where the branch already lives. First run the list again with `--pr`, since
 time has passed since triage, and read that PR's entry. When its `head_oid`
 isn't the one you triaged, triage it again before you touch anything. When it's
-now under `left_out`, report it and stop.
+now under `left_out`, report it and stop. When its `repair_slot` is `missing` or
+`stale`, the PR is Not here: report it and stop.
 
 Stop this PR, and report the path and the reason, when:
 
@@ -112,6 +113,12 @@ Never skip, delete, or loosen a check to get a green run.
 Run the list again with `--pr`. When the PR is under `left_out`, or its
 `handed_back_at` isn't the one you triaged, stop this PR and report it: the
 owner may have re-approved it, and a push would void that approval.
+
+Push only when that entry's `repair_slot` is `null` or `released` and its
+`head_oid` is the head you're about to lease on. While landing is delegated, the
+release covers one head, so your push ends it, and a later push needs the
+delegate to release the new head first. When the slot isn't released, stop this
+PR and report it, with the commits kept locally.
 
 Push the verified commit with a lease on the head that triage read. For a later
 push in this run, use the head this run last pushed:

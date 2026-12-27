@@ -54,6 +54,8 @@ Follow this procedure:
   `<skill-dir>/../land-approved-prs/`, where `<skill-dir>` is the directory
   that contains this file. The scripts read the record through its
   `landing-record.sh`, and triage runs its `landed-since.sh`.
+- **`merge-cleanup` beside this skill,** at `<skill-dir>/../merge-cleanup/`. The
+  scripts read who may land and repair PRs through its `delegation-record.sh`.
 - **A landing record** in the project's `AGENTS.md`. `land-approved-prs`
   defines it. Without one, nothing was handed back, so stop and say so.
 - **No landing batch running in this session.** Say that it has to finish first,
@@ -88,6 +90,10 @@ and exit codes.
 - **Head evidence:** Treat `head_at_handback`, `head_at_approval`, and
   `head_moved` as leads from CI runs and force-pushes, not proof on their own
   (see Classify).
+- **`repair_slot`:** `null` means the standalone skills land here, so nothing
+  changes. `released` means a delegate lands here and has handed this PR over
+  for repair. When it's `missing` or `stale`, the PR is Not here (see
+  Classify): triage it no further, and rerun none of its jobs.
 - **`draft`:** A draft can't land, so say in the report that the owner has to
   mark it ready.
 
@@ -167,7 +173,10 @@ one class.
   answer is defensible. When the landed change leaves one answer, such as a
   conflict with one right resolution, it's dictated.
 - **Other automation** takes a PR when project instructions or the owner assign
-  the PR to it, such as a daemon with its own hand-back cycle.
+  the PR to it, such as a daemon with its own hand-back cycle. A `repair_slot`
+  of `missing` or `stale` is such an assignment: name `landing` as delegated,
+  and leave the PR to the delegate. Only a `released` slot opens it to this run.
+  A label, a comment, or an idle delegate doesn't.
 - **A PR whose cause fits no row** is a decision. Say what you found.
 - **A conflict** is classified once you have read both sides of it.
 - **A worktree that stops the work** (`references/rework.md` §worktree) makes its
@@ -225,8 +234,9 @@ push fixes, so put these limits in its brief as the user's constraints:
 
 - Fix only what this PR's contract and the owner's answers cover. Bring back
   anything else.
-- Before each push, stop when the PR no longer carries the hand-back label. Push
-  with the pinned lease. Never merge the base in. On a merge conflict,
+- Before each push, stop when the PR no longer carries the hand-back label, or
+  when `list-handed-back.sh --pr <n>` shows a `repair_slot` other than `null` or
+  `released`. Push with the pinned lease. Never merge the base in. On a merge conflict,
   stop and say so. For a no-change PR, push nothing.
 - Never add or remove the approval or hand-back label, merge, or approve.
 - Report the final head.
@@ -314,6 +324,13 @@ last line:
   them, and don't run it again.
 - **`STOP actor-role`:** Report it as ready for re-approval. The account's label
   wouldn't count.
+- **`STOP repair-slot-held`:** Landing is delegated, and the delegate holds this
+  PR. It's Not here: push nothing more, and keep the hand-back label.
+- **`STOP transfer-stale`:** The delegate's release names another head or an
+  older assignment. After this run's own push that's expected, because the
+  release named the old head: report the PR as ready for re-approval, waiting
+  for the delegate to release the new head. Otherwise it's Not here. Don't run
+  it again in a loop, and never write the delegate's record yourself.
 - **`STOP swap-failed`:** The edit failed. The forge may still apply it late, so
   read the labels and the head once more, and report them.
 - **`STOP swap-partial`:** The labels aren't as the swap leaves them. Report them
@@ -326,7 +343,9 @@ last line:
   the labels and the head, report them, and write nothing.
 - **Any other `STOP` or `LOOKUP_FAILED`:** Nothing was written. Report the
   guard or the failed read. `LOOKUP_FAILED record` or `lib` can mean a broken
-  install: check that `land-approved-prs` is beside this skill.
+  install: check that `land-approved-prs` is beside this skill. For
+  `LOOKUP_FAILED delegation`, check `merge-cleanup` the same way. For
+  `STOP bad-delegation`, the owner has to fix `.landing-delegation`.
 - **No result line,** such as a run that timed out: Read the labels and the head
   before anything else, and report them. Exit 64 is a usage error, and 69 means
   `gh` is missing; neither wrote anything.
@@ -375,7 +394,7 @@ End with one table, with a row for every PR listed or left out:
   - **`re-approved`:** This run swapped the labels.
   - **`ready for re-approval`:** Only for a green head this run didn't swap,
     with the reason: the owner opted out, the request wasn't the owner's own,
-    or `STOP actor-role`.
+    `STOP actor-role`, or `STOP transfer-stale` after this run's own push.
   - **`hand-back kept`:** With the reason.
 
   When a swap went wrong, name the labels as they are.

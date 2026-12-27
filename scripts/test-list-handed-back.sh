@@ -174,6 +174,19 @@ handed_back() { # handed_back <num> <branch> <oid>
   event "$1" labeled 2026-10-03T00:00:02Z needs-rework
 }
 
+delegate() { # delegate <landing> <cleanup>: the delegation record at remote main
+  printf 'format 1\ngeneration 3\nlanding %s\ncleanup %s\n' "$1" "$2" > "$SEED/.landing-delegation"
+  git -C "$SEED" add .landing-delegation
+  git -C "$SEED" commit -q -m delegate
+  git -C "$SEED" push -q "$SRV" main
+}
+release() { # release <num> <head>: the delegate releases that PR for repair
+  local c
+  c=$(printf 'land transfer\n\nformat: 1\nrole: landing\npr: %s\nhead: %s\ngeneration: 3\nto: standalone\n' "$1" "$2" \
+    | git -C "$SRV" commit-tree "$(git -C "$SRV" mktree < /dev/null)")
+  git -C "$SRV" update-ref "refs/land/transfer/landing/$1" "$c"
+}
+
 # --- runner and assertions ---
 
 RC=0 LAST="" JSON=""
@@ -807,6 +820,25 @@ state() { git -C "$WORK" for-each-ref; git -C "$WORK" worktree list; git -C "$SR
 before=$(state)
 lh
 if [ "$before" = "$(state)" ]; then ok; else bad "a ref or a worktree changed"; fi
+
+# --- delegated roles ---
+
+ROLES='[.delegation_format, .generation, .landing, .cleanup]'
+new_repo
+handed_back 1 feat/one "$H1"
+lh; expect "$ROLES" '[1,null,"standalone","standalone"]' "no delegation record reads as both standalone"
+expect '.handed_back[0].repair_slot' null "and a hand-back needs no slot"
+delegate standalone 'delegated freeside'
+lh; expect "$ROLES" '[1,3,"standalone","delegated"]' "cleanup alone delegated"
+expect '.handed_back[0].repair_slot' null "and a hand-back still needs no slot"
+delegate 'delegated freeside' standalone
+handed_back 2 feat/two "$H2"
+handed_back 3 feat/three "$H1"
+release 1 "$H1"; release 2 "$H1"
+lh; expect "$ROLES" '[1,3,"delegated","standalone"]' "landing alone delegated"
+expect '[.handed_back[] | [.number, .repair_slot]]' '[[1,"released"],[2,"stale"],[3,"missing"]]' "each hand-back's slot"
+delegate 'delegated Freeside' standalone
+lh; expect_stop bad-delegation "a delegation record with a bad name"
 
 echo "list-handed-back: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

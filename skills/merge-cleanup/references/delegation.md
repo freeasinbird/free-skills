@@ -76,7 +76,8 @@ to: standalone
 - **Repair slot:** `role: landing` with `to: standalone` says the delegate
   released its repair slot for that PR at that head. The delegate deletes the
   ref when it takes the PR back, so a record that is present means "released
-  now."
+  now." A repair push changes the head, so the delegate releases the new head
+  before the PR can be pushed again or re-approved here.
 - **Cleanup backlog:** `role: cleanup` with `to: <delegate name>` says the
   delegate took over the cleanup of that merged PR.
 - **Current:** the commit's tree is empty, each of the six fields appears once

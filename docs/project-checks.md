@@ -219,10 +219,12 @@ Run each suite when its stated trigger applies.
 - Landed-since matrix green when land-approved-prs' `landed-since.sh` or
   `landing-record.sh` changed (`./scripts/test-landed-since.sh`)
 - Handed-back-list matrix green when fix-handed-back-prs' `list-handed-back.sh`
-  or `handed-back-lib.sh`, or land-approved-prs' `landing-record.sh`, changed
+  or `handed-back-lib.sh`, land-approved-prs' `landing-record.sh`, or
+  merge-cleanup's `delegation-record.sh` changed
   (`./scripts/test-list-handed-back.sh`)
 - Re-approval matrix green when fix-handed-back-prs' `reapprove.sh` or
-  `handed-back-lib.sh`, or land-approved-prs' `landing-record.sh`, changed
+  `handed-back-lib.sh`, land-approved-prs' `landing-record.sh`, or
+  merge-cleanup's `delegation-record.sh` changed
   (`./scripts/test-reapprove.sh`)
 - Link-skills matrix green when `link-skills.sh` changed
   (`./scripts/test-link-skills.sh`)

@@ -59,20 +59,29 @@
 #                     head in its evidence. A tip the forge never saw may
 #                     hold work that exists nowhere else.
 #   labels            The PR's label names as read.
+#   repair_slot       null while landing is standalone. While it's delegated,
+#                     whether the delegate released this PR for repair at its
+#                     current head: released, missing (no transfer record), or
+#                     stale (a record of another head, generation, or PR).
+#                     Only a released PR may be reworked or re-approved here.
 #
 # Top-level fields of the OK list JSON object: "repo", "default_branch",
 # "tip", "remote", "approval", "approval_rule" (the record's wording on who
 # adds the approval label), "hand_back", "approver_permission", "reviewer"
 # (the record's automated reviewer, or "none"), "read_at", "handed_back",
-# and "left_out".
+# and "left_out", and the four delegation fields: "delegation_format" (1),
+# "generation" (null with no .landing-delegation file), and "landing" and
+# "cleanup", each standalone or delegated.
 #
 # "read_at" is the UTC time, to the second, taken just before the first PR
 # row is read, so it marks the start of the reads. Rows in a multi-PR call
 # can reflect different moments.
 #
-# The landing record is read from AGENTS.md at the fetched default-branch
-# tip. The script takes no lock and writes nothing to the forge, to a branch,
-# or to a worktree; it only fetches the default branch.
+# The landing record is read from AGENTS.md, and the delegation record from
+# .landing-delegation, at the fetched default-branch tip. A delegation record
+# this version can't read is STOP bad-delegation. The script takes no lock and
+# writes nothing to the forge, to a branch, or to a worktree; it only fetches
+# the default branch and the delegate's transfer records.
 #
 # Last line on stdout is the machine-readable result:
 #   OK list <json>
@@ -283,6 +292,7 @@ describe() { # prints the PR's lines and appends its JSON to $TMPD/listed
   else moved=true
   fi
   read_comment
+  read_repair_slot "$PR_HEAD"
   # A fork's branch name says nothing about a branch here.
   WT_JSON=null WT_LINE="no worktree (the head branch is in another repository)"
   if [ "$PR_CROSS" = false ]; then
@@ -296,6 +306,7 @@ describe() { # prints the PR's lines and appends its JSON to $TMPD/listed
   echo "  #$PR_NUM $(json_escape "$PR_BRANCH") head ${PR_HEAD:0:7}, at the hand-back ${h0:-unknown}, moved $moved"
   echo "    swap by $SWAP_ACTOR at $SWAP_AT, comment ${COMMENT_URL:-not found}"
   echo "    $(json_escape "$WT_LINE"); local tip ${tip:-none}, seen by the forge $seen"
+  [ -z "$REPAIR_SLOT" ] || echo "    repair slot $REPAIR_SLOT${SLOT_DETAIL:+: $(json_escape "$SLOT_DETAIL")}"
   {
     printf ',{"number":%s,"draft":%s,"base":"%s","cross_repository":%s,' "$PR_NUM" "$PR_DRAFT" "$(json_escape "$PR_BASE")" "$PR_CROSS"
     printf '"head_branch":"%s","head_oid":"%s",' "$(json_escape "$PR_BRANCH")" "$PR_HEAD"
@@ -304,7 +315,7 @@ describe() { # prints the PR's lines and appends its JSON to $TMPD/listed
     printf '"handed_back_at":"%s","approved_at":"%s","approval_removed_at":"%s",' "$SWAP_AT" "$SWAP_APPROVED_AT" "$SWAP_REMOVED_AT"
     printf '"handed_back_by":"%s","approved_by":"%s",' "$(json_escape "$SWAP_ACTOR")" "$(json_escape "$SWAP_APPROVER")"
     printf '"comment_url":%s,"worktree":%s,' "$(json_or_null "$COMMENT_URL")" "$WT_JSON"
-    printf '"local_tip":%s,"local_tip_seen":%s,"labels":%s}' "$(json_or_null "$tip")" "$seen" "$(labels_json)"
+    printf '"local_tip":%s,"local_tip_seen":%s,"labels":%s,"repair_slot":%s}' "$(json_or_null "$tip")" "$seen" "$(labels_json)" "$(json_or_null "$REPAIR_SLOT")"
   } >> "$TMPD/listed"
 }
 
@@ -355,6 +366,7 @@ else
 fi
 
 echo "landing record: approval $APPROVAL by $PERMISSION or higher, hand-back $HANDBACK, reviewer $REVIEWER"
+delegation_summary
 echo "handed back:"
 if [ "${#PRS[@]}" -gt 0 ]; then
   for (( i = 0; i < ${#PRS[@]}; i++ )); do
@@ -379,4 +391,4 @@ while IFS=$'\t' read -r num reason state head labels detail; do
 done < "$TMPD/left"
 [ -n "$left_json" ] || echo "  (none)"
 listed=$(cat -- "$TMPD/listed")
-echo "OK list {\"repo\":\"$REPO\",\"default_branch\":\"$(json_escape "$DEFAULT")\",\"tip\":\"$TIP\",\"remote\":\"$(json_escape "$REMOTE")\",\"approval\":\"$(json_escape "$APPROVAL")\",\"approval_rule\":\"$(json_escape "$(record_value Approval)")\",\"hand_back\":\"$(json_escape "$HANDBACK")\",\"approver_permission\":\"$PERMISSION\",\"reviewer\":\"$REVIEWER\",\"read_at\":\"$READ_AT\",\"handed_back\":[${listed#,}],\"left_out\":[${left_json#,}]}"
+echo "OK list {\"repo\":\"$REPO\",\"default_branch\":\"$(json_escape "$DEFAULT")\",\"tip\":\"$TIP\",\"remote\":\"$(json_escape "$REMOTE")\",\"approval\":\"$(json_escape "$APPROVAL")\",\"approval_rule\":\"$(json_escape "$(record_value Approval)")\",\"hand_back\":\"$(json_escape "$HANDBACK")\",\"approver_permission\":\"$PERMISSION\",\"reviewer\":\"$REVIEWER\",\"read_at\":\"$READ_AT\",$(delegation_fields),\"handed_back\":[${listed#,}],\"left_out\":[${left_json#,}]}"

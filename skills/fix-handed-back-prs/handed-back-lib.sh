@@ -13,12 +13,23 @@
 #   open_record        Resolves the remote, fetches the default branch, and
 #                      reads the landing record at its tip. Sets REMOTE,
 #                      DEFAULT, TIP, APPROVAL, HANDBACK, PERMISSION,
-#                      PERMISSION_RANK, REVIEWER, and MARKER.
+#                      PERMISSION_RANK, REVIEWER, and MARKER, and the
+#                      DELEGATION_* variables of merge-cleanup's
+#                      delegation-record.sh.
+#   read_roles         Reads which branch is the default, fetches it, and
+#                      rereads only the delegation record. Sets DEFAULT, TIP,
+#                      and DELEGATION_*.
 #   read_pr <num>      Sets PR_STATE, PR_HEAD, PR_BRANCH, PR_BASE, PR_DRAFT,
 #                      PR_CROSS, PR_CREATED, and PR_LABELS.
 #   check_handed_back  Applies the four qualifying tests to the last
 #                      read_pr. Sets REASON (empty when the PR qualifies),
 #                      DETAIL, and the SWAP_* variables.
+#   read_repair_slot <head>
+#                      Reads who may rework the last read_pr's PR at <head>.
+#                      Sets REPAIR_SLOT to empty while landing is standalone,
+#                      else to released, missing, or stale by the PR's
+#                      landing transfer record, and SLOT_DETAIL to the reason
+#                      it isn't released.
 #   labels_json        Prints the last read_pr's PR_LABELS as a JSON array
 #                      of names, each escaped by json_escape.
 #   actor_role, ci_read, json_escape, stop, lookup_failed, gh_read
@@ -203,6 +214,34 @@ permission_rank() { # permission_rank <role>: -1 for a role outside the order
 first_span() { printf '%s' "$1" | sed -n 's/^[^`]*`\([^`]*\)`.*$/\1/p'; }
 record_span() { first_span "$(record_value "$1")"; }
 
+fetch_tip() {
+  DEFAULT=$(gh_read api "repos/$REPO" --jq .default_branch) \
+    || lookup_failed repo "could not read $REPO's default branch"
+  [ -n "$DEFAULT" ] || lookup_failed repo "$REPO reported no default branch"
+  git_fetch -q --no-tags -- "$REMOTE" "+refs/heads/$DEFAULT:refs/remotes/$REMOTE/$DEFAULT" \
+    || lookup_failed base-fetch "could not fetch $DEFAULT from $REMOTE"
+  TIP=$(git rev-parse --verify --quiet "refs/remotes/$REMOTE/$DEFAULT^{commit}") \
+    || lookup_failed base-fetch "could not resolve $DEFAULT's fetched tip"
+}
+
+read_roles() {
+  fetch_tip
+  read_delegation_record "$TIP" "$DEFAULT"
+}
+
+read_repair_slot() {
+  REPAIR_SLOT="" SLOT_DETAIL=""
+  [ "$DELEGATION_LANDING" = delegated ] || return 0
+  read_transfer_record "$REMOTE" landing "$PR_NUM" "$1"
+  case "$TRANSFER_STATE" in
+    current) REPAIR_SLOT=released ;;
+    missing)
+      REPAIR_SLOT=missing
+      SLOT_DETAIL="landing is delegated to $DELEGATION_LANDING_TO, which has not released PR $PR_NUM for repair" ;;
+    *) REPAIR_SLOT=stale SLOT_DETAIL="$TRANSFER_DETAIL" ;;
+  esac
+}
+
 open_record() {
   local helper common
   common=$(git rev-parse --git-common-dir 2>/dev/null) && [ -n "$common" ] \
@@ -217,13 +256,7 @@ open_record() {
   else
     resolve_remote
   fi
-  DEFAULT=$(gh_read api "repos/$REPO" --jq .default_branch) \
-    || lookup_failed repo "could not read $REPO's default branch"
-  [ -n "$DEFAULT" ] || lookup_failed repo "$REPO reported no default branch"
-  git_fetch -q --no-tags -- "$REMOTE" "+refs/heads/$DEFAULT:refs/remotes/$REMOTE/$DEFAULT" \
-    || lookup_failed base-fetch "could not fetch $DEFAULT from $REMOTE"
-  TIP=$(git rev-parse --verify --quiet "refs/remotes/$REMOTE/$DEFAULT^{commit}") \
-    || lookup_failed base-fetch "could not resolve $DEFAULT's fetched tip"
+  fetch_tip
 
   helper="$LIB_DIR/../land-approved-prs/landing-record.sh"
   [ -r "$helper" ] \
@@ -233,6 +266,12 @@ open_record() {
   # Read at the resolved commit, so a fetch by another session between here
   # and the read can't pair one tip's rules with another's OID.
   read_landing_record "$TIP" "$DEFAULT"
+  helper="$LIB_DIR/../merge-cleanup/delegation-record.sh"
+  [ -r "$helper" ] \
+    || lookup_failed delegation "delegation-record.sh is missing; install or update merge-cleanup beside this skill"
+  # shellcheck source=../merge-cleanup/delegation-record.sh
+  . "$helper"
+  read_delegation_record "$TIP" "$DEFAULT"
 
   local mechanism
   mechanism=$(record_span Mechanism)
