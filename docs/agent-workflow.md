@@ -461,43 +461,38 @@ mechanical change (a rename, move, format, or generated update) that does
 none of those relies on CI and the recorded bot reviewer, or the human
 reviewer when there is none, however many files it touches.
 
-- **Use one fresh-context reviewer.** Every change this section covers,
-  risky or not, gets one reviewer in a fresh context with the brief below.
-  The `council` skill is an escalation, not a default: run it only when the
-  user asks for it.
-- **Prefer another provider for risky work.** When the change is risky and the
-  platform can reach a provider other than the author's (the one whose model
-  wrote the change), choose that one reviewer from it, if the next bullet
-  allows it. Follow the user's or project's reviewer order when there is one,
-  skipping the author's provider. With no order, use the default pairing
-  below; when it names no allowed reviewer, any other allowed provider will
-  do. For any reviewer of risky work, set the model and effort explicitly
-  where the route offers them, since the host's defaults can be low.
-- **Follow that preference only where instructions allow.** The user's or
-  project's instructions must allow sending the change to that provider. A
-  reviewer order that names the provider or one of its models counts; the
-  default pairing doesn't. Silence isn't permission, a reachable provider
-  isn't permission, and this rule grants none. If the user or project
-  forbids a provider, don't use it, even when an order names it.
-- **Use the default pairing when no order is set.** It names model families;
-  pick the highest version the route lists, or that provider's strongest
-  listed model when the family isn't listed. It chooses the reviewer but
-  grants no permission, so the bullet above still applies.
-
-  - **Gemini Neon wrote the change:** Claude Opus reviews.
-  - **Claude Opus or Fable wrote the change:** Gemini Neon reviews.
-
-- **Replace an unavailable reviewer; never add one.** For risky work, a
-  reviewer is unavailable when it can't be reached or launched, needs
-  permission you don't have, or returns no review within a bounded wait. Stop
-  it where you can, then use the next in the order or, with no order, another
-  allowed provider. When those run out, use a fresh-context reviewer from the
-  author's provider, then the delegation fallback below. An unavailable
-  reviewer never blocks the push. Each round runs one completed review.
-- **Report who reviewed risky work.** Add one `Checked:` bullet to the PR's
-  Verification section naming each reviewer that completed a review, or a
-  `Not run:` bullet when none did. Either way, name any reviewer or reachable
-  provider passed over and why.
+- **Choose one independent reviewer per round.** Use the brief below for
+  each change covered here. Run `council` only when the user requests it.
+- **Identify the author.** For code, compare candidates with the implementer.
+  When a workflow already calls for independent plan review, apply the
+  same selection rules relative to the planner. Keep that workflow's brief
+  and reporting steps. The launcher may differ from the author. Ask for the
+  author's provider or model if it's unknown and could change the choice.
+- **Check permission first.** Use existing delegation permissions on the
+  author's provider. Sending work to another provider requires user or
+  project permission. A reviewer order naming the provider or one of its
+  models counts. Silence, availability, and bundled preferences grant
+  nothing. A prohibition from either source wins for every provider.
+- **Require a fresh context and the tools the review needs.** Respect host
+  limits and explicit assignments. Keep a named model pinned and a provider
+  assignment within that provider. Self-review never counts.
+- **Rank eligible reviewers by independence.** Prefer a strong model from
+  another provider, then a different model on the author's provider, then
+  a fresh session on the author's model. Within each tier follow the user's
+  reviewer order, then the project's, then any available personal and
+  shared preferences such as those in `route-model`. Break ties by model
+  strength, then host inventory order. For risky work, set the model and
+  effort explicitly wherever supported.
+- **Defer on exhausted quota.** If the chosen account runs out of quota,
+  defer that assignment and rely on the bot or human fallback unless the
+  user directs otherwise. Exhaustion never authorizes a switch.
+- **Replace an unavailable reviewer.** For other launch failures or no
+  review within a bounded wait, stop the attempt where possible and try
+  the next eligible choice. Stop after one completed review. Report any
+  unmet assignment.
+- **Report who reviewed.** In PR Verification, use one `Checked:` bullet
+  naming each reviewer who completed a review, or `Not run:` if none did.
+  Include any reviewer or reachable provider skipped and why.
 - **Give the single reviewer a fixed brief.** Send the same words every
   round, changing only the revision. Give the reviewer no reasoning trail, and
   ask it to work read-only:
@@ -521,10 +516,9 @@ reviewer when there is none, however many files it touches.
   confirmed blocker ends pre-push review; fix, defer, or decline its
   non-blockers per §review-convergence. There is no round cap and no required
   subagent; after many blocker rounds, reassess as §review-convergence says.
-- **Fall back when delegation is missing.** When delegation is unavailable
-  or needs permission you don't have, skip it and rely on the external bot or
-  human. For risky work, do this when every reviewer above is unavailable for
-  any reason, and not before. You may ask the user first.
+- **Fall back to the external bot or human.** Rely on that reviewer when
+  delegation isn't supported or permitted, or no eligible reviewer can
+  complete the review. An unavailable delegate alone never blocks a push.
 - **Match the review effort to risk.** A same-model delegate is only partly
   independent and costs tokens.
 
