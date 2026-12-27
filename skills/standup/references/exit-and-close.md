@@ -62,8 +62,11 @@ Check read-only at the current default tip:
   and agreement given after the offer showed a pass and the rerun terms. No
   override below waives either.
 
-Verify a result comment's author can write here and its evidence still
-proves the current item (`references/survey.md` §overall). A tick needs fresh
+Before a tick or close, recheck each part of the outcome. For recorded
+proof, verify the author can write here and reread the relevant tracker, unit,
+and closing PR discussions for later corrections (`references/survey.md`
+§overall). A correction invalidating the observation, a conflict, or a
+failed read blocks reliance on that proof. A tick needs fresh
 proof when its hands-on proof is missing, stale, unreadable, or untrusted. An
 item that's already ticked without such proof counts as can't be checked here.
 Never repeat hands-on steps automatically.
