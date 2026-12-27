@@ -231,22 +231,24 @@ Run each suite when its stated trigger applies.
 - Inventory validation matrix green when merge-cleanup's
   `worktree-inventory.sh` changed
   (`./scripts/test-merge-cleanup-inventory.sh`)
-- Sweep validation matrix green when merge-cleanup's `worktree-sweep.sh`
-  changed (`./scripts/test-merge-cleanup-sweep.sh`)
+- Sweep validation matrix green when merge-cleanup's `worktree-sweep.sh` or
+  `delegation-record.sh` changed (`./scripts/test-merge-cleanup-sweep.sh`)
 - Landing validation matrix green when merge-cleanup's
   `base-landing-plan.sh` changed
   (`./scripts/test-merge-cleanup-landing.sh`)
 - Tracker-listing matrix green when merge-cleanup's `listing-trackers.sh`
   changed (`./scripts/test-merge-cleanup-listing.sh`)
 - Orchestration validation matrix green when merge-cleanup's
-  `merge-cleanup.sh` changed (`./scripts/test-merge-cleanup.sh`)
+  `merge-cleanup.sh` or `delegation-record.sh` changed
+  (`./scripts/test-merge-cleanup.sh`)
 - Refresh validation matrix green when merge-cleanup's
   `tracker-refresh.sh` changed (`./scripts/test-merge-cleanup-refresh.sh`)
 - Write validation matrix green when merge-cleanup's `tracker-write.sh` or
   `tracker-refresh.sh` changed (`./scripts/test-merge-cleanup-write.sh`)
 - Reconcile validation matrix green when merge-cleanup's
-  `tracker-reconcile.sh`, `tracker-write.sh`, `tracker-refresh.sh`, or
-  `reconciliation-ledger.sh` changed
+  `tracker-reconcile.sh`, `tracker-write.sh`, `tracker-refresh.sh`,
+  `reconciliation-ledger.sh`, `delegation-status.sh`, or
+  `delegation-record.sh` changed
   (`./scripts/test-merge-cleanup-reconcile.sh`)
 - Scored-eval runner matrix green when `run-scored-eval.sh` changed
   (`./scripts/test-run-scored-eval.sh`)

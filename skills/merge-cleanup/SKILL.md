@@ -34,7 +34,8 @@ Before cleanup, confirm support with read-only checks:
   configured SSH tooling for SSH transport. The reconciliation checker and
   tracker commands also need `awk`, and the tracker lookup `sort`.
 - **Bundle:** `merge-cleanup.sh` and its adjacent `base-landing-plan.sh`,
-  present and executable.
+  present and executable, with `delegation-record.sh` and
+  `delegation-status.sh`.
 
 When support is missing, stop before any fetch, switch, retarget, delete, or
 prune. Report a non-GitHub forge as unsupported, name the missing tool or
@@ -148,6 +149,26 @@ no longer a worktree. Report the path to the owner and never delete it
 yourself: only the owner can tell whether what's left matters. Once they
 delete it, rerun.
 
+Three results end the whole procedure, and this run changed nothing. After any
+of them, run no Git command, retarget, tracker write, or worktree sweep for this
+PR. Stop any review watch, report the result, and finish.
+
+- **`STOP cleanup-delegated`:** The repository assigned cleanup to a delegate in
+  `.landing-delegation`. Report the delegate the detail names.
+- **`STOP bad-delegation`:** That record is malformed, so nobody can tell who
+  owns cleanup. The owner fixes it on the default branch, by the rules in
+  `references/delegation.md` §record.
+- **`LOOKUP_FAILED delegation`:** The record couldn't be read. Rerun later.
+
+When the owner asks who has a role, or asks to delegate one or take it back,
+read:
+
+- `references/delegation.md` §check
+- `references/delegation.md` §cutover
+- `references/delegation.md` §rollback
+- `references/delegation.md` §transfer
+- `references/delegation.md` §windows
+
 To retry, resolve the stated guard and rerun the whole script with the same
 PR and checkout; completed deletions are idempotent. Never run the remaining
 Git command by hand. If the script can't run, stop and report the runtime gap.
@@ -206,6 +227,8 @@ Its progress and the tracker scripts' stops go to stderr. Exit codes:
 - **0:** `RESULT complete`, and only that.
 - **1:** any other ledger result.
 - **2:** the ledger rejected the plan or the finished trace.
+- **3:** cleanup is delegated, or who owns it couldn't be read. It read and
+  wrote no tracker and left no trace. Don't reconcile by hand.
 - **64:** a usage error, an existing `--trace` file, or a plan it doesn't
   run, with no forge call and no trace. It refuses a policy that is
   `unreadable`, `invalid`, or at an `unverifiable` tip, an `unsupported`
@@ -213,8 +236,11 @@ Its progress and the tracker scripts' stops go to stderr. Exit codes:
 - **69:** `gh`, `awk`, or a sibling script is missing.
 
 For a refused plan, a tracker in another repository, or a project's own
-Startable now rule, generate the trace and fill it in by hand as
-`references/project-obligations.md` §state-machine says:
+Startable now rule, first run
+`<skill-dir>/delegation-status.sh --repo <host/owner/name>`. Go on only when it
+prints `OK delegation` with `"cleanup":"standalone"`. Then generate the trace
+and fill it in by hand as `references/project-obligations.md` §state-machine
+says:
 
 ```sh
 <skill-dir>/reconciliation-ledger.sh --skeleton '<plan-file>' > '<trace-file>'
@@ -239,9 +265,10 @@ tool, are failed lookups. On 64, fix the arguments and rerun.
 ## Reconcile Project Obligations
 
 Run this after issue-close verification, and only when merge verification
-passed. An earlier mechanical stop doesn't block reconciliation, but
-continuing needs a freshly resolved base tip. Report mechanical and project
-results separately.
+passed. An earlier mechanical stop doesn't block reconciliation, except
+`cleanup-delegated`, `bad-delegation`, and `LOOKUP_FAILED delegation`, which
+end the procedure. Continuing needs a freshly resolved base tip. Report
+mechanical and project results separately.
 
 Before acting, read these, and use `references/project-obligations.md`
 §freeside-example only as calibration:

@@ -22,7 +22,9 @@
 #   1. Check PLAN with `reconciliation-ledger.sh --skeleton`. Refuse a policy
 #      status other than complete or absent, an unverifiable policy tip, an
 #      unsupported item, or an item name that does not parse. Nothing below
-#      runs, and TRACE is not created, when PLAN is refused.
+#      runs, and TRACE is not created, when PLAN is refused. Then read who
+#      owns cleanup with delegation-status.sh, and refuse in the same way
+#      unless it answers that cleanup is standalone.
 #   2. Copy PLAN's rows to TRACE, which must not exist yet.
 #   3. For each write item in plan order: record `pre`, run tracker-write.sh
 #      once, and transcribe its RESULT line as SKILL.md's result table says,
@@ -45,13 +47,16 @@
 #   0   RESULT complete
 #   1   any other valid result: incomplete, partial, restart, or unstable
 #   2   the ledger rejected PLAN (no TRACE written) or the finished TRACE
+#   3   cleanup is delegated, or who owns it could not be read; no TRACE and
+#       no tracker read or write. Stderr ends in STOP cleanup-delegated,
+#       STOP bad-delegation, or LOOKUP_FAILED delegation
 #   64  usage, an existing TRACE, or a PLAN this script does not run; no gh
 #       call and no TRACE
 #   69  gh, awk, or a sibling script missing (no gh call and no TRACE), or
 #       reconciliation-ledger.sh could not check the finished TRACE
 #
 # TRACKER_REFRESH_SCRIPT, TRACKER_WRITE_SCRIPT, and RECONCILIATION_LEDGER_SCRIPT
-# override the sibling scripts, for tests.
+# override those sibling scripts, for tests.
 # Runs under bash 3.2 (macOS /bin/bash) and BWK awk, as well as newer bash.
 set -u
 
@@ -114,7 +119,8 @@ DIR=$(dirname "$0")
 REFRESH="${TRACKER_REFRESH_SCRIPT:-$DIR/tracker-refresh.sh}"
 WRITE="${TRACKER_WRITE_SCRIPT:-$DIR/tracker-write.sh}"
 LEDGER="${RECONCILIATION_LEDGER_SCRIPT:-$DIR/reconciliation-ledger.sh}"
-for script in "$REFRESH" "$WRITE" "$LEDGER"; do
+STATUS="$DIR/delegation-status.sh"
+for script in "$REFRESH" "$WRITE" "$LEDGER" "$STATUS" "$DIR/delegation-record.sh"; do
   [ -f "$script" ] && [ -r "$script" ] || { say "sibling script not found: $script"; exit 69; }
 done
 
@@ -165,6 +171,17 @@ case "$POLICY_STATUS" in
   *) refuse "policy status $POLICY_STATUS needs the manual source-failure path" ;;
 esac
 [ "$POLICY_TIP" != unverifiable ] || refuse "the policy tip is unverifiable; rediscover policy first"
+
+# --- who owns cleanup --------------------------------------------------------------
+owner=$(bash "$STATUS" --repo "$REPO_SPEC" </dev/null 2>"$TMPD/status.err" | tail -n 1)
+case "$owner" in
+  'OK delegation {'*'"cleanup":"standalone"}') ;;
+  'OK delegation {'*'"cleanup":"delegated"}')
+    say "STOP cleanup-delegated: .landing-delegation assigns cleanup to a delegate: ${owner#OK delegation }"
+    exit 3 ;;
+  'STOP bad-delegation '* | 'LOOKUP_FAILED '*) say "$owner"; exit 3 ;;
+  *) cat "$TMPD/status.err" >&2; say "LOOKUP_FAILED delegation: delegation-status.sh gave no result"; exit 3 ;;
+esac
 
 # --- trace -------------------------------------------------------------------------
 # noclobber makes creating TRACE fail rather than overwrite one made meanwhile.

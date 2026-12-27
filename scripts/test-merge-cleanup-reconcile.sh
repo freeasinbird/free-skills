@@ -159,7 +159,9 @@ fi
 # --- gh shim ------------------------------------------------------------------
 # Reads serve fixtures through jq; `issue edit` and a comment PATCH store the
 # file as the body. A commits/<branch> lookup prints line n of $FIX/tips on
-# the nth lookup (the last line once they run out), and fails on `fail`.
+# the nth lookup (the last line once they run out), and fails on `fail`. The
+# default branch is trunk, whose tree holds .landing-delegation when
+# $FIX/delegation exists, and whose listing fails when $FIX/tree-fails does.
 cat >"$SHIMD/gh" <<'GH'
 #!/usr/bin/env bash
 set -u
@@ -189,6 +191,15 @@ case "$path" in
     [ "$t" != fail ] || { echo "HTTP 502" >&2; exit 1; }
     echo "$t"; exit ;;
   repos/*/commits/*) exit 1 ;;
+  repos/acme/app) echo '{"default_branch":"trunk"}' | jq -r "$jqf"; exit ;;
+  repos/acme/app/git/ref/heads/trunk)
+    echo '{"object":{"sha":"cccccccccccccccccccccccccccccccccccccccc"}}' | jq -r "$jqf"; exit ;;
+  repos/acme/app/git/trees/cccccccccccccccccccccccccccccccccccccccc)
+    [ ! -f "$FIX/tree-fails" ] || { echo "HTTP 502" >&2; exit 1; }
+    tree='[{"mode":"100644","type":"blob","path":"README.md","sha":"dddddddddddddddddddddddddddddddddddddddd"}]'
+    [ ! -f "$FIX/delegation" ] || tree=$(echo "$tree" | jq -c '. + [.[0] | .path = ".landing-delegation"]')
+    echo "{\"truncated\":false,\"tree\":$tree}" | jq -r "$jqf"; exit ;;
+  repos/acme/app/git/blobs/dddddddddddddddddddddddddddddddddddddddd) exec cat "$FIX/delegation" ;;
 esac
 if [ "$sub" = issue ]; then
   r="${repo#*/}"
@@ -394,6 +405,36 @@ plan "policy|$A|complete|initial" "plan|#1|write|$IN"
     --plan plan --trace - </dev/null >"$TMP/out" 2>"$TMP/err" )
 RC=$? OUT="$TMP/out" ERR="$TMP/err" TRACE="$TMP/-"
 want_rc 0; want_result complete; want_ledger_ok
+
+refuses_owner() {
+  want_rc 3; want_writes 0; want_no_trace; want_err "$1"
+  [ -s "$OUT" ] && bad "printed to stdout: $(cat "$OUT")" || ok
+  grep -q '^issue ' "$FIX/calls.log" && bad "a tracker was read: $(cat "$FIX/calls.log")" || ok
+}
+
+CASE="landing alone delegated: reconciliation runs"
+stale 1; tips "$A"
+plan "policy|$A|complete|initial" "plan|#1|write|$IN"
+printf 'format 1\ngeneration 3\nlanding delegated freeside\ncleanup standalone\n' >"$FIX/delegation"
+go
+want_rc 0; want_result complete; want_writes 1; want_ledger_ok
+
+CASE="cleanup delegated: no tracker write"
+stale 1
+printf 'format 1\ngeneration 3\nlanding standalone\ncleanup delegated freeside\n' >"$FIX/delegation"
+go
+refuses_owner "STOP cleanup-delegated"
+
+CASE="malformed delegation record: no tracker write"
+printf 'format 2\n' >"$FIX/delegation"
+go
+refuses_owner "STOP bad-delegation"
+
+CASE="unread delegation record: no tracker write"
+rm -f "$FIX/delegation"; : >"$FIX/tree-fails"
+go
+refuses_owner "LOOKUP_FAILED delegation"
+rm -f "$FIX/tree-fails"
 
 CASE="absent policy records only final"
 tips "$A"

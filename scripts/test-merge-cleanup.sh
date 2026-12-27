@@ -272,6 +272,94 @@ else
   bad "forge calls did not preserve the explicitly pinned host"
 fi
 
+delegate_with() {
+  setup_same merge
+  RUN_REPO=acme/repo; HEAD_REMOTE_ARG="--head-remote origin"
+  printf "$1" >"$SEED/.landing-delegation"
+  git -C "$SEED" add .landing-delegation
+  git -C "$SEED" commit -qm delegate
+  git -C "$SEED" push -q origin main
+}
+all_refs() { git --git-dir="$ORIGIN" show-ref; git -C "$WORK" show-ref; git -C "$WORK" symbolic-ref HEAD; }
+want_untouched() {
+  [ "$REFS_BEFORE" = "$(all_refs)" ] && ok || bad "a refused cleanup changed a ref"
+  grep -q '^pr edit' "$FIX/calls.log" && bad "a refused cleanup retargeted a PR" || ok
+}
+refuses_record() {
+  SCENARIO="delegation record: $1"
+  delegate_with "$3"
+  printf '[{"number":9}]\n' >"$FIX/stacked.json"
+  REFS_BEFORE=$(all_refs)
+  run_cleanup
+  want_rc 2; want_out "STOP $2 "; want_untouched
+}
+accepts_record() {
+  SCENARIO="delegation record: $1"
+  delegate_with "$2"
+  run_cleanup
+  want_rc 0; want_no_ref "$ORIGIN" refs/heads/feature
+}
+accepts_record "both standalone, with a comment, a blank line, and no final newline" \
+  '# rolled back\n\nformat 1\ngeneration 4\nlanding standalone\ncleanup standalone'
+accepts_record "landing alone delegated" \
+  'format 1\ngeneration 3\nlanding delegated freeside\ncleanup standalone\n'
+refuses_record "cleanup alone delegated" cleanup-delegated \
+  'format 1\ngeneration 3\nlanding standalone\ncleanup delegated freeside\n'
+refuses_record "both delegated" cleanup-delegated \
+  'cleanup delegated a-1\nlanding delegated a-1\ngeneration 3\nformat 1\n'
+STANDALONE='generation 3\nlanding standalone\ncleanup standalone\n'
+refuses_record "unknown format" bad-delegation "format 2\n$STANDALONE"
+refuses_record "unknown key" bad-delegation "format 1\n${STANDALONE}sweep standalone\n"
+refuses_record "unknown role" bad-delegation \
+  'format 1\ngeneration 3\nlanding standalone\ncleanup paused\n'
+refuses_record "unnamed delegate" bad-delegation \
+  'format 1\ngeneration 3\nlanding standalone\ncleanup delegated\n'
+refuses_record "uppercase delegate" bad-delegation \
+  'format 1\ngeneration 3\nlanding standalone\ncleanup delegated Freeside\n'
+refuses_record "generation zero" bad-delegation \
+  'format 1\ngeneration 0\nlanding standalone\ncleanup standalone\n'
+refuses_record "repeated line" bad-delegation "format 1\n${STANDALONE}cleanup standalone\n"
+refuses_record "missing line" bad-delegation 'format 1\ngeneration 3\nlanding standalone\n'
+refuses_record "empty file" bad-delegation ''
+refuses_record "carriage return" bad-delegation "format 1\r\n$STANDALONE"
+refuses_record "NUL byte" bad-delegation "format 1\n${STANDALONE}#\\0\n"
+
+SCENARIO="delegation record: a symlink"
+setup_same merge
+RUN_REPO=acme/repo; HEAD_REMOTE_ARG="--head-remote origin"
+ln -s file "$SEED/.landing-delegation"
+git -C "$SEED" add .landing-delegation
+git -C "$SEED" commit -qm delegate
+git -C "$SEED" push -q origin main
+REFS_BEFORE=$(all_refs)
+run_cleanup
+want_rc 2; want_out 'STOP bad-delegation '; want_untouched
+
+SCENARIO="delegation record: unread at the default branch, not absent"
+delegate_with "format 1\n$STANDALONE"
+cat >"$TMP/git-shim" <<'SH'
+#!/bin/sh
+case " $* " in *" ls-tree "*.landing-delegation*) exit 128 ;; esac
+exec "$REAL_GIT" "$@"
+SH
+mkdir -p "$TMP/git-fails"; mv "$TMP/git-shim" "$TMP/git-fails/git"; chmod +x "$TMP/git-fails/git"
+REFS_BEFORE=$(all_refs)
+PATH_SAVED="$PATH"; PATH="$TMP/git-fails:$PATH"
+run_cleanup
+PATH="$PATH_SAVED"
+want_rc 4; want_out 'LOOKUP_FAILED delegation '; want_untouched
+
+SCENARIO="delegation record: read at the default branch for a PR into another"
+delegate_with 'format 1\ngeneration 3\nlanding standalone\ncleanup delegated freeside\n'
+git -C "$SEED" branch release HEAD^
+git -C "$SEED" push -q origin release
+git -C "$WORK" fetch -q origin
+git -C "$WORK" branch release origin/release
+jq '.baseRefName = "release"' "$FIX/pr.json" >"$FIX/pr.tmp" && mv "$FIX/pr.tmp" "$FIX/pr.json"
+REFS_BEFORE=$(all_refs)
+run_cleanup
+want_rc 2; want_out 'STOP cleanup-delegated '; want_untouched
+
 SCENARIO="dirty preflight preserves refs"
 setup_same merge
 echo dirty >"$WORK/untracked"

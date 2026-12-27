@@ -665,6 +665,21 @@ want_out '"mode":"remove-landed"'
 want_out '"removed":1,"kept":0'
 want_removed "$WT"
 
+scenario "delegated cleanup stops --remove-landed and nothing else"
+printf 'format 1\ngeneration 3\nlanding standalone\ncleanup delegated freeside\n' \
+  > "$REPO/.landing-delegation"
+G "$REPO" add .landing-delegation
+G "$REPO" commit -m delegate
+land feat
+run --remove-landed
+want_rc 2
+want_out 'STOP cleanup-delegated {'
+want_out '"removed":0'
+want_kept "$WT"
+run --remove
+want_rc 0
+want_removed "$WT"
+
 scenario "--remove-landed keeps a fast-forwarded clean branch"
 G "$REPO" merge --ff-only feat
 sync_origin

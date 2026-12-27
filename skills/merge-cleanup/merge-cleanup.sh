@@ -31,6 +31,12 @@
 # owner deletes that directory. The script never deletes it.
 # It never closes issues or interprets project post-merge policy.
 #
+# A repository can assign cleanup to a delegate in .landing-delegation
+# (references/delegation.md). The script reads that record at the default
+# branch's freshly fetched tip, whatever the PR's base, and stops
+# cleanup-delegated before its first change. Until then it has only read, so
+# every disposition still says nothing ran.
+#
 # Last line on stdout is the machine-readable result. Every result payload has
 # the same fields, including dispositions for steps that did not start; only
 # a LOOKUP_FAILED from a failed git fetch adds one:
@@ -143,6 +149,9 @@ LANDING_PLAN="$SCRIPT_DIR/base-landing-plan.sh"
 SWEEP="$SCRIPT_DIR/worktree-sweep.sh"
 [ -x "$SWEEP" ] \
   || { echo "merge-cleanup.sh: bundled worktree sweep is not executable" >&2; exit 69; }
+DELEGATION_READER="$SCRIPT_DIR/delegation-record.sh"
+[ -r "$DELEGATION_READER" ] \
+  || { echo "merge-cleanup.sh: bundled delegation-record.sh is missing" >&2; exit 69; }
 
 # --- reporting -------------------------------------------------------------
 
@@ -1409,6 +1418,23 @@ remove_head_worktree() { # remove_head_worktree <path> <base-fetch-url>
   WORKTREE_DISPOSITION=removed_clean
 }
 
+refuse_delegated_cleanup() {
+  local url="$1" seen="refs/merge-cleanup/delegation-tip-$$" tip where
+  git_fetch_pinned "$url" fetch --no-tags -- @PINNED_URL@ \
+    "+refs/heads/$DEFAULT_BRANCH:$seen" \
+    || lookup_failed delegation "could not fetch $DEFAULT_BRANCH from $BASE_REMOTE"
+  tip=$(git rev-parse --verify --quiet "$seen^{commit}" 2>/dev/null) || tip=""
+  git update-ref -d "$seen" 2>/dev/null
+  [ -n "$tip" ] \
+    || lookup_failed delegation "could not read fetched $DEFAULT_BRANCH from $BASE_REMOTE"
+  where="$DEFAULT_BRANCH's tip ${tip:0:12}"
+  # shellcheck source=delegation-record.sh
+  . "$DELEGATION_READER"
+  read_delegation_record "$tip" "$where"
+  [ "$DELEGATION_CLEANUP" = standalone ] \
+    || stop cleanup-delegated "$DELEGATION_FILE at $where assigns cleanup to $DELEGATION_CLEANUP_TO (generation $DELEGATION_GENERATION); this run changed nothing"
+}
+
 phase_cleanup() {
   local local_tip base_symbolic_rc=0 initial_base_id="" initial_head_id=""
   local head_worktree="" base_wt="" head_target="" head_label="" head_is_remote=false
@@ -1465,6 +1491,8 @@ phase_cleanup() {
   elif [ "$HEAD_REPO" = "$REPO" ]; then
     initial_head_id="$initial_base_id"
   fi
+
+  refuse_delegated_cleanup "$initial_base_url"
 
   INCOMPLETE_STEP=base_landing
   load_landing_plan "$BASE_REMOTE"
