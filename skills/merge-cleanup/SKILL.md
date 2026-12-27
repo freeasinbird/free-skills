@@ -35,7 +35,8 @@ Before cleanup, confirm support with read-only checks:
   tracker commands also need `awk`, and the tracker lookup `sort`.
 - **Bundle:** `merge-cleanup.sh` and its adjacent `base-landing-plan.sh`,
   present and executable, with `delegation-record.sh` and
-  `delegation-status.sh`.
+  `delegation-status.sh`. The tracker commands also need the three programs in
+  `export/evaluators/`, present and readable.
 
 When support is missing, stop before any fetch, switch, retarget, delete, or
 prune. Report a non-GitHub forge as unsupported, name the missing tool or
@@ -282,6 +283,11 @@ Before acting, read these, and use `references/project-obligations.md`
 
 They hold the full rules; in short:
 
+<!-- behavior-export:begin tracker-reconciliation -->
+
+The record is the project's own list of what must happen after a merge. The
+trace is the log of what one reconciliation observed.
+
 - **Scope.** Change only known containing trackers, and only by the record's
   documented transitions and listed refreshes, never another external or
   project mutation.
@@ -293,11 +299,20 @@ They hold the full rules; in short:
   fields unknown and stops later work.
 - **Ledger.** Record each event in the trace as observed, never as expected,
   and close it with a final base-tip observation even when no write ran.
-  Check it with `<skill-dir>/reconciliation-ledger.sh '<trace-file>'`;
-  `--help` prints the trace contract. Only `RESULT complete` supports a full
-  reconciliation claim, and a stable absence stays silent except for the
-  tracker lines in Summarize. If the checker can't run, apply the state
-  machine by hand and report that gap.
+  Claim a full reconciliation only when the closed trace supports it.
+- **Report what it leaves.** Put the refresh's ticks, startable set, and
+  every item it left in place in the summary. Name each `held` unit with its
+  reason, so the owner can fix its Dependencies field. A hold for
+  `stacked-on line in Dependencies` isn't a fault in the field: the refresh
+  had no proof of the unit's base, so it holds the unit.
+
+<!-- behavior-export:end tracker-reconciliation -->
+
+Check the trace with `<skill-dir>/reconciliation-ledger.sh '<trace-file>'`;
+`--help` prints the trace contract. Only `RESULT complete` supports a full
+reconciliation claim, and a stable absence stays silent except for the
+tracker lines in Summarize. If the checker can't run, apply the state machine
+by hand and report that gap.
 
 **Shared-format trackers.** These rules and the result table below are the
 contract `tracker-reconcile.sh` implements, and the manual path for a plan it
@@ -328,11 +343,6 @@ into the trace, where `none` means the row is absent. After the `guard` row:
 | `lookup-failed` (4)                            | `skip` naming the failed read, `guard`               |
 | `refused` (2)                                  | `skip` naming the stderr cause, `ambiguity`          |
 
-- **Report what it leaves.** Put the refresh's ticks, startable set, and
-  every item it left in place in the summary. Name each `held` unit with its
-  reason, so the owner can fix its Dependencies field. A hold for
-  `stacked-on line in Dependencies` isn't a fault in the field: the refresh
-  doesn't read the unit's base PR, so it holds every unit stacked on one.
 - **Apply a project's own Startable now rule.** Save the refresh output, copy
   it, and change only the copy's `class ... startable` line and **Startable
   now** bullet. Pass `--edited '<copy>' --base '<refresh-file>'`. When the
