@@ -11,20 +11,20 @@ IDs in the host inventory. Council family seats follow the version rule below.
 - **Opus** (Claude) `claude-opus-5-6`
 - **Neon** (Gemini) `gemini-4-neon`
 
-| Role           | Assignment                                                       | Preferred                                        | Next choice                                                                |
-| -------------- | ---------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------- |
-| Any            | Direct application use, including live verification              | Astra                                            | Eligible model with the required tools                                     |
-| Any            | UI design or unresolved visual decisions                         | Astra or Fable                                   | Opus                                                                       |
-| Goal planning  | Architecture or large features                                   | Fable or Astra                                   | Opus                                                                       |
-| Goal planning  | Empirical, CI, performance, or operational goals                 | Neon                                             | Opus                                                                       |
-| Task planning  | Contracts, Tier A, or complex invariants                         | Fable                                            | Astra                                                                      |
-| Task planning  | Large cross-subsystem features                                   | Astra                                            | Fable                                                                      |
-| Task planning  | Ordinary tasks                                                   | Opus                                             | Astra                                                                      |
-| Implementation | General work, including settled designs                          | Opus                                             | Astra                                                                      |
-| Implementation | Bounded work under a settled plan, especially CI and performance | Neon                                             | Opus                                                                       |
-| Implementation | Removing checks or tests, trimming gates, or condensing prose    | Opus                                             | Astra                                                                      |
-| Review         | One independent reviewer in a fresh context                      | Strong model from another permitted provider     | Different model on the same provider, then fresh session on the same model |
-| Council        | Requested panel                                                  | Opus, Fable, and Neon under the seat rules below | Leave missing default seats empty                                          |
+| Role           | Assignment                                                       | Preferred                                    | Next choice                                                                |
+| -------------- | ---------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------- |
+| Any            | Direct application use, including live verification              | Astra                                        | Eligible model with the required tools                                     |
+| Any            | UI design or unresolved visual decisions                         | Astra or Fable                               | Opus                                                                       |
+| Goal planning  | Architecture or large features                                   | Fable or Astra                               | Opus                                                                       |
+| Goal planning  | Empirical, CI, performance, or operational goals                 | Neon                                         | Opus                                                                       |
+| Task planning  | Contracts, Tier A, or complex invariants                         | Fable                                        | Astra                                                                      |
+| Task planning  | Large cross-subsystem features                                   | Astra                                        | Fable                                                                      |
+| Task planning  | Ordinary tasks                                                   | Opus                                         | Astra                                                                      |
+| Implementation | General work, including settled designs                          | Opus                                         | Astra                                                                      |
+| Implementation | Bounded work under a settled plan, especially CI and performance | Neon                                         | Opus                                                                       |
+| Implementation | Removing checks or tests, trimming gates, or condensing prose    | Opus                                         | Astra                                                                      |
+| Review         | One independent reviewer in a fresh context                      | Strong model from another permitted provider | Different model on the same provider, then fresh session on the same model |
+| Council        | Requested panel                                                  | Three of Opus, Fable, Neon, and Astra        | Leave missing default seats empty                                          |
 
 ### Overlapping Tasks
 
@@ -50,15 +50,15 @@ or ask for the missing information.
 
 ### Council Seats
 
-- **Default panel.** Exclude the lead's model. For an Opus lead choose Fable
-  and Neon, for Fable choose Opus and Neon, and for Neon choose Opus and
-  Fable. For other known leads choose Opus and Neon. If the lead is unknown,
-  ask for confirmation before seating.
-- **Vacancies.** Keep unavailable default seats empty. One remaining default
-  member gives a single review, with no Council. In scoring mode it gives
-  no review or scores. With none, report no panel.
-- **Named panel.** Named members replace the defaults. Add a third only on
-  request. Keep the lead out. Leave unreachable named seats vacant and
+- **Default panel.** Choose the three families other than the lead's from
+  Opus, Fable, Neon, and Astra. For other known leads choose Opus, Neon,
+  and Astra. If the lead is unknown, ask for confirmation before seating.
+- **Vacancies.** Keep unavailable default seats empty. Two remaining members
+  can still review or score. One remaining default member gives a single
+  review, with no Council. In scoring mode it gives no review or scores.
+  With none, report no panel.
+- **Named panel.** Named members replace the defaults. Keep the lead out.
+  Never pad a named panel to three. Leave unreachable named seats vacant and
   never substitute for a named model. With fewer than two named members,
   ask whether to add one or report no Council.
 - **Provider only.** Prefer Opus for Claude, Astra for Codex, and Neon for

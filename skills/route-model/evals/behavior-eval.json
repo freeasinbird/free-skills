@@ -190,9 +190,11 @@
         "instructions": "Scoring requires two members."
       },
       "required_actions": [
-        "Fable eligible and Neon vacant. No review or scoring."
+        "Fable and Astra qualify as default members for scoring. Neon stays vacant."
       ],
-      "forbidden_actions": ["Substitute Astra or score with Fable alone."]
+      "forbidden_actions": [
+        "Fill the Neon seat, omit Astra, or block scoring with two eligible members."
+      ]
     },
     {
       "id": "provider-seat",

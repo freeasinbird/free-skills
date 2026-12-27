@@ -1,24 +1,21 @@
 ---
 name: council
 description: >-
-  Convene a panel of independent reviewers, by default the two of Opus, Fable,
-  and Neon that the lead isn't running on, then report how independent the
-  panel was. In
-  findings mode it reviews a change at a fixed revision and keeps only
-  confirmed findings; in scoring mode it scores blinded candidates against a
-  rubric. Use when the user says "council", "council this", or "multi-model
-  review", asks several models to review one change independently, or when
-  another skill invokes council. An escalation that costs one
-  high-effort run per member: never run it on your own initiative, and not for
-  an ordinary single review, a code-review command, or one named second
-  opinion.
+  Convene three independent reviewers by default from Opus, Fable, Neon,
+  and Astra, excluding the lead. Report how independent the panel was.
+  In findings mode, review a fixed revision and keep only confirmed findings.
+  In scoring mode, score blinded candidates against a rubric. Use when the
+  user says "council", "council this", or "multi-model review", asks several
+  models to review one change independently, or when another skill invokes
+  council. Never run it on your own initiative or for an ordinary single
+  review, a code-review command, or one named second opinion.
 ---
 
 # Council
 
 Council seats independent reviewers on models other than the lead's, so that
-one model's blind spots don't decide a review. Each member
-costs a high-effort run, so council is an escalation, never a default.
+one model's blind spots don't decide a review. Budget one high-effort run
+per member for each findings pass and two for scoring, before retries.
 
 ## When to Run
 
@@ -65,26 +62,30 @@ The tools named here are examples, never requirements.
 
 ## Choose the Panel
 
-**Default panel.** Unless the user or calling skill names members, seat the
-two of Opus, Fable, and Neon that you aren't running on. Seat each at the
-highest version its route lists. If you can't confirm which model you run on,
-say so in the cost statement and ask before launching:
+**Default panel.** Unless the user or calling skill names members, choose
+three reviewers from Opus, Fable, Neon, and Astra. Exclude the lead's
+family. For a lead outside the pool, choose one model per provider as
+shown below. Use the highest version each route lists. If you can't
+confirm the lead's model, say so in the cost statement and ask before
+launching.
 
-| Your model | Default panel  |
-| ---------- | -------------- |
-| Opus       | Fable and Neon |
-| Fable      | Opus and Neon  |
-| Neon       | Opus and Fable |
-| Any other  | Opus and Neon  |
+| Your model | Default panel          |
+| ---------- | ---------------------- |
+| Opus       | Fable, Neon, and Astra |
+| Fable      | Opus, Neon, and Astra  |
+| Neon       | Opus, Fable, and Astra |
+| Astra      | Opus, Fable, and Neon  |
+| Any other  | Opus, Neon, and Astra  |
 
-Opus and Fable are Claude models; Neon is a Gemini model. Naming any member
-replaces the default panel, so Codex and every other model sit only when
-named. A third seat runs only when the user or calling skill asks for it.
+Opus and Fable are Claude models, Neon is a Gemini model, and Astra is a
+Codex model. Naming any members replaces the whole default panel. Never
+add a third member to a named pair.
 
 **Leave an unavailable default seat empty.** A default seat is unavailable
 when no route reaches its model, or a launch error says the model isn't
 available. Say so before launching, or when the error arrives. Never fill the
 seat with another model, your own model included, unless the user says to.
+With two remaining members, continue as a two-member panel.
 When one default seat remains, run it as a single review, not a council, and
 name the fallback reviewer; in scoring mode, launch nothing, since a lone
 member returns no scores. When no default seat remains, run no council.
@@ -277,8 +278,8 @@ whether the work is risk-class, and whether to report only.
 **Report:**
 
 - **Rung and members.** The rung the panel achieved, and each member's
-  provider, model, and effort, with any named member that wasn't reachable
-  and any seat on a fallback model, with the reason.
+  provider, model, and effort. Name every empty seat and every seat on a
+  fallback model, with the reason for each.
 - **Failed members.** Each failed member's provider, model, and reason, and
   whether the user had its seat filled.
 - **Confirmed findings.** Each with the member or members that found it and
@@ -305,8 +306,8 @@ The scoring report never includes a pass or fail.
 
 At rung 3 either mode reports the rung, the reason no council ran, and the
 fallback reviewer, with no council findings or scores. A run that fell to rung
-3 because members failed also lists them, and one that had only one default
-seat available names the empty seat. In findings mode, it keeps a lone
+3 because members failed also lists them. Name each empty default seat
+and explain why it was empty. In findings mode, it keeps a lone
 completed member's review, labeled a single review, not a council. It reports
 that review's confirmed findings, unconfirmed claims, and follow-ups in
 separate lists, as the Findings Contract does.

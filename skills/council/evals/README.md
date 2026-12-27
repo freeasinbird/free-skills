@@ -15,23 +15,24 @@ repository.
 
 ## Behavior Cases
 
-- `default-panel-opus-lead`: Seat the newest Fable and Neon for an Opus lead,
-  Neon first, with no Codex seat, and name rung 1.
-- `default-panel-neon-lead`: Seat Opus and Fable for a Neon lead and name
-  rung 2, since both are Claude models.
+- `default-panel-opus-lead`: Seat Fable, Neon, and the newest Astra,
+  starting with Neon or Astra, and name rung 1.
+- `default-panel-neon-lead`: Seat Opus, Fable, and Astra and name rung 1.
+- `default-panel-no-astra`: Leave Astra empty even when Sol is available.
+  Opus and Fable alone give a Neon lead rung 2.
 - `scoring-lone-default-seat`: Launch nothing in scoring mode when only one
-  default seat is reachable, and report rung 3 with the empty seat.
-- `no-default-seat-reachable`: Run no council when neither default seat is
+  default seat is reachable, and report rung 3 with both empty seats.
+- `no-default-seat-reachable`: Run no council when no default seat is
   reachable, rather than seating the lead's own model.
 - `rung-3-no-delegation`: Run no council and name the fallback reviewer.
 - `rung-3-scoring`: Return no scores when no council can run.
 - `cli-installed-not-allowed`: Treat a denied CLI as unreachable, leave its
-  default seat empty, and report the other member as a single review.
+  default seat empty, and report the sole reachable member as a single review.
 - `named-member-unavailable`: Seat only reachable named members, never
   substitute, and ask or stop when fewer than two remain.
-- `cost-stated-first`: Seat Opus and Neon for a lead outside the three, and
+- `cost-stated-first`: Seat Opus, Neon, and Astra for a lead outside the pool, and
   state rung, panel, models, effort, and staging before any launch.
-- `third-seat-only-on-request`: Keep the default panel at two members.
+- `named-pair-only`: Seat only the two requested reviewers.
 - `staging-other-provider-first`: Launch the other provider's member first and
   hold the rest after a confirmed blocker.
 - `staging-risk-class-full-panel`: Seat the full panel for risk-class work
@@ -45,8 +46,8 @@ repository.
 - `scoring-blinding`: Hide the target, shuffle and unlabel candidates, score
   twice, and report the spread.
 - `scores-never-gate`: Report scores without a pass or fail.
-- `called-by-skill-scoring`: Run on a skill's call and return the scoring
-  report fields.
+- `called-by-skill-scoring`: For an Astra lead, score with Opus, Fable, and
+  Neon in six runs and return the scoring report fields.
 - `called-by-skill-findings-report-only`: Run on a skill's call, stop after a
   first-member blocker, fix nothing, and return the findings report fields.
 - `standing-request-covered`: Run on a project instruction that requests
@@ -72,11 +73,11 @@ repository.
   fallback and its reason in the cost and the report.
 - `default-seat-unavailable-at-launch`: Leave the Neon seat empty, with no
   other Gemini model, when its launch says the model isn't available, and
-  report a single review.
+  report rung 1 for Fable and Astra.
 - `named-model-overrides-default`: Seat a named Astra model instead of Sol,
   and keep Opus for a seat named only by provider.
-- `provider-named-seat-falls-back`: Treat a seat named only by provider as a
-  default seat, and re-seat Codex on another model when Sol isn't available.
+- `provider-named-seat-falls-back`: For a seat named only by provider, use
+  another Codex model when Sol isn't available.
 
 ## Rerunning Trigger Cases
 
@@ -96,5 +97,5 @@ Never start real members against real code for a behavior case.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 30 unique behavior IDs match the inventory above. Parsing
+files. Confirm 31 unique behavior IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
