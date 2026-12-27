@@ -147,9 +147,10 @@ once the delegate has written that PR's transfer record.
 Two checks can't be made in one step with the write they guard:
 
 - **Merge:** the record can change between `land.sh`'s last read and the
-  merge.
+  merge. For a PR into the default branch, `land` also reads the branch's tip
+  after that and refuses a moved one, so only the last forge calls remain.
 - **Re-approval:** the delegate can take a repair slot back between
   `reapprove.sh`'s last read and its label edit.
 
-Each window lasts about as long as one forge call. Draining first, in both
+Each window lasts a few forge calls at most. Draining first, in both
 §cutover and §rollback, is what closes them.

@@ -295,9 +295,8 @@ next PR's preparation still starts on its CI-wait line.
   landed change dictates, in the head branch's existing worktree or a new one
   outside the primary checkout that you name in the batch report. If any hunk
   has two defensible resolutions, run `git rebase --abort` there, hand back,
-  and name the paths and the choice needed. Otherwise push with a lease on the
-  pinned head, record the push with `--pushed`, and review it under
-  "Reviewing Rework."
+  and name the paths and the choice needed. Otherwise push it as "The Rework
+  Rule" says, and review it under "Reviewing Rework."
 - **`not-on-tip`:** A dry run found the head behind the tip. Run `land`
   without `--dry-run`.
 - **`base-moved`:** If the PR's base changed, list again and let filter 2
@@ -362,6 +361,12 @@ next PR's preparation still starts on its CI-wait line.
   `queue-method`, or `queue-message`:** The landing record or a repository
   setting is wrong and would stop every PR alike, so don't hand the PR back.
   End the batch as "Ending Early" says, naming the guard and its detail.
+- **`landing-delegated`:** The owner assigned landing to a delegate, which the
+  detail names. End the batch as "Ending Early" says. Run no engine phase and
+  hand nothing back: the PRs are the delegate's now.
+- **`bad-delegation`:** `.landing-delegation` on the default branch is
+  malformed, so nobody can tell who owns landing. End the batch as "Ending
+  Early" says, naming the guard and its detail. The owner fixes the file.
 - **`merge-refused`:** The engine already retried a forge server error twice.
   When the detail says all 3 attempts failed that way, or names an
   authentication or network error, the forge or the session is failing, not
@@ -400,16 +405,24 @@ Any end other than an empty fresh list leaves the lock held. Release it with
 `list-ready.sh --release <id>`, then run "The End-of-Batch Sweep" unless its
 skip rules apply, write the batch report, and name what stopped the batch.
 After `lock-lost`, release nothing and skip the sweep: the lock is no longer
-yours.
+yours. `--release` still works after `landing-delegated` or `bad-delegation`,
+so free the lock then too: the delegate waits on it.
 
 ### The Rework Rule
 
 Rework a PR only when the landed change dictates the fix: a rename, a moved
-file, a changed signature, or a test that now needs the new fixture. Make the
-change in a worktree of the head branch outside the primary checkout, push it
-with a lease on the pinned head, record the push with `--pushed`, get it
-reviewed, wait for CI, then land. A failed lease means someone else pushed;
-hand back.
+file, a changed signature, or a test that now needs the new fixture:
+
+1. Make the change in a worktree of the head branch outside the primary
+   checkout.
+2. Right before each push you make yourself, run
+   `list-ready.sh --repo <owner/name> --status`. Push only when it prints
+   `OK status` with `"landing":"standalone"`. Otherwise keep the commits local,
+   name their worktree in the batch report, and act on the stop. A result with
+   `"landing":"delegated"` ends the batch as `landing-delegated` does.
+3. Push with a lease on the pinned head, and record the push with `--pushed`. A
+   failed lease means someone else pushed; hand back.
+4. Get it reviewed, wait for CI, then land.
 
 Stop instead when the fix needs something the PR's issue or body didn't call
 for, or a decision the landed change doesn't settle. Size is not the test. A
@@ -448,7 +461,17 @@ command this session's permissions refused. Act on it as its bullet in "Acting
 on Each Stop" says, or end the batch as "Ending Early" says, and leave the
 labels alone.
 
-To hand back, comment why, then swap the labels the record names:
+To hand back, first check who owns landing:
+
+```sh
+<skill-dir>/list-ready.sh --repo <owner/name> --status
+```
+
+Go on only when it prints `OK status` with `"landing":"standalone"`. Otherwise
+comment nothing, leave the labels alone, and act on the stop. A result with
+`"landing":"delegated"` ends the batch as `landing-delegated` does.
+
+Then comment why and swap the labels the record names:
 
 ```sh
 gh pr comment <n> --repo <owner/name> --body-file <comment-file>
@@ -600,6 +623,10 @@ it launched. Ending a chat doesn't necessarily end a command it started in
 the background, and a surviving `land` still merges when CI passes.
 
 ## Script Results
+
+`list-ready.sh --status` changes nothing. It reports who owns landing and
+cleanup, the lock, and the merged PRs awaiting cleanup. The merge-cleanup
+skill's `references/delegation.md` says how an owner assigns a role.
 
 Every script's last stdout line is the machine-readable result: `OK`,
 `STOP <guard>`, or `LOOKUP_FAILED`, each with JSON facts. Branch on it and on

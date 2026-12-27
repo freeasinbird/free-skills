@@ -87,6 +87,13 @@
 #          PR must still be open, and under land the base tip unchanged,
 #          before each retry. Any other failure, or a third server error,
 #          stops merge-refused.
+#          land and merge read .landing-delegation at the default branch's
+#          freshly fetched tip: land before it rebases or waits, and both
+#          before the merge and each merge retry. While the owner has
+#          assigned landing to a delegate they stop landing-delegated. A
+#          malformed file stops bad-delegation, and a failed read is
+#          LOOKUP_FAILED delegation. The merge-cleanup skill's
+#          references/delegation.md defines the file.
 # rerun    Reruns the failed jobs of the head's failed GitHub Actions runs
 #          once, after land stopped checks-failed. Waits for every workflow
 #          run on --head to finish (GitHub refuses to rerun a running one),
@@ -188,7 +195,7 @@ set -u
 PHASE="" PR="" REPO="" HEAD_OID="" BASE_REMOTE_OPT="" HEAD_REMOTE_OPT=""
 INTERVAL=10 CAP_MINUTES=15 CI_CAP_MINUTES=30 DRY_RUN=false INFRA_RETRY=false
 ONTO="" PREPARED="" DROP_WT="" HAVE_DROP_WT=false CREATED_BRANCH=false
-SYNCED_FROM="" BACKUP_REF=""
+SYNCED_FROM="" BACKUP_REF="" BASE_REMOTE=""
 # Set once a --prepared run has pushed, so every later result names the
 # head it pushed and the one it replaced.
 PUSHED_HEAD="" OLD_HEAD=""
@@ -1688,6 +1695,24 @@ base_remote_select() { # sets BASE_REMOTE to a checked remote for $REPO
 # fetched one when the merge starts. Each refusal is a STOP and rerunning
 # land is the retry, so every refusal reaches the caller.
 LAND_TIP="" LAND_TMP_WT="" LAND_WT="" NEW_HEAD="" MOVE_ERR="" MOVE_IGNORED=false
+
+landing_role_check() {
+  local helper tip
+  helper="$(cd "$(dirname "$0")/.." && pwd)/merge-cleanup/delegation-record.sh"
+  [ -r "$helper" ] \
+    || lookup_failed delegation "$helper is missing; install or update merge-cleanup beside this skill"
+  # shellcheck source=../merge-cleanup/delegation-record.sh
+  . "$helper"
+  REPO_FACTS_LOADED=""
+  load_repo_facts
+  [ -n "$BASE_REMOTE" ] || base_remote_select
+  tip="refs/remotes/$BASE_REMOTE/$DEFAULT_BRANCH"
+  git_fetch --no-tags -- "$BASE_REMOTE" "+refs/heads/$DEFAULT_BRANCH:$tip" \
+    || lookup_failed delegation "could not fetch $DEFAULT_BRANCH from $BASE_REMOTE to read who owns landing"
+  read_delegation_record "$tip" "$DEFAULT_BRANCH"
+  [ "$DELEGATION_LANDING" = standalone ] \
+    || stop landing-delegated "$DELEGATION_FILE at $DEFAULT_BRANCH assigns landing to '$DELEGATION_LANDING_TO', so this run doesn't push or merge PR $PR"
+}
 # Set only when --prepared passes the base-tree check in phase_land.
 PREP_BASE="" PREP_TREE="" REPLAY_ERR=""
 
@@ -2638,6 +2663,7 @@ phase_land() {
   esac
 
   [ "$DRY_RUN" = false ] || land_dry_run "$on_tip"
+  landing_role_check
 
   if [ "$on_tip" = false ]; then
     [ "$IS_FORK" != true ] \
@@ -2736,6 +2762,7 @@ phase_merge() {
   # Both are re-asked at the last moment before anything irreversible.
   queue_check
   consumer_checks
+  landing_role_check
   # land's last refusal: the base tip it fetched and waited on must
   # still be the forge's tip. Only queue_message_check's settings reload,
   # which reads only under a merge queue, sits between this read and the
@@ -2777,6 +2804,7 @@ phase_merge() {
     [ "$state" != MERGED ] || break
     [ "$state" = OPEN ] \
       || stop pr-closed "PR $PR is $state after a failed merge command; nothing merged"
+    landing_role_check
     if [ -n "$LAND_TIP" ]; then
       forge_base_tip
       [ "$FORGE_BASE_TIP" = "$LAND_TIP" ] \

@@ -211,10 +211,11 @@ Run each suite when its stated trigger applies.
   regression script changed (`./scripts/test-prompt-verification.sh`)
 - Capture validation matrix green when visual-evidence's `capture.mjs`
   changed (`./scripts/test-capture.sh`)
-- Landing engine matrix green when land-approved-prs' `land.sh` changed
-  (`./scripts/test-land.sh`)
+- Landing engine matrix green when land-approved-prs' `land.sh` or
+  merge-cleanup's `delegation-record.sh` changed (`./scripts/test-land.sh`)
 - Readiness-list matrix green when land-approved-prs' `list-ready.sh` or
-  `landing-record.sh` changed (`./scripts/test-list-ready.sh`)
+  `landing-record.sh`, or merge-cleanup's `delegation-record.sh`, changed
+  (`./scripts/test-list-ready.sh`)
 - Landed-since matrix green when land-approved-prs' `landed-since.sh` or
   `landing-record.sh` changed (`./scripts/test-landed-since.sh`)
 - Handed-back-list matrix green when fix-handed-back-prs' `list-handed-back.sh`

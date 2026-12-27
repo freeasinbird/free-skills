@@ -245,6 +245,7 @@ fixture_done() {
       cp "$LIB/merge-cleanup-stub/$s.in" "$stub/$s"
       chmod +x "$stub/$s"
     done
+    cp "$LIB/../../../../merge-cleanup/delegation-record.sh" "$stub/delegation-record.sh"
   fi
   rm -f "$FORGE/clock"
   wc -l <"$FORGE/ref-updates.log" | tr -d ' ' >"$FORGE/setup-ref-lines"

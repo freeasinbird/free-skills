@@ -1444,7 +1444,7 @@ want_out 'STOP stacked-prs'
 scenario "merge pins the head, passes a title-only message, and waits for MERGED"
 std_setup; std_fixtures
 printf '{"title":"Fix the thing"}' > "$FIX/title.json"
-run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID"
+run_sm merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID"
 want_rc 0
 want_out 'OK merge'
 want_call "--match-head-commit=$FEAT_OID"
@@ -1454,7 +1454,7 @@ scenario "merge reports a stacked PR and still merges"
 std_setup; std_fixtures
 printf '{"title":"Fix the thing"}' > "$FIX/title.json"
 echo '[{"number":90}]' > "$FIX/stacked.json"
-run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID"
+run_sm merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID"
 want_rc 0
 want_out 'OK merge'
 want_call 'pr merge'
@@ -1474,7 +1474,7 @@ mkdir -p "$SLEEP_SHIM"
   printf 'cp %q %q\n' "$FIX/pr-state-next.json" "$FIX/pr-state.json"
 } > "$SLEEP_SHIM/sleep"
 chmod +x "$SLEEP_SHIM/sleep"
-run_sm_with_git_shim "$SLEEP_SHIM" merge --pr 83 --repo owner/name \
+run_sm_with_git_shim "$SLEEP_SHIM" merge --pr 83 --repo owner/name --base-remote origin \
   --head "$FEAT_OID" --cap-minutes 1 --interval 999
 want_rc 0
 want_out 'OK merge'
@@ -1493,13 +1493,13 @@ esac
 scenario "a null title never reaches the merge message"
 std_setup; std_fixtures
 printf '{"title":null}' > "$FIX/title.json"
-run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID"
+run_sm merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID"
 want_rc 4
 want_out 'LOOKUP_FAILED title'
 
 scenario "a push since check fails the merge's head pin"
 std_setup; std_fixtures
-run_sm merge --pr 83 --repo owner/name --head 9999999999999999999999999999999999999999
+run_sm merge --pr 83 --repo owner/name --base-remote origin --head 9999999999999999999999999999999999999999
 want_rc 2
 want_out 'STOP oid-mismatch'
 
@@ -1507,7 +1507,7 @@ scenario "a refused merge is reported, not tidied around"
 std_setup; std_fixtures
 printf '{"title":"T"}' > "$FIX/title.json"
 echo 1 > "$FIX/merge-rc"
-run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID"
+run_sm merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID"
 want_rc 2
 want_out 'STOP merge-refused'
 want_calls 1 'pr merge'
@@ -1530,7 +1530,7 @@ scenario "a merge that fails with a server error is retried and lands"
 std_setup; std_fixtures; merge_open_fx
 echo 1 > "$FIX/merge-fails"
 printf '%s\n' "$GRAPHQL_500" > "$FIX/merge-stderr"
-run_sm_with_git_shim "$NOSLEEP" merge --pr 83 --repo owner/name --head "$FEAT_OID" --interval 1
+run_sm_with_git_shim "$NOSLEEP" merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID" --interval 1
 want_rc 0
 want_out 'OK merge'
 want_calls 2 'pr merge'
@@ -1542,7 +1542,7 @@ std_setup; std_fixtures
 printf '{"title":"T"}' > "$FIX/title.json"
 echo 1 > "$FIX/merge-fails"
 echo 'HTTP 502: Bad Gateway (https://api.github.invalid/graphql)' > "$FIX/merge-stderr"
-run_sm_with_git_shim "$NOSLEEP" merge --pr 83 --repo owner/name --head "$FEAT_OID" --interval 1
+run_sm_with_git_shim "$NOSLEEP" merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID" --interval 1
 want_rc 0
 want_out 'OK merge'
 want_calls 1 'pr merge'
@@ -1551,7 +1551,7 @@ scenario "three server errors in a row stop merge-refused"
 std_setup; std_fixtures; merge_open_fx
 echo 5 > "$FIX/merge-fails"
 printf '%s\n' "$GRAPHQL_500" > "$FIX/merge-stderr"
-run_sm_with_git_shim "$NOSLEEP" merge --pr 83 --repo owner/name --head "$FEAT_OID" --interval 1
+run_sm_with_git_shim "$NOSLEEP" merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID" --interval 1
 want_rc 2
 want_out 'STOP merge-refused'
 want_out 'all 3 attempts'
@@ -1561,7 +1561,7 @@ scenario "a refusal that is not a server error is never retried"
 std_setup; std_fixtures; merge_open_fx
 echo 1 > "$FIX/merge-fails"
 echo 'GraphQL: Pull Request is not mergeable (mergePullRequest)' > "$FIX/merge-stderr"
-run_sm_with_git_shim "$NOSLEEP" merge --pr 83 --repo owner/name --head "$FEAT_OID" --interval 1
+run_sm_with_git_shim "$NOSLEEP" merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID" --interval 1
 want_rc 2
 want_out 'STOP merge-refused'
 want_out 'not mergeable'
@@ -1579,7 +1579,7 @@ mkdir -p "$SETTLE"
 chmod +x "$SETTLE/sleep"
 echo 2 > "$FIX/merge-fails"
 printf '%s\n' "$GRAPHQL_500" > "$FIX/merge-stderr"
-run_sm_with_git_shim "$SETTLE" merge --pr 83 --repo owner/name --head "$FEAT_OID" --interval 1
+run_sm_with_git_shim "$SETTLE" merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID" --interval 1
 want_rc 0
 want_out 'OK merge'
 want_calls 2 'pr merge'
@@ -1589,7 +1589,7 @@ std_setup; std_fixtures; merge_open_fx
 printf '{"state":"CLOSED","mergedAt":null}' > "$FIX/pr-state.json"
 echo 1 > "$FIX/merge-fails"
 printf '%s\n' "$GRAPHQL_500" > "$FIX/merge-stderr"
-run_sm_with_git_shim "$NOSLEEP" merge --pr 83 --repo owner/name --head "$FEAT_OID" --interval 1
+run_sm_with_git_shim "$NOSLEEP" merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID" --interval 1
 want_rc 2
 want_out 'STOP pr-closed'
 want_calls 1 'pr merge'
@@ -1605,7 +1605,7 @@ for debug in GH_DEBUG=api DEBUG=api GODEBUG=netdns=go,http2debug=2 \
   echo 1 > "$FIX/merge-rc"
   unset GH_DEBUG DEBUG GODEBUG
   export "$debug"
-  run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID"
+  run_sm merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID"
   unset "${debug%%=*}"
   want_rc 2
   want_out 'STOP merge-refused'
@@ -1624,7 +1624,7 @@ std_setup; std_fixtures
 printf '{"title":"T"}' > "$FIX/title.json"
 unset GH_DEBUG DEBUG GODEBUG
 GH_DEBUG=api DEBUG=api GODEBUG=netdns=go,http2debug=2 \
-  run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID"
+  run_sm merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID"
 want_rc 0
 want_out 'OK merge'
 grep -qxF 'GH_DEBUG= GODEBUG=netdns=go' "$FIX/merge-env.log" && ok \
@@ -1634,7 +1634,7 @@ scenario "a PR sharing the head after check still stops the merge"
 std_setup; std_fixtures
 printf '{"title":"T"}' > "$FIX/title.json"
 echo '[{"number":90}]' > "$FIX/shared.json"
-run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID"
+run_sm merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID"
 want_rc 2
 want_out 'STOP shared-head'
 if grep -q 'pr merge' "$FIX/calls.log" 2>/dev/null; then
@@ -1645,7 +1645,7 @@ scenario "a root repository with forks and auto-delete merges"
 std_setup; std_fixtures
 repo_fx "$BB" "" true 1
 printf '{"title":"T"}' > "$FIX/title.json"
-run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID"
+run_sm merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID"
 want_rc 0
 want_out 'OK merge'
 
@@ -1653,7 +1653,7 @@ scenario "a fork base with auto-delete merges"
 std_setup; std_fixtures
 repo_fx "$BB" upstream/name true
 printf '{"title":"T"}' > "$FIX/title.json"
-run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID"
+run_sm merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID"
 want_rc 0
 want_out 'OK merge'
 
@@ -1662,7 +1662,7 @@ std_setup; std_fixtures
 pr_full OPEN "$HB" "$BB" "$FEAT_OID" true forker name
 repo_fx "$BB" upstream/name true
 printf '{"title":"T"}' > "$FIX/title.json"
-run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID"
+run_sm merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID"
 want_rc 0
 want_out 'OK merge'
 
@@ -1670,7 +1670,7 @@ scenario "merge proceeds with no queue on a plan-gated private repository"
 std_setup; std_fixtures
 printf '{"title":"T"}' > "$FIX/title.json"
 plan_gated_fx
-run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID"
+run_sm merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID"
 want_rc 0
 want_out 'OK merge'
 want_call "--match-head-commit=$FEAT_OID"
@@ -1679,7 +1679,7 @@ scenario "a retarget onto a squash queue after check still stops the merge"
 std_setup; std_fixtures
 printf '{"title":"T"}' > "$FIX/title.json"
 rules_fx '[{"type":"merge_queue","parameters":{"merge_method":"SQUASH"}}]'
-run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID"
+run_sm merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID"
 want_rc 2
 want_out 'STOP queue-method'
 
@@ -1688,7 +1688,7 @@ std_setup; std_fixtures
 rules_fx '[{"type":"merge_queue","parameters":{"merge_method":"MERGE"}}]'
 jq '.merge_commit_message = "PR_BODY"' "$FIX/repo.json" > "$FIX/repo-next.json"
 printf '{"title":"T"}' > "$FIX/title.json"
-run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID"
+run_sm merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID"
 want_rc 2
 want_out 'STOP queue-message'
 if grep -q 'pr merge' "$FIX/calls.log" 2>/dev/null; then
@@ -1699,7 +1699,7 @@ scenario "enqueued is not merged: the wait caps out as pending"
 std_setup; std_fixtures
 printf '{"title":"T"}' > "$FIX/title.json"
 printf '{"state":"OPEN","mergedAt":null}' > "$FIX/pr-state.json"
-run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID" --cap-minutes 0 --interval 1
+run_sm merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID" --cap-minutes 0 --interval 1
 want_rc 4
 want_out 'LOOKUP_FAILED merge-pending'
 want_no_out '"stderr"'
@@ -1711,7 +1711,7 @@ std_setup; std_fixtures
 printf '{"title":"T"}' > "$FIX/title.json"
 rm -f "$FIX/pr-state.json"
 echo 'gh: Bad Gateway (HTTP 502)' > "$FIX/gh-stderr"
-run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID" --cap-minutes 0 --interval 1
+run_sm merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID" --cap-minutes 0 --interval 1
 want_rc 4
 want_out 'LOOKUP_FAILED merge-pending'
 want_out '"stderr":"gh: Bad Gateway (HTTP 502)"}'
@@ -2434,6 +2434,102 @@ run_sm "${LAND[@]}" --head "$FEAT_OID"
 want_rc 2
 want_out 'STOP base-moved'
 want_no_call 'pr merge'
+
+delegate_fx() { # delegate_fx <landing> [branch]: a new record at the remote's branch
+  G "$SRC" checkout "${2:-main}"
+  printf 'format 1\ngeneration 3\nlanding %s\ncleanup standalone\n' "$1" > "$SRC/.landing-delegation"
+  G "$SRC" add .landing-delegation; G "$SRC" commit -m delegate
+  G "$SRC" push origin "${2:-main}"
+  BASE_TIP=$(git -C "$SRC" rev-parse main)
+}
+
+scenario "a delegated landing stops land before it rebases or pushes"
+land_setup behind; delegate_fx 'delegated freeside'; land_fixtures
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP landing-delegated'
+want_out "assigns landing to 'freeside'"
+want_land_untouched "a delegated landing rewrote the head"
+want_no_call 'pr merge'
+
+scenario "a landing the record keeps standalone rebases as before"
+land_setup behind; delegate_fx standalone; land_fixtures
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_out 'STOP rebased'
+want_land_pushed
+
+scenario "a malformed delegation record stops land before it pushes"
+land_setup behind; delegate_fx 'delegated'; land_fixtures
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP bad-delegation'
+want_land_untouched "a malformed record let land rewrite the head"
+
+scenario "a landing delegated during the CI wait stops before the merge"
+land_setup; land_fixtures
+G "$SRC" checkout main
+printf 'format 1\ngeneration 3\nlanding delegated freeside\ncleanup standalone\n' > "$SRC/.landing-delegation"
+G "$SRC" add .landing-delegation; G "$SRC" commit -m delegate
+checks_fx in_progress null
+DELEGATING="$SCEN/delegating"
+mkdir -p "$DELEGATING"
+{
+  echo '#!/bin/sh'
+  printf 'git -C %q push -q origin main 2>/dev/null\n' "$SRC"
+  printf 'cp %q %q\n' "$SCEN/green.json" "$FIX/checks.json"
+} > "$DELEGATING/sleep"
+chmod +x "$DELEGATING/sleep"
+jq '.check_runs[0].status = "completed" | .check_runs[0].conclusion = "success"' "$FIX/checks.json" > "$SCEN/green.json"
+run_sm_with_git_shim "$DELEGATING" "${LAND[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP landing-delegated'
+want_no_call 'pr merge'
+
+scenario "a default branch switched to a delegated one during the CI wait stops before the merge"
+land_setup; land_fixtures
+G "$SRC" checkout -b trunk main
+printf 'format 1\ngeneration 3\nlanding delegated freeside\ncleanup standalone\n' > "$SRC/.landing-delegation"
+G "$SRC" add .landing-delegation; G "$SRC" commit -m delegate
+G "$SRC" push origin trunk
+checks_fx in_progress null
+DELEGATING="$SCEN/delegating"
+mkdir -p "$DELEGATING"
+jq '.check_runs[0].status = "completed" | .check_runs[0].conclusion = "success"' "$FIX/checks.json" > "$SCEN/green.json"
+jq '.default_branch = "trunk"' "$FIX/repo.json" > "$SCEN/trunk.json"
+{
+  echo '#!/bin/sh'
+  printf 'cp %q %q\n' "$SCEN/trunk.json" "$FIX/repo.json"
+  printf 'cp %q %q\n' "$SCEN/green.json" "$FIX/checks.json"
+} > "$DELEGATING/sleep"
+chmod +x "$DELEGATING/sleep"
+run_sm_with_git_shim "$DELEGATING" "${LAND[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP landing-delegated'
+want_no_call 'pr merge'
+
+scenario "a landing delegated during a merge retry's backoff is not merged again"
+std_setup; std_fixtures; merge_open_fx
+echo 1 > "$FIX/merge-fails"
+printf '%s\n' "$GRAPHQL_500" > "$FIX/merge-stderr"
+G "$SRC" fetch origin main; G "$SRC" checkout main; G "$SRC" merge --ff-only FETCH_HEAD
+printf 'format 1\ngeneration 3\nlanding delegated freeside\ncleanup standalone\n' > "$SRC/.landing-delegation"
+G "$SRC" add .landing-delegation; G "$SRC" commit -m delegate
+DELEGATING="$SCEN/delegating"
+mkdir -p "$DELEGATING"
+printf '#!/bin/sh\ngit -C %q push -q origin main 2>/dev/null\n' "$SRC" > "$DELEGATING/sleep"
+chmod +x "$DELEGATING/sleep"
+run_sm_with_git_shim "$DELEGATING" merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID" --interval 1
+want_rc 2
+want_out 'STOP landing-delegated'
+want_calls 1 'pr merge'
+
+scenario "a delegation record land can't read is a failed lookup, not a standalone one"
+land_setup behind; land_fixtures
+fetch_fail_fx '--no-tags' '' "fatal: couldn't find remote ref refs/heads/main"
+run_sm_with_git_shim "$FETCH_SHIM" "${LAND[@]}" --head "$FEAT_OID"
+want_rc 4
+want_out 'LOOKUP_FAILED delegation'
+want_land_untouched "an unread record let land rewrite the head"
 
 scenario "an ignored file the base starts tracking stops the worktree move"
 land_setup behind; land_fixtures
@@ -4206,7 +4302,7 @@ chmod +x "$MCSHIM/gh"
 scenario "merge-cleanup tidies the PR land.sh just merged"
 std_setup; std_fixtures
 printf '{"title":"Fix the thing"}' > "$FIX/title.json"
-run_sm merge --pr 83 --repo owner/name --head "$FEAT_OID"
+run_sm merge --pr 83 --repo owner/name --base-remote origin --head "$FEAT_OID"
 want_rc 0
 want_out 'OK merge {"merged_at":'
 # merge-cleanup reads the merged head from the forge, not from OK merge.
