@@ -113,7 +113,7 @@ publishes the `check` context for the exact feature-branch commit range against
 the commit-message rules below. `.github/workflows/markdown.yml`
 publishes `markdown-checks` for Markdown lint and formatting, the touched-prose
 gate, prose-tic, list-capitalization, skill-structure, README Needs,
-managed-sync, and review-convergence layer checks, plus one context for every
+behavior-export, managed-sync, and review-convergence layer checks, plus one context for every
 script test matrix. Its `markdown-required` context passes only when
 `markdown-checks` and every matrix context pass.
 
@@ -205,6 +205,8 @@ Run each suite when its stated trigger applies.
   (`./scripts/test-check-skill-structure.sh`)
 - README Needs matrix green when `check-readme-needs.sh` changed
   (`./scripts/test-check-readme-needs.sh`)
+- Behavior-export matrix green when `check-behavior-export.sh` or its sample
+  changed (`./scripts/test-check-behavior-export.sh`)
 - Prompt-verification matrix green when the documented snippets or their
   regression script changed (`./scripts/test-prompt-verification.sh`)
 - Capture validation matrix green when visual-evidence's `capture.mjs`

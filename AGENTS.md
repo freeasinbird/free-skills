@@ -751,6 +751,10 @@ and lint and formatting are clean.
   one row, and its Needs cell names each sibling skill its files reach by a
   `../<skill>` path
 
+- Behavior-export check clean (`./scripts/check-behavior-export.sh`): the
+  sample and any skill export follow `docs/behavior-export.md`, and every
+  vector replays
+
 - Skill prompts reviewed for platform-agnostic language (no
   Claude-Code-only or Codex-only assumptions without explicit gates), and a
   new or substantially changed skill audited with prompt-crafter where it is

@@ -46,6 +46,8 @@ jobs:
         run: ./scripts/check-skill-structure.sh
       - name: Check README Needs column
         run: ./scripts/check-readme-needs.sh
+      - name: Check behavior exports
+        run: ./scripts/check-behavior-export.sh
       - name: Check managed-file sync
         run: ./scripts/check-managed-sync.sh
       - name: Check review-convergence layers
@@ -61,6 +63,7 @@ jobs:
           - test-agent-setup-graders.sh
           - test-babysit-pr-routing.sh
           - test-capture.sh
+          - test-check-behavior-export.sh
           - test-check-branch-name.sh
           - test-check-commit-messages.sh
           - test-check-list-capitalization.sh

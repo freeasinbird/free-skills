@@ -1,0 +1,18 @@
+contract	1
+skill	sample
+source	freeasinbird/free-skills
+license	CC-BY-SA-4.0
+compatibility	1
+fact	boat-length	Length of the boat in whole meters, from 1 to 9999
+fact	slip-length	Length of the slip in whole meters, from 1 to 9999
+operation	assign-slip	Give the boat this slip
+operation	offer-mooring	Offer the boat a mooring instead of a slip
+guidance	slip-choice	export/guidance/slip-choice.md	sha256:3f3721eac642b459e182bd2c0ac0b4273b7a9f2b3dc57e4f3575e14cdce7767b
+evaluator	slip-fit	1	export/evaluators/slip-fit.awk	sha256:49c38335201a5e77ca5fd13c2e79e526b22da43c7d1bb0bf83ce8b52511c1456	boat-length,slip-length
+vector	fits	slip-fit	0	export/vectors/fits.facts.tsv	sha256:822cf772f70bec8b696abbc95f565ee2543eb227aaeaf3cc4f816531da0902cf	export/vectors/fits.expected.tsv	sha256:5f39a69c753999e205609584b621ef8c5713005d00fc5dc74838db551300a566
+vector	too-long	slip-fit	0	export/vectors/too-long.facts.tsv	sha256:19756db340ef05e7648f7bf8106d172c470207c9d27bfdd339e5c1c136374dbc	export/vectors/too-long.expected.tsv	sha256:b5bc7282c3bd1a6343cb339936b181beff9e233c16b9898735c4f1241ffc26a3
+vector	malformed	slip-fit	3	export/vectors/malformed.facts.tsv	sha256:9cc616d55e4a2d27806a2b283a67fa4bf242fdc720d1388edd3914f109860713	export/vectors/invalid.expected.tsv	sha256:5f5255841f9829a257fdb06c6148449557bf0e240757fc44ef06943e4594fc9c
+vector	unknown	slip-fit	3	export/vectors/unknown.facts.tsv	sha256:5a94dba362ed9eb358fafd3aa29fa8f2ad11d1fa8dafdf113d809a46329f891c	export/vectors/invalid.expected.tsv	sha256:5f5255841f9829a257fdb06c6148449557bf0e240757fc44ef06943e4594fc9c
+vector	duplicate	slip-fit	3	export/vectors/duplicate.facts.tsv	sha256:4b9fcc5e6d5d11e1a8bc06a5a3f89b39326463bd2234d94ada6f7446a2207a56	export/vectors/invalid.expected.tsv	sha256:5f5255841f9829a257fdb06c6148449557bf0e240757fc44ef06943e4594fc9c
+vector	missing	slip-fit	3	export/vectors/missing.facts.tsv	sha256:c467cb7c0d9e4e1c72843a44a93a6ab9a60e75314fe134158f1c8e724724b66b	export/vectors/invalid.expected.tsv	sha256:5f5255841f9829a257fdb06c6148449557bf0e240757fc44ef06943e4594fc9c
+view	slip-choice	standalone.md	slip-choice
