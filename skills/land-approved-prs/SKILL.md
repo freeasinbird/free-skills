@@ -149,27 +149,33 @@ Step 3 there uses each `land`'s CI wait to prepare the next ready PR.
 Adding or removing a filter is the owner's decision. `list-ready.sh` applies
 them and names the first one a PR fails:
 
+<!-- behavior-export:begin readiness-filters -->
+
 1. **Open and not a draft.**
 2. **Targets the default branch.** A stacked PR becomes eligible when its
    parent merges and the forge retargets it.
 3. **Approved per the record and not handed back.** A collaborator at or
    above the Approver permission added the latest approval label event, and
    the PR lacks the hand-back label.
-4. **The head is the approved one, or this run pushed it.** The script
-   reconstructs it from push evidence, never from comments. A head recorded
-   with `--pushed` counts only for its PR.
+4. **The head is the approved one, or the caller pushed it.** The approved
+   head is reconstructed from push evidence, never from comments. A head the
+   caller pushed counts only for its PR.
 5. **No unresolved review threads.**
 6. **The recorded reviewer's round is complete on the current head,** when
    the record names a reviewer.
 7. **Not a fork head.**
 
 An excluded PR needs no action from you, with one exception: a filter 4
-exclusion won't clear on its own, so hand that PR back. List every excluded PR
-that still carries the approval label in the batch report, with its filter and
-detail, because the owner may be waiting on it.
+exclusion won't clear on its own, so hand that PR back.
 
-CI is deliberately not a filter: the engine checks CI on the exact commit it
-will merge.
+CI is deliberately not a filter: it's checked on the exact commit that will
+merge.
+
+<!-- behavior-export:end readiness-filters -->
+
+For filter 4, only a head recorded with `--pushed` counts as pushed by you.
+List every excluded PR that still carries the approval label in the batch
+report, with its filter and detail, because the owner may be waiting on it.
 
 ## The Lock
 
@@ -410,11 +416,21 @@ so free the lock then too: the delegate waits on it.
 
 ### The Rework Rule
 
-Rework a PR only when the landed change dictates the fix: a rename, a moved
-file, a changed signature, or a test that now needs the new fixture:
+<!-- behavior-export:begin rework -->
 
-1. Make the change in a worktree of the head branch outside the primary
-   checkout.
+Rework a PR only when the landed change dictates the fix: a rename, a moved
+file, a changed signature, or a test that now needs the new fixture.
+
+Stop instead when the fix needs something the PR's issue or body didn't call
+for, or a decision the landed change doesn't settle. Size is not the test. A
+ten-line dictated fix proceeds, and a one-line fix that picks between two
+defensible behaviors stops. Rework may make the PR true again on the new
+default branch; it may not extend what the PR does.
+
+<!-- behavior-export:end rework -->
+
+1. Make the dictated change in a worktree of the head branch outside the
+   primary checkout.
 2. Right before each push you make yourself, run
    `list-ready.sh --repo <owner/name> --status`. Push only when it prints
    `OK status` with `"landing":"standalone"`. Otherwise keep the commits local,
@@ -423,12 +439,6 @@ file, a changed signature, or a test that now needs the new fixture:
 3. Push with a lease on the pinned head, and record the push with `--pushed`. A
    failed lease means someone else pushed; hand back.
 4. Get it reviewed, wait for CI, then land.
-
-Stop instead when the fix needs something the PR's issue or body didn't call
-for, or a decision the landed change doesn't settle. Size is not the test. A
-ten-line dictated fix proceeds, and a one-line fix that picks between two
-defensible behaviors stops. Rework may make the PR true again on the new
-default branch; it may not extend what the PR does.
 
 ### Reviewing Rework
 
@@ -449,6 +459,8 @@ round on a merged head; read whatever posted when the batch ends.
 
 ### Hand-Back
 
+<!-- behavior-export:begin hand-back -->
+
 Hand back whenever the PR needs a person: the rework rule says stop, a finding
 can't be resolved under it, CI stays red, the PR's own worktree holds its
 owner's work, or the branch holds commits the owner hasn't approved. Hand back
@@ -457,9 +469,13 @@ round trip and gains nothing.
 
 A stop that a retry would clear isn't the PR's, and neither is one that comes
 from the forge, this session, or the checkout it runs in. That includes a
-command this session's permissions refused. Act on it as its bullet in "Acting
-on Each Stop" says, or end the batch as "Ending Early" says, and leave the
-labels alone.
+command this session's permissions refused. Leave the labels alone for any of
+these.
+
+<!-- behavior-export:end hand-back -->
+
+Act on such a stop as its bullet in "Acting on Each Stop" says, or end the
+batch as "Ending Early" says.
 
 To hand back, first check who owns landing:
 
