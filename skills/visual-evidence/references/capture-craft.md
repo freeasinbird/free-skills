@@ -212,11 +212,14 @@ These examples apply the capture and upload rules to common changes.
 
 A list's rows are cramped because their vertical padding is too small.
 
-1. Run the PR's merge-base, which isn't always `main`. It could be a release
-   or stacked branch.
+1. Run the buggy list before editing. If already fixed, follow step 2 in
+   `SKILL.md`. For a PR targeting a release or stacked branch, use the
+   merge-base commit shared by that branch and the PR head. The branch tip
+   may include unrelated changes.
 2. Open the list with seeded fixture rows at a fixed viewport.
 3. Capture only the list as `before.png`.
-4. Apply the padding fix. Reload the same route, viewport, and fixture data.
+4. Apply the padding fix if needed. Reload the same route, viewport, and
+   fixture data with the fix.
 5. Capture the same element and framing as `after.png`.
 6. Confirm the width matches. The height should grow by the added padding.
 7. If both themes apply, repeat as `before-dark.png` and `after-dark.png`.

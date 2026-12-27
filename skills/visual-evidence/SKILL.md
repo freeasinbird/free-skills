@@ -84,17 +84,20 @@ capture. Keep the recipe out of publication text.
 
 ### 2. Capture the _before_ First
 
-Capture this state before the fix exists: run the PR's merge-base, which
-isn't always `main`, or stash the fix. Drive the app to the exact screen and
-interactive state that shows the problem, then capture `before.png`. If the
-fix is committed, rebuild the state in a separate worktree or checkout
-instead of skipping the shot, such as `../before-state` from `<base-branch>`.
-Remove that worktree once you've captured there.
+Before editing, capture the exact screen and interactive state showing the
+problem as `before.png`. For an applied or committed fix, build in a fresh
+detached worktree at the merge base of the PR's actual base and head, or
+the supplied pre-fix revision for a standalone change. Save the images and
+recipe outside it. Leave the original checkout and all stashes untouched.
+If the revision or safe capture is unavailable, record
+`before not captured: <reason>` without substituting another state. On every
+exit, attempt ordinary `git worktree remove` only for this capture's new
+worktree. Never force removal. On failure, leave it intact and report its path.
 
 ### 3. Capture the _after_ Under Identical Conditions
 
-Apply the change. Drive the app to the same screen and state, then capture
-`after.png`. The change must be the pair's only visible difference.
+Apply the change if needed. Drive the app to the same screen and state,
+then capture `after.png`. The change must be the pair's only visible difference.
 
 - **Route, URL, and data:** Keep them fixed. Prefer seeded or fixture data to
   live or random data.
@@ -134,7 +137,7 @@ Apply the change. Drive the app to the same screen and state, then capture
 `capture.mjs` needs headless Chrome and Node 22+. It starts a fresh browser
 profile and performs no clicks, and waiting for a selector doesn't establish
 interactive state, so use it only when a fresh URL load reaches the state.
-Run it by path from the project directory that will hold the screenshots,
+Run it by path from the directory that will hold the screenshots,
 never from the skill directory (`<skill-dir>`): relative `--out` and
 `--chrome` paths resolve from the working directory.
 
