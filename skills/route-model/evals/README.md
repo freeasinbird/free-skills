@@ -3,6 +3,9 @@
 Keep transcripts and grades outside the checkout. Use only simulated host
 information. Don't launch providers, probe accounts, or perform the work.
 
+See the [2026-12-27 routing run](2026-12-27-model-routing.md) for results
+from proposal through launch, resume, and review.
+
 ## Rerun
 
 1. Parse each JSON file with `python3 -m json.tool` and check that case IDs
