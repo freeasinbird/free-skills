@@ -474,6 +474,46 @@ expect_left 1 no-paired-swap "61 seconds apart doesn't pair" "within 60 seconds"
 swap_case 2026-10-03T00:01:01Z 2026-10-03T00:00:00Z
 expect_left 1 no-paired-swap "61 seconds apart the other way doesn't pair" "within 60 seconds"
 
+app_swap() { # app_swap <first-event> <second-event-at>: an App's swap that starts at 00:00:00
+  new_repo
+  pr_add 1 feat/one "$H1"
+  event 1 labeled 2026-10-02T00:00:00Z approved
+  case "$1" in
+    removal)
+      event 1 unlabeled 2026-10-03T00:00:00Z approved 'landing-app[bot]'
+      event 1 labeled "$2" needs-rework 'landing-app[bot]' ;;
+    addition)
+      event 1 labeled 2026-10-03T00:00:00Z needs-rework 'landing-app[bot]'
+      event 1 unlabeled "$2" approved 'landing-app[bot]' ;;
+  esac
+  lh
+}
+for first in removal addition; do
+  app_swap "$first" 2026-10-03T00:01:00Z
+  expect_listed 1 "an App's split requests 60 seconds apart, $first first"
+  expect '.handed_back[0].handed_back_by' '"landing-app[bot]"' "and the App is named"
+  app_swap "$first" 2026-10-03T00:01:01Z
+  expect_left 1 no-paired-swap "an App's split requests 61 seconds apart, $first first" "within 60 seconds"
+done
+app_swap removal 2026-10-03T06:00:00Z
+comment 1 2026-10-03T00:00:00Z late 'landing-app[bot]' 'Handed back: the label follows'
+lh; expect_left 1 no-paired-swap "a label hours late, with a comment that announced it" "within 60 seconds"
+
+new_repo
+handed_back 1 feat/one "$H1"
+event 1 unlabeled 2026-10-04T00:00:00Z needs-rework
+event 1 labeled 2026-10-04T00:00:05Z approved
+event 1 unlabeled 2026-10-05T00:00:00Z approved 'landing-app[bot]'
+event 1 labeled 2026-10-05T00:02:00Z needs-rework 'landing-app[bot]'
+lh; expect_left 1 no-paired-swap "an older pair behind a newer, unpaired hand-back" "within 60 seconds"
+
+new_repo
+pr_add 1 feat/one "$H1"
+event 1 unlabeled 2026-10-03T00:00:00Z approved
+event 1 labeled 2026-10-03T00:00:10Z approved
+event 1 labeled 2026-10-03T00:00:20Z needs-rework
+lh; expect_left 1 no-paired-swap "an approval added only after the removal" "after the removal"
+
 new_repo
 pr_add 1 feat/one "$H1"
 event 1 labeled 2026-10-02T00:00:00Z approved

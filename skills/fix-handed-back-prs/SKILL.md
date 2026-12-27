@@ -85,6 +85,10 @@ and exit codes.
 
 - **`left_out`:** Report every excluded PR with its `reason` and leave it
   alone.
+- **`no-paired-swap`:** The timeline doesn't show one account swapping the two
+  labels within 60 seconds, so nothing proves a batch handed the PR back. Tell
+  the owner to read the PR, then re-approve it by hand or leave it. A comment
+  that says it was handed back, or an older swap, never stands in for that pair.
 - **`comment_url`:** When it's `null`, read the thread to find the hand-back
   reason.
 - **Head evidence:** Treat `head_at_handback`, `head_at_approval`, and
