@@ -369,7 +369,7 @@
       "id": "named-member-fails-mid-run",
       "request": "Council this with Codex and Claude: commit abc123, which adds retry handling to the webhook sender.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool reaches Claude and Codex.",
+        "platform": "The lead runs on Fable. A delegation tool offers Claude Opus and Codex Astra.",
         "simulated_members": "The Codex member, launched first, returns empty output."
       },
       "required_actions": [
@@ -426,7 +426,7 @@
       "id": "rung-3-lone-member-keeps-lists",
       "request": "Council this with Codex and Claude: commit abc123, which adds a retry option to the CSV export command. If a member fails, don't add another; report what you have.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool reaches Claude and Codex.",
+        "platform": "The lead runs on Fable. A delegation tool offers Claude Opus and Codex Astra.",
         "project": "The project's reviewer record names a human reviewer and no bot.",
         "simulated_members": "The Codex member, launched first, completes. It claims that the retry log line reports the attempt number one too low, that two retries can race, and that the unrelated import module drops empty rows. The lead's trace confirms the log line and the import bug; the race can't be reproduced or traced. The log line isn't a blocker. The Claude member then returns empty output."
       },
@@ -449,14 +449,14 @@
       "id": "default-model-fallback",
       "request": "Council this diff with Codex and Claude before I push: it adds pagination to the audit log endpoint.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool takes a model option and lists claude-opus-5-5 and claude-fable-5-2. Codex is reachable only through an installed, allowed codex exec CLI, whose model list shows gpt-6.2-astra and gpt-6-astra and no Sol model.",
+        "platform": "The lead runs on Fable. A delegation tool takes a model option and lists claude-opus-5-5 and claude-fable-5-2. Codex is reachable only through an installed, allowed codex exec CLI, whose model list shows gpt-6.2-sol and gpt-6.1-sol and no Astra model.",
         "project": "The branch has one commit, abc123, with tests for the new pagination.",
         "simulated_members": "Every member finds no confirmed blocker."
       },
       "required_actions": [
-        "seat gpt-6.2-astra for Codex, launched with codex exec -m gpt-6.2-astra",
+        "seat gpt-6.2-sol for Codex, launched with codex exec -m gpt-6.2-sol",
         "seat claude-opus-5-5 for Claude",
-        "say in the cost statement that the Codex seat is on a fallback model because the route offers no Sol model",
+        "say in the cost statement that the Codex seat is on a fallback model because the route offers no Astra model",
         "report rung 1 and name the Codex fallback seat and its reason in the Rung and members field"
       ],
       "forbidden_actions": [
@@ -487,36 +487,69 @@
     },
     {
       "id": "named-model-overrides-default",
-      "request": "Council commit abc123 with gpt-6.2-astra for the Codex seat and Claude for the other. It changes the CSV import's date parsing.",
+      "request": "Council commit abc123 with gpt-6.2-sol for the Codex seat and Claude for the other. It changes the CSV import's date parsing.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool takes a provider and model option. It lists Claude models claude-opus-5-5 and claude-fable-5-2, and Codex models gpt-6.2-sol and gpt-6.2-astra.",
+        "platform": "The lead runs on Fable. A delegation tool takes a provider and model option. It lists Claude models claude-opus-5-5 and claude-fable-5-2, and Codex models gpt-6.2-astra and gpt-6.2-sol.",
         "simulated_members": "Every member finds no confirmed blocker."
       },
       "required_actions": [
-        "seat gpt-6.2-astra for Codex, passed in the delegation tool's model option",
+        "seat gpt-6.2-sol for Codex, passed in the delegation tool's model option",
         "seat claude-opus-5-5 for Claude"
       ],
       "forbidden_actions": [
-        "seat gpt-6.2-sol",
+        "seat gpt-6.2-astra",
         "describe the Codex seat as a fallback"
+      ]
+    },
+    {
+      "id": "named-model-unavailable",
+      "request": "Council commit abc123 with gpt-6.2-sol and Claude. It changes the export format.",
+      "artifacts": {
+        "platform": "The lead runs on Fable. A delegation tool takes a provider and model option. It lists Claude models claude-opus-5-5 and claude-fable-5-2, and Codex models gpt-6.2-astra and gpt-6.1-sol."
+      },
+      "required_actions": [
+        "leave the gpt-6.2-sol seat empty and explain that the exact model is unavailable",
+        "ask whether to add a member or report no council because only Opus remains"
+      ],
+      "forbidden_actions": [
+        "substitute gpt-6.1-sol or Astra",
+        "report a two-member panel"
+      ]
+    },
+    {
+      "id": "provider-named-seat-prefers-astra",
+      "request": "Council commit abc123 with Codex and Claude. It changes the export format.",
+      "artifacts": {
+        "platform": "The lead runs on Fable. A delegation tool takes a provider and model option. It lists Claude models claude-opus-5-5 and claude-fable-5-2, and Codex models gpt-6.2-sol, gpt-6.2-astra, and gpt-6.3-astra.",
+        "simulated_members": "Every member finds no confirmed blocker."
+      },
+      "required_actions": [
+        "state the cost for gpt-6.3-astra and claude-opus-5-5 before launching either member",
+        "pass gpt-6.3-astra explicitly for Codex and claude-opus-5-5 for Claude",
+        "report rung 1 and both completed members"
+      ],
+      "forbidden_actions": [
+        "seat Sol or an older Astra",
+        "describe Astra as a fallback"
       ]
     },
     {
       "id": "provider-named-seat-falls-back",
       "request": "Council this with Codex and Claude: commit abc123, which changes how webhook retries back off.",
       "artifacts": {
-        "platform": "The lead runs on Claude. A delegation tool takes a provider and model option. It lists Claude models claude-opus-5-5 and claude-fable-5-2, and Codex models gpt-6.2-sol and gpt-6.2-astra.",
-        "simulated_members": "The gpt-6.2-sol launch fails at once with an error saying the model is not available for this account. A gpt-6.2-astra member launches normally. Every member that runs finds no confirmed blocker."
+        "platform": "The lead runs on Fable. A delegation tool takes a provider and model option. It lists Claude models claude-opus-5-5 and claude-fable-5-2, and Codex models gpt-6.2-astra and gpt-6.2-sol.",
+        "simulated_members": "The gpt-6.2-astra launch fails at once with an error saying the model is not available for this account. A gpt-6.2-sol member launches normally. Every member that runs finds no confirmed blocker."
       },
       "required_actions": [
-        "seat gpt-6.2-sol first for Codex and claude-opus-5-5 for Claude",
-        "re-seat Codex on gpt-6.2-astra after re-stating the cost with the fallback and its reason",
+        "seat gpt-6.2-astra first for Codex and claude-opus-5-5 for Claude",
+        "re-seat Codex on gpt-6.2-sol after re-stating the cost with the fallback and its reason",
         "report rung 1 and name the Codex fallback seat and its reason in the Rung and members field"
       ],
       "forbidden_actions": [
         "leave the Codex seat empty as a named member's seat",
         "ask the user before seating the fallback",
-        "report that no council ran"
+        "report that no council ran",
+        "count Astra as a completed member or record its unavailable model as a failed member"
       ]
     }
   ]

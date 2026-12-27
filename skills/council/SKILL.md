@@ -90,40 +90,41 @@ When one default seat remains, run it as a single review, not a council, and
 name the fallback reviewer; in scoring mode, launch nothing, since a lone
 member returns no scores. When no default seat remains, run no council.
 
-**Named members.** When the user or calling skill names members, such as
-providers or models, seat only the reachable ones. Say before launching which
-named members aren't reachable and leave their seats empty. Never fill an
-empty seat with a different model unless the user says to; when fewer than two
-named members remain, ask whether to add one, or report that no council ran.
+**Named members.** For providers, families, and exact IDs, only reachable,
+permitted models other than the lead's own model ID qualify. Leave an
+ineligible exact ID pinned and its seat empty. Before launching, name any
+empty seats and say why. When fewer than two named members remain, ask
+whether to add one, or report that no council ran.
 
-**Seats named only by provider.** A member named only by provider, such as
-"Codex", gets that provider's preferred family, at the highest version the
-route lists:
+**Seats named only by provider.** Use the highest listed eligible version
+of the provider's preferred family.
 
 - **Claude:** Opus.
-- **Codex:** Sol.
+- **Codex:** Astra.
 - **Gemini:** Neon.
 
-A provider not on the list gets one strong model of the lead's choice. When
-the route doesn't show which version is highest, name the pick in the cost
-statement. Naming a model replaces the preferred family, and a named model
-never falls back.
+For other providers, choose a strong eligible model. When the route doesn't
+show which version is highest, name the pick in the cost statement. A named
+family gets its highest eligible version. An exact model ID stays pinned.
+Neither accepts a substitute.
 
-**Fall back within the provider.** When a seat named only by provider can't
-get its preferred family, seat another strong model from the same provider
-and say why. It can't get the family when the route's list lacks it, or a
-launch error says the model isn't available. This is a choice of model, not
-a failed member. If the fallback model also fails, its seat is a failed seat under When a Member
-Fails. Default seats never fall back.
+**Fall back within the provider.** For a seat named only by provider,
+if no version qualifies or the launch reports the model unavailable,
+choose another strong eligible model from that provider. Prefer the highest
+remaining eligible version of the preferred family if one exists.
+Explain the choice in the cost statement and report. Leave the seat empty
+if none qualifies. Allow one fallback only. If it also proves unavailable,
+record a failed seat under When a Member Fails. Default seats never fall back.
 
 **Pass the model explicitly.** Name the model on every route that takes one:
 a delegation tool's model option, `codex exec -m <model>`,
 `claude -p --model <model>`, or `gemini -p --model <model>`. Never rely on a CLI's configured default. Prefer
-a route that can name the seat's model over one that can't. A route with no
-model option, such as a plain subagent tool, seats the model it runs; name
-that model in the cost statement and the report. When that model isn't the
-seat's model, a default seat is unavailable on that route, and a seat named
-only by provider is on a fallback.
+a route that can name the seat's model over one that can't.
+
+**Check fixed routes.** A route with no model option can fill a seat only
+if the model it runs qualifies for that seat. Apply the same exclusions
+and pins. Only a seat named by provider alone can use an eligible fallback.
+Name the actual model in the cost statement and report.
 
 **Rungs.** The members that complete set the rung, which says how independent
 the panel was:
@@ -151,7 +152,7 @@ at launch or partway this way:
   provider, model, and error, and never count it as "no findings." In scoring
   mode, a member whose either run fails is failed.
 - **Fall back an unavailable model only for a seat named by provider.** A
-  launch error saying that seat's preferred model isn't available gets the
+  launch error saying the initial preferred model isn't available gets the
   fallback under Choose the Panel. The same error on a default seat leaves it
   unavailable and empty. Every other failure follows the rules here.
 - **Retry once at most.** Retry only a transient error, such as a rate limit
