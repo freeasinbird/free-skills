@@ -391,6 +391,9 @@ date before merging. Before editing workflows or branch protection, read
     or a manual run doesn't make it this project's reviewer. See the
     2026-10-21 devlog.
 
+- **Pre-push review.** Any provider the platform can reach may review this
+  repository's changes before they're pushed.
+
 - **Use `freeasinbird/free-skills` on GitHub for forge calls.** This project
   has the following forge record:
 
