@@ -108,10 +108,10 @@ the judgment and prior-decision boundaries below still apply.
    coverage additions earn inclusion. Do not silently make debatable
    changes. For authorized edits, complete independent clear fixes while
    unresolved choices await the user.
-7. **Finish the requested operation.** For an audit, return findings with
-   severity, location, the problem, and draft wording for every affected
-   variant in scope. For authorized editing, apply the scoped fixes, run the
-   verification battery (`references/verification.md`), and ship per the host
+7. **Finish the requested operation.** For an audit, run the Completion
+   Checklist below, then report severity, location, problem, and draft
+   wording for every affected variant in scope. For authorized editing,
+   apply the scoped fixes, run the same checklist, and ship per the host
    project's process.
 
    Audit checks use non-mutating modes only, including host formatters and
@@ -128,8 +128,7 @@ the judgment and prior-decision boundaries below still apply.
 3. If a chat variant exists, port the behavior within its budget using a
    compression donor (find the trim that funds the addition); afterwards run
    the qualifier-loss check from the taxonomy's cross-variant-drift class.
-4. Read each edited payload end-to-end as its own agent would, then run the
-   verification battery.
+4. Run the Completion Checklist below.
 
 ## Workflow: Author A New Payload
 
@@ -142,8 +141,31 @@ the judgment and prior-decision boundaries below still apply.
    reader who can act on it.
 3. If the payload joins an existing family, inherit the shared core
    verbatim and write only the tail.
-4. Self-check the payload against every style rule it declares for itself,
-   then run the verification battery.
+4. Run the Completion Checklist below.
+
+## Completion Checklist
+
+Use this checklist internally within the scope of the request.
+
+- **Read each payload in scope end to end** as its intended agent.
+  Check for contradictions and instructions aimed at the wrong reader.
+  A diff or lint result cannot replace this read.
+- **Check every style rule** the payload sets for itself, including rules
+  a text search cannot verify.
+- **Follow each "see X" pointer.** Confirm the target answers what the
+  pointer promises.
+- **Check audit suggestions** against the whole payload, including its style
+  and size limits, without editing the audited files.
+- **Compare variants when present.** Check that shorter or tool-specific
+  wording preserves conditions, exceptions, and safety limits.
+- **Verify coverage.** Match each applicable check in
+  `references/verification.md` to what you read or ran and its result.
+  Complete any missing checks you can.
+- **Report the evidence** as that reference requires, including what ran,
+  what it showed, what you skipped, and why.
+
+Reuse full reads and checks on unchanged versions. After an edit, reread
+the changed payload in full and repeat the checks the edit affects.
 
 ## Guardrails
 
