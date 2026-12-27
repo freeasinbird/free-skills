@@ -120,9 +120,14 @@ invocation, such as `$standup`, as an unfilled template. When the platform
 offers a tool that renames the current thread, rename it before the survey to
 `<Repository> standup, <Mon D>`, such as `Free-skills standup, Dec 19`. Use the
 repository's name without its owner, with its first letter capitalized, and
-today's local date. When this thread already has a name in that form, leave
-it. Without a rename tool, skip this step. A failed rename doesn't stop the
-standup.
+today's local date. When this thread already has a name in that form, leave it.
+
+On T3 Code, use `t3_thread_list` to check the current title if needed.
+When a rename is due, look up `t3_thread_update` by name. Call it with
+`action` set to `rename` and `title` set to the desired title. Omit
+`threadId` to rename the current thread.
+
+Without a rename tool, skip this step. A failed rename doesn't stop the standup.
 
 ## One Project
 
