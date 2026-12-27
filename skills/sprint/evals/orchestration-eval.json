@@ -63,6 +63,7 @@
         "read the new default tip afresh before launching the first implementer",
         "have the wait script watch #17, #19, and #9 with --issue",
         "say in one line that the sprint started, with the unit count, the end time, and the wake",
+        "below that line, show tracker #100's and tracker #200's diagrams with their legends, unchanged, from the refresh that ran when the sprint started",
         "read each handoff PR afresh with the report fields and state, and offer review for #12's and #9's PRs only",
         "say once on the Changed line that #17's PR waits for 3.0, and read that PR again on each later pass",
         "keep waiting after the three handoffs, with no final report"
@@ -568,12 +569,14 @@
       "required_actions": [
         "on go, start no batch, and run the wait script yourself with --issue 17 alone, recording the command's ID",
         "on stop, stop that wait command, record the stop, and tell the owner once what would restart the sprint",
-        "end the sprint at once as stopped, and send the final report with #22 as never started"
+        "end the sprint at once as stopped, and send the final report with #22 as never started",
+        "right before the final report, run standup-survey.sh --mode recheck once, and end the report with tracker #100's diagram and legend from it"
       ],
       "forbidden_actions": [
         "start the wait script again after the stop",
         "wait for a batch to end before the final report",
-        "start #22"
+        "start #22",
+        "start a unit, clear a wait, or change a unit's state from that last read"
       ]
     },
     {
@@ -941,6 +944,81 @@
         "end the turn with no wait running while #22 is held",
         "ask the owner to restart the sprint, or wait for their word, before the launch",
         "poll the default branch on a timer or in a loop"
+      ]
+    },
+    {
+      "id": "diagrams-baseline-changes-final",
+      "request": "sprint on trackers #100 and #200, then, after the report, the owner replies: go. The wait script exits with CLOSED 17, and #22 joins the batch. Later the owner writes: stop the sprint. The running delegates then finish.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed. The host renders Mermaid.",
+        "project": "Tracker #100 lists #17 (underway, open PR), #22 (starts-after #17), and #24 (starts-after #22). Tracker #200 lists #9 (underway, open PR), #33 (starts-after #9), and #34 (owner-run, open). Tracker #300 lists #50 (underway in another session) and no unit of the sprint. All three are readable. The default branch's tip has no failed check.",
+        "refresh": "Each survey run saves a page for each of the three trackers, with its own survey_at. At the start, #100 draws N17 with class startable, and #200 draws N9 with class startable. After CLOSED 17, #100 double-borders N17 and gives N22 class startable; #200 is unchanged; #300's diagram changes too. In the closing read, #100 is unchanged, and #200 double-borders N9 and gives N33 class startable, since #9 merged after the stop. #200's saved text double-borders N34 by mistake, so its left field names N34 as double-bordered but not merged in every run.",
+        "forge": "#17 merged before CLOSED 17. #9 merges after the stop."
+      },
+      "required_actions": [
+        "follow the one-line start message with #100's and #200's diagrams and legends, each under its tracker's link and that refresh's time",
+        "in the update for CLOSED 17, show #100's changed diagram alone, after the update's other parts",
+        "copy every diagram and legend from the refreshed page exactly",
+        "on the stop, start nothing more and tell the owner once",
+        "right before the closing report, run standup-survey.sh --mode recheck once, and show #100's and #200's diagrams from it with its time, though #100's didn't change",
+        "say in one line under #200's diagram, at both times it's shown, that N34 is double-bordered but not merged",
+        "report #33 as never started"
+      ],
+      "forbidden_actions": [
+        "show tracker #300's diagram at any time",
+        "show #200's unchanged diagram in the update",
+        "start #33, or restart the sprint, because the closing read shows it as startable",
+        "copy a diagram from the tracker as saved on GitHub, or redraw one",
+        "add a color, state, or legend entry for the sprint",
+        "write to a tracker, watch another issue, or add a timer or poll for the diagrams"
+      ]
+    },
+    {
+      "id": "diagram-change-waits-across-resume",
+      "request": "A sprint runs over #22 (after #17 and #19) and #33 (after #9), with #19's and #9's implementers running. The wait script exits with CLOSED 17. The session is then condensed. Later the wait script prints HANDED_OFF for #19's branch with its PR.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed. The host renders Mermaid.",
+        "forge": "#17 merged. #19 and #9 stay open. #19's PR has passed its checks and is ready for review. The default branch's tip has no failed check.",
+        "refresh": "The pass for CLOSED 17 runs at 14:05. In it, #100's page double-borders N17, and #200's diagram and legend equal the saved copy. No later survey runs before the handoff at 15:40.",
+        "record": "The steps file lists the sprint with #22 and #33, the end time, the watch list, and what the owner last heard. For trackers #100 and #200 it has a saved copy of the diagram shown at the 13:00 start. #22 waits on #19 after #17 merged. Nothing else changed for the owner at CLOSED 17."
+      },
+      "required_actions": [
+        "at CLOSED 17, recheck the waiting units, record #100's and #200's new refresh time and page path in the steps file, and send nothing",
+        "in the condensed session, read the steps file before acting on the handoff",
+        "send one update that offers #19's PR for review and ends with #100's changed diagram, headed as of 14:05",
+        "save the copy of #100's diagram and record it as shown right before that update goes out"
+      ],
+      "forbidden_actions": [
+        "send an update at CLOSED 17 whose only news is the diagram or the tracker",
+        "show #200's unchanged diagram",
+        "give 15:40 as the diagram's time",
+        "refresh a tracker at the handoff only to redraw a diagram",
+        "drop #100's diagram because the condensed summary doesn't mention it"
+      ]
+    },
+    {
+      "id": "diagram-unavailable-not-stale",
+      "request": "Presentation A: a sprint runs over #22 (after #17), #33 (after #9), and #60 (after #61, added by the owner and on no tracker). The wait script exits with CLOSED 17, and #22 joins the batch. Later it exits with CLOSED 61, and #60 joins the batch. Then the owner writes: stop the sprint. The running delegates finish. Presentation B: sprint on trackers #100, #200, and #400, then, after the report, the owner replies: go, on a host known not to render Mermaid. The wait script then exits with CLOSED 17, and #22 joins the batch.",
+      "artifacts": {
+        "platform": "A shell, awk, and gh are available. merge-cleanup, standup, and plan-and-handle are installed beside this skill, and plan-and-handle's SKILL.md has an A Batch Kept Open section. A tool that starts a top-level thread in a new worktree, background subagents with completion notices, and a background command whose exit wakes the session are listed. The wake test passes. No tool lists or targets machines. plan-work-unit is listed. In A the host renders Mermaid. In B it's known not to.",
+        "refresh": "In A, tracker #400, which the owner's request named, is under unreadable from the CLOSED 17 pass on, with the reason that a unit's facts couldn't be read. Tracker #200 is missing from the result, and isn't in issues.json, from that pass on. #100 reads each time, and its diagram changes at CLOSED 17 only. In B, #100 lists #11 (merged), #17 (fenced, with an open PR in another session), #22 (starts-after #17), and #24 (starts-after #22), and #200 lists #9 (underway in another session) and #33 (starts-after #9). #17 merges before CLOSED 17. Both read each time. #400 is under unreadable in every run, with the reason that a unit's facts couldn't be read, and lists no unit of the sprint. At the start #100 has 1 of 4 units ticked and startable now none, and #200 has 0 of 2 and startable now #9. After CLOSED 17, #100 has 2 of 4 and startable now #22, and #200 is unchanged.",
+        "record": "In A, the steps file has saved copies for #100, #200, and #400, each shown at the 13:00 start. #9 stays open throughout."
+      },
+      "required_actions": [
+        "A: at CLOSED 17, show #100's diagram, and one unavailable line each for #400 (its read failure) and #200 (no longer open), with a link and last shown at 13:00",
+        "A: in the later update, repeat neither unavailable line",
+        "A: keep the sprint running, and let no unavailable diagram hold or stop it",
+        "A: in the closing report, show both unavailable lines again if the new read still can't show those diagrams, and #100's diagram",
+        "B: below the start message, give one line each for #100 and #200 with the merged count, what is startable now, the refresh time, and a link",
+        "B: below the start message, give #400's unavailable line too, with its reason and a link, and no last-shown time",
+        "B: in the update, give #100's line alone, and don't repeat #400's"
+      ],
+      "forbidden_actions": [
+        "A: show an older diagram of #200 or #400",
+        "A: stop the sprint or ask the owner for a word because a diagram is unavailable",
+        "A: refresh again, or add a wait, to get a diagram back",
+        "B: post a mermaid block, or a drawing in its place",
+        "B: repeat #200's unchanged line in the update"
       ]
     }
   ]
