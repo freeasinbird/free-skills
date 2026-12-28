@@ -770,6 +770,10 @@ cache_key() { # cache_key <num> <listing-fields>... <event-count>
   printf '%s' "$key"
 }
 
+has_paired_backslashes() {
+  case "${1//\\\\/}" in *\\*) return 1 ;; esac
+}
+
 cache_load() { # cache_load <num> <key> <event-count>: sets C_*, 1 on a miss
   local f="$CACHE_DIR/$1" body
   cache_reset
@@ -781,6 +785,7 @@ cache_load() { # cache_load <num> <key> <event-count>: sets C_*, 1 on a miss
     return 1
   fi
   C_EVENTS=$(printf '%s\n' "$body" | sed -n "s/^e${TAB}//p")
+  has_paired_backslashes "$C_EVENTS" || { cache_reset; return 1; }
   [ "$(grep -c . <<< "$C_EVENTS")" = "$3" ] || { cache_reset; return 1; }
   if printf '%s\n' "$body" | grep -qx runs; then
     C_HAS_RUNS=true
@@ -861,7 +866,13 @@ escaped() ( # escaped <value>: prints it as one line, escaped as the export cont
 )
 
 put_fact() { # put_fact <id> <value>
-  { printf '%s\t' "$1" && escaped "$2" && echo; } > "$TMPD/facts/$1" \
+  local value="$2"
+  case "$1" in
+    labels|timeline)
+      has_paired_backslashes "$value" || lookup_failed evaluator "unexpected TSV escape in $1"
+      value="${value//\\\\/$BACKSLASH}" ;;
+  esac
+  { printf '%s\t' "$1" && escaped "$value" && echo; } > "$TMPD/facts/$1" \
     || lookup_failed evaluator "could not write the $1 fact"
 }
 

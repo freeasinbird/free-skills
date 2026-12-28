@@ -28,13 +28,20 @@ implementing agent made the rest.
   needs no evaluator, and losing that record would make filter 4 hand back the
   run's own work.
 
-Two results differ from the old Bash on purpose:
+Three results differ from the old Bash on purpose:
 
 - **Equal times sort by the whole row in byte order.** The old `sort` broke
   ties by the caller's locale.
 - **A malformed PR number or head fails the whole list.** Before, a PR that a
   listing filter excluded first was never checked. The forge doesn't return
   such values.
+- **Labels keep literal backslashes.** The forge's TSV output doubles each
+  backslash. Comparing that text with the landing record could miss an
+  approval or let a handed-back PR through. The adapter decodes the listing
+  and timeline before escaping facts, so cached and fresh reads agree.
+  An unpaired backslash in the cache forces a fresh read. On a live read,
+  the list stops if a label contains a tab, carriage return, or line feed.
+  Those escapes could otherwise match literal text or split a fact into rows.
 
 The old filters and the evaluator agreed on every decision, filter, detail,
 and approval time over 3,600 generated cases.
@@ -42,14 +49,11 @@ and approval time over 3,600 generated cases.
 Two pre-push review rounds shaped the result. The first confirmed six
 defects: three gaps in how `list-ready.sh` checks the evaluator, and three
 guidance sentences that didn't match the scripts. The second confirmed three
-smaller ones, now fixed, and raised two that stay as they are:
+smaller ones and raised the label mismatch. All four are fixed. One finding
+remains unchanged:
 
 - **Impossible dates pass.** A time such as month 99 has the right shape, so
   the evaluator accepts it, as the old filters did. The forge doesn't send one.
-- **A label with a backslash never matches in `list-ready.sh`.** The script's
-  forge read escapes the backslash first, as it did before this change. The
-  list then finds nothing ready. A direct caller that follows the contract
-  isn't affected.
 
 Another project inherits the fact, reason, and operation names. Changing one
 follows the change policy in the contract.

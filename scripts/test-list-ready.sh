@@ -2010,6 +2010,20 @@ while IFS=$'\t' read -r kind v evaluator status _; do
 done < "$SKILL_DIR/export/manifest.tsv"
 if [ "$compared" -gt 0 ]; then ok; else bad "no vector was compared"; fi
 
+vector_fx backslash-approval
+lr --run r1
+relist
+expect_ready 1 "a cached approval keeps its literal backslash"
+expect_calls 0 /timeline "a paired backslash is valid in the cache"
+sed 's/\\\\/\\/g' "$CACHE/1" > "$TMP/damaged" && mv "$TMP/damaged" "$CACHE/1"
+relist
+expect_ready 1 "a damaged backslash escape in the cache is a miss"
+expect_calls 1 /timeline "an unpaired backslash forces a fresh timeline"
+
+pr_set 1 '.labels = [{name:"approve\today"}]'
+relist
+if [ "$RC" -eq 4 ] && [[ "$LAST" == "LOOKUP_FAILED evaluator "* ]]; then ok; else bad "a tab cannot impersonate a literal backslash and t: $LAST"; fi
+
 COPY="$TMP/skill-copy" COMMITTED_SCRIPT="$SCRIPT"
 evaluator_copy() { # evaluator_copy: a fresh copy of the skill, used by the next lists
   rm -rf "$COPY"
