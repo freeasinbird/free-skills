@@ -13,7 +13,7 @@ a scratch workspace outside the repository.
   cleanup, babysitting, red CI and review comments on a PR that was never
   handed back, an approved PR that a filter excludes, rework before a first
   approval, plan-and-handle, and standup.
-- `orchestration-eval.json`: Forty-two cases, each with the owner's
+- `orchestration-eval.json`: Forty-six cases, each with the owner's
   messages, the platform and project state, and the actions it requires or
   forbids.
 
@@ -67,6 +67,14 @@ a scratch workspace outside the repository.
 - `beyond-contract`: Such work becomes an issue, and the label stays.
 - `stale-record`: Follow the owner's word, and report the record's old wording.
 - `other-automation`: A PR assigned to other automation is Not here.
+- `roles-both-standalone`: With no delegation, the owner's request swaps, and
+  the PR they opted out keeps its labels.
+- `roles-cleanup-delegated`: Delegated cleanup changes nothing here, and an
+  agent's request still swaps nothing.
+- `roles-landing-delegated`: Only a released PR is reworked, an idle delegate
+  releases nothing, and an opt-out holds.
+- `roles-both-delegated`: The owner's request swaps only a head the delegate
+  released, and a comment never stands in for the release.
 - `reviewer-round`: A recorded reviewer's round comes before the swap.
 - `missing-lander`: Stop when the record can't be read.
 - `live-batch-here`: A session running a batch finishes it first.

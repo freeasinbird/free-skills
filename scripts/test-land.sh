@@ -13,6 +13,8 @@
 #
 # Set LAND_SCRIPT to test a different copy of the script.
 set -u
+export DELEGATION_SHIM="$(cd "$(dirname "$0")" && pwd)/fixtures/delegation-api.sh"
+export BARE
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SCRIPT="${LAND_SCRIPT:-$ROOT/skills/land-approved-prs/land.sh}"
@@ -201,6 +203,7 @@ for f in "$FIX"/fail-*; do
   [ -f "$FIX/gh-stderr" ] && cat "$FIX/gh-stderr" >&2
   exit 1
 done
+. "$DELEGATION_SHIM" "$BARE" "$@"
 jsonval='' jqval='' prev='' sub='' api='' paginate=''
 for a in "$@"; do
   case "$prev" in
@@ -2435,6 +2438,101 @@ want_rc 2
 want_out 'STOP base-moved'
 want_no_call 'pr merge'
 
+role_blob() {
+  printf 'format 1\ngeneration 3\nlanding %s\ncleanup standalone\n' "$1" | git -C "$SRC" hash-object -w --stdin
+}
+
+delegate_fx() {
+  G "$SRC" push origin "$(role_blob "$1"):refs/land/delegation"
+}
+
+scenario "a delegated landing stops land before it rebases or pushes"
+land_setup behind; delegate_fx 'delegated freeside'; land_fixtures
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP landing-delegated'
+want_out "assigns landing to 'freeside'"
+want_land_untouched "a delegated landing rewrote the head"
+want_no_call 'pr merge'
+
+scenario "a landing the record keeps standalone rebases as before"
+land_setup behind; delegate_fx standalone; land_fixtures
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_out 'STOP rebased'
+want_land_pushed
+
+scenario "a malformed delegation record stops land before it pushes"
+land_setup behind; delegate_fx 'delegated'; land_fixtures
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP bad-delegation'
+want_land_untouched "a malformed record let land rewrite the head"
+
+scenario "a landing delegated during the CI wait stops before the merge"
+land_setup; land_fixtures
+G "$SRC" checkout main
+role_oid=$(role_blob 'delegated freeside')
+checks_fx in_progress null
+DELEGATING="$SCEN/delegating"
+mkdir -p "$DELEGATING"
+{
+  echo '#!/bin/sh'
+  printf 'git -C %q push -q origin %s:refs/land/delegation 2>/dev/null\n' "$SRC" "$role_oid"
+  printf 'cp %q %q\n' "$SCEN/green.json" "$FIX/checks.json"
+} > "$DELEGATING/sleep"
+chmod +x "$DELEGATING/sleep"
+jq '.check_runs[0].status = "completed" | .check_runs[0].conclusion = "success"' "$FIX/checks.json" > "$SCEN/green.json"
+run_sm_with_git_shim "$DELEGATING" "${LAND[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP landing-delegated'
+want_no_call 'pr merge'
+
+scenario "delegation during a default branch switch still stops the merge"
+land_setup; land_fixtures
+G "$SRC" checkout -b trunk main
+role_oid=$(role_blob 'delegated freeside')
+G "$SRC" push origin trunk
+checks_fx in_progress null
+DELEGATING="$SCEN/delegating"
+mkdir -p "$DELEGATING"
+jq '.check_runs[0].status = "completed" | .check_runs[0].conclusion = "success"' "$FIX/checks.json" > "$SCEN/green.json"
+jq '.default_branch = "trunk"' "$FIX/repo.json" > "$SCEN/trunk.json"
+{
+  echo '#!/bin/sh'
+  printf 'git -C %q push -q origin %s:refs/land/delegation 2>/dev/null\n' "$SRC" "$role_oid"
+  printf 'cp %q %q\n' "$SCEN/trunk.json" "$FIX/repo.json"
+  printf 'cp %q %q\n' "$SCEN/green.json" "$FIX/checks.json"
+} > "$DELEGATING/sleep"
+chmod +x "$DELEGATING/sleep"
+run_sm_with_git_shim "$DELEGATING" "${LAND[@]}" --head "$FEAT_OID"
+want_rc 2
+want_out 'STOP landing-delegated'
+want_no_call 'pr merge'
+
+scenario "a landing delegated during a merge retry's backoff is not merged again"
+std_setup; std_fixtures; merge_open_fx
+echo 1 > "$FIX/merge-fails"
+printf '%s\n' "$GRAPHQL_500" > "$FIX/merge-stderr"
+G "$SRC" fetch origin main; G "$SRC" checkout main; G "$SRC" merge --ff-only FETCH_HEAD
+role_oid=$(role_blob 'delegated freeside')
+DELEGATING="$SCEN/delegating"
+mkdir -p "$DELEGATING"
+printf '#!/bin/sh\ngit -C %q push -q origin %s:refs/land/delegation 2>/dev/null\n' "$SRC" "$role_oid" > "$DELEGATING/sleep"
+chmod +x "$DELEGATING/sleep"
+run_sm_with_git_shim "$DELEGATING" merge --pr 83 --repo owner/name --head "$FEAT_OID" --interval 1
+want_rc 2
+want_out 'STOP landing-delegated'
+want_calls 1 'pr merge'
+
+scenario "a delegation record land can't read is a failed lookup, not a standalone one"
+land_setup behind; delegate_fx standalone; land_fixtures
+echo git/blobs > "$FIX/fail-ownership"
+echo 'HTTP 404: blob unavailable' > "$FIX/gh-stderr"
+run_sm "${LAND[@]}" --head "$FEAT_OID"
+want_rc 4
+want_out 'LOOKUP_FAILED delegation'
+want_land_untouched "an unread record let land rewrite the head"
+
 scenario "an ignored file the base starts tracking stops the worktree move"
 land_setup behind; land_fixtures
 G "$WORK" worktree add "$SCEN/feat-wt" feat
@@ -4158,6 +4256,7 @@ mkdir -p "$MCSHIM" "$MCFIX"
   echo "FIX=\"$MCFIX\""
   cat <<'MCEOF'
 echo "$*" >> "$FIX/calls.log"
+. "$DELEGATION_SHIM" "$BARE" "$@"
 sub="" verb="" api="" json="" jqf="" head=false base=false slurp=false prev=""
 for arg in "$@"; do
   case "$prev" in --json) json="$arg" ;; --jq) jqf="$arg" ;; esac

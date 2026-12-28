@@ -211,17 +211,20 @@ Run each suite when its stated trigger applies.
   regression script changed (`./scripts/test-prompt-verification.sh`)
 - Capture validation matrix green when visual-evidence's `capture.mjs`
   changed (`./scripts/test-capture.sh`)
-- Landing engine matrix green when land-approved-prs' `land.sh` changed
-  (`./scripts/test-land.sh`)
+- Landing engine matrix green when land-approved-prs' `land.sh` or
+  merge-cleanup's `delegation-record.sh` changed (`./scripts/test-land.sh`)
 - Readiness-list matrix green when land-approved-prs' `list-ready.sh` or
-  `landing-record.sh` changed (`./scripts/test-list-ready.sh`)
+  `landing-record.sh`, or merge-cleanup's `delegation-record.sh`, changed
+  (`./scripts/test-list-ready.sh`)
 - Landed-since matrix green when land-approved-prs' `landed-since.sh` or
   `landing-record.sh` changed (`./scripts/test-landed-since.sh`)
 - Handed-back-list matrix green when fix-handed-back-prs' `list-handed-back.sh`
-  or `handed-back-lib.sh`, or land-approved-prs' `landing-record.sh`, changed
+  or `handed-back-lib.sh`, land-approved-prs' `landing-record.sh`, or
+  merge-cleanup's `delegation-record.sh` changed
   (`./scripts/test-list-handed-back.sh`)
 - Re-approval matrix green when fix-handed-back-prs' `reapprove.sh` or
-  `handed-back-lib.sh`, or land-approved-prs' `landing-record.sh`, changed
+  `handed-back-lib.sh`, land-approved-prs' `landing-record.sh`, or
+  merge-cleanup's `delegation-record.sh` changed
   (`./scripts/test-reapprove.sh`)
 - Link-skills matrix green when `link-skills.sh` changed
   (`./scripts/test-link-skills.sh`)
@@ -231,22 +234,24 @@ Run each suite when its stated trigger applies.
 - Inventory validation matrix green when merge-cleanup's
   `worktree-inventory.sh` changed
   (`./scripts/test-merge-cleanup-inventory.sh`)
-- Sweep validation matrix green when merge-cleanup's `worktree-sweep.sh`
-  changed (`./scripts/test-merge-cleanup-sweep.sh`)
+- Sweep validation matrix green when merge-cleanup's `worktree-sweep.sh` or
+  `delegation-record.sh` changed (`./scripts/test-merge-cleanup-sweep.sh`)
 - Landing validation matrix green when merge-cleanup's
   `base-landing-plan.sh` changed
   (`./scripts/test-merge-cleanup-landing.sh`)
 - Tracker-listing matrix green when merge-cleanup's `listing-trackers.sh`
   changed (`./scripts/test-merge-cleanup-listing.sh`)
 - Orchestration validation matrix green when merge-cleanup's
-  `merge-cleanup.sh` changed (`./scripts/test-merge-cleanup.sh`)
+  `merge-cleanup.sh` or `delegation-record.sh` changed
+  (`./scripts/test-merge-cleanup.sh`)
 - Refresh validation matrix green when merge-cleanup's
   `tracker-refresh.sh` changed (`./scripts/test-merge-cleanup-refresh.sh`)
 - Write validation matrix green when merge-cleanup's `tracker-write.sh` or
   `tracker-refresh.sh` changed (`./scripts/test-merge-cleanup-write.sh`)
 - Reconcile validation matrix green when merge-cleanup's
-  `tracker-reconcile.sh`, `tracker-write.sh`, `tracker-refresh.sh`, or
-  `reconciliation-ledger.sh` changed
+  `tracker-reconcile.sh`, `tracker-write.sh`, `tracker-refresh.sh`,
+  `reconciliation-ledger.sh`, `delegation-status.sh`, or
+  `delegation-record.sh` changed
   (`./scripts/test-merge-cleanup-reconcile.sh`)
 - Scored-eval runner matrix green when `run-scored-eval.sh` changed
   (`./scripts/test-run-scored-eval.sh`)

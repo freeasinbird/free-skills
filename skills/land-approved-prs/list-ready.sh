@@ -10,6 +10,8 @@
 #   list-ready.sh --repo owner/name --run <id> --pr <num> --pushed <40-hex-oid>...
 #   list-ready.sh --repo owner/name --release <id>
 #   list-ready.sh --repo owner/name --cleaned <num>
+#   list-ready.sh --repo owner/name --transferred <num>
+#   list-ready.sh --repo owner/name --status
 #     [--base-remote NAME]   # override remote resolution for the repository
 #   list-ready.sh --help
 #
@@ -27,8 +29,16 @@
 #             Reads no landing record and makes no forge call, so a batch
 #             whose record broke mid-run can still free its lock.
 # --cleaned   Remove PR <num> from the cleanup-pending file once
-#             merge-cleanup for it has finished. Needs no lock, reads
-#             nothing from the forge, and lists nothing.
+#             merge-cleanup for it has finished. Needs no lock and lists
+#             nothing. While cleanup is delegated it stops
+#             cleanup-delegated, since no standalone cleanup finished.
+# --transferred
+#             Remove PR <num> from the cleanup-pending file because the
+#             delegate took over its cleanup. The proof is the delegate's
+#             transfer record for that merged PR; without a current one it
+#             stops transfer-missing or transfer-stale and keeps the entry.
+# --status    Print who owns landing and cleanup, the lock, and the merged
+#             PRs awaiting cleanup. Takes, refreshes, and changes nothing.
 #
 # land.sh appends each PR it merges to
 # <git-common-dir>/land-approved-prs/cleanup-pending, and every list
@@ -42,6 +52,17 @@
 # PR in progress, whose committer date is the heartbeat. A lock held by
 # another run, fresh or stale, is reported and never taken over.
 #
+# The forge's refs/land/delegation says whether the owner assigned landing
+# or cleanup to a delegate; the merge-cleanup skill's references/delegation.md
+# defines it. While landing is delegated, --run and --pushed stop
+# landing-delegated before they touch the lock, and --run reads the record
+# again after its scan, right before it takes or refreshes the lock. A
+# malformed record stops
+# bad-delegation, and a failed read is LOOKUP_FAILED delegation. --release
+# reads no record, so a batch the assignment interrupts frees its own lock.
+# OK list and OK status carry "delegation_format", "generation", "landing",
+# and "cleanup".
+#
 # A relist reuses an unchanged PR's timeline and CI-run reads from earlier
 # lists in the same run. One batched read per list fetches every candidate's
 # review threads and its count of label and force-push events; a change to
@@ -51,7 +72,7 @@
 # goes when the lock is released.
 #
 # Last line on stdout is the machine-readable result:
-#   OK <list|pushed|release|cleaned> <json>
+#   OK <list|pushed|release|cleaned|transferred|status> <json>
 #   STOP <guard> <json>          a guard fired; the guard names are stable
 #   LOOKUP_FAILED <what> <json>  a read failed; unknown is not absence; a
 #                                failed forge read or git fetch adds
@@ -62,7 +83,7 @@
 # (GitHub CLI) not found on PATH.
 set -u
 
-REPO="" RUN="" RELEASE="" CLEANED="" ORDER="" BASE_REMOTE_OPT="" PUSH_PR="" PUSHED=()
+REPO="" RUN="" RELEASE="" CLEANED="" TRANSFERRED="" ORDER="" BASE_REMOTE_OPT="" PUSH_PR="" PUSHED=() STATUS=false
 
 usage() {
   sed -n '2,/^set -u$/p' "$0" | sed '$d' >&2
@@ -78,7 +99,8 @@ esac
 while [ $# -gt 0 ]; do
   opt="$1"
   case "$opt" in
-    --repo|--run|--release|--cleaned|--order|--pr|--pushed|--base-remote) ;;
+    --status) STATUS=true; shift; continue ;;
+    --repo|--run|--release|--cleaned|--transferred|--order|--pr|--pushed|--base-remote) ;;
     *) die_usage "unknown option: $opt" ;;
   esac
   [ $# -ge 2 ] || die_usage "$opt requires a value"
@@ -88,6 +110,7 @@ while [ $# -gt 0 ]; do
     --run) RUN="$val" ;;
     --release) RELEASE="$val" ;;
     --cleaned) CLEANED="$val" ;;
+    --transferred) TRANSFERRED="$val" ;;
     --order) ORDER="$val" ;;
     --pr) PUSH_PR="$val" ;;
     --pushed) PUSHED+=("$(printf '%s' "$val" | tr 'A-F' 'a-f')") ;;
@@ -101,12 +124,21 @@ case "$REPO" in
   *) die_usage "--repo must be owner/name" ;;
 esac
 if [ -n "$RUN" ] && [ -n "$RELEASE" ]; then die_usage "--run and --release are exclusive"; fi
-if [ -n "$CLEANED" ]; then
+for opt in cleaned transferred; do
+  if [ "$opt" = cleaned ]; then val="$CLEANED"; else val="$TRANSFERRED"; fi
+  [ -n "$val" ] || continue
   [ -z "$RUN$RELEASE$ORDER$PUSH_PR" ] && [ "${#PUSHED[@]}" -eq 0 ] \
-    || die_usage "--cleaned takes no --run, --release, --order, --pr, or --pushed"
-  case "$CLEANED" in 0*|*[!0-9]*) die_usage "--cleaned must be a PR number without leading zeros" ;; esac
+    || die_usage "--$opt takes no --run, --release, --order, --pr, or --pushed"
+  case "$val" in 0*|*[!0-9]*) die_usage "--$opt must be a PR number without leading zeros" ;; esac
+done
+if [ -n "$CLEANED" ] && [ -n "$TRANSFERRED" ]; then die_usage "--cleaned and --transferred are exclusive"; fi
+if [ "$STATUS" = true ]; then
+  [ -z "$RUN$RELEASE$CLEANED$TRANSFERRED$ORDER$PUSH_PR" ] && [ "${#PUSHED[@]}" -eq 0 ] \
+    || die_usage "--status takes no --run, --release, --cleaned, --transferred, --order, --pr, or --pushed"
+else
+  [ -n "$RUN$RELEASE$CLEANED$TRANSFERRED" ] \
+    || die_usage "one of --run, --release, --cleaned, --transferred, or --status is required"
 fi
-[ -n "$RUN$RELEASE$CLEANED" ] || die_usage "one of --run, --release, or --cleaned is required"
 # A run id lands in a ref's commit message and a file name, so it gets the
 # narrowest shape that still holds a host-and-time id.
 for id in "$RUN" "$RELEASE"; do
@@ -273,22 +305,6 @@ GIT_COMMON=$(git rev-parse --git-common-dir 2>/dev/null) \
   || stop not-a-repo "run from a checkout of $REPO"
 GIT_COMMON=$(cd "$GIT_COMMON" && pwd -P)
 CLEANUP_FILE="$GIT_COMMON/land-approved-prs/cleanup-pending"
-
-if [ -n "$CLEANED" ]; then
-  removed=false
-  if [ -f "$CLEANUP_FILE" ]; then
-    grep -qxF -- "$CLEANED" "$CLEANUP_FILE" && removed=true
-    # A temporary file in the same directory, so the mv replaces the file
-    # in one step and a killed run leaves the old list whole.
-    tmp=$(mktemp "$CLEANUP_FILE.XXXXXX") || lookup_failed cleanup-pending "mktemp failed"
-    { grep -vxF -- "$CLEANED" "$CLEANUP_FILE" > "$tmp"; [ $? -le 1 ]; } \
-      && mv -f -- "$tmp" "$CLEANUP_FILE" \
-      || { rm -f -- "$tmp"; lookup_failed cleanup-pending "could not rewrite $CLEANUP_FILE"; }
-  fi
-  echo "cleanup pending: PR $CLEANED $([ "$removed" = true ] && echo removed || echo was not listed)"
-  echo "OK cleaned {\"pr\":$CLEANED,\"removed\":$removed}"
-  exit 0
-fi
 
 # Whether a URL names the repository: it ends in /owner/name or
 # :owner/name, ignoring case, a trailing slash, and .git.
@@ -469,6 +485,99 @@ if [ -n "$RELEASE" ]; then
   exit 0
 fi
 
+DELEGATION_HELPER="$(cd "$(dirname "$0")/.." && pwd)/merge-cleanup/delegation-record.sh"
+[ -r "$DELEGATION_HELPER" ] \
+  || lookup_failed delegation "$DELEGATION_HELPER is missing; install or update merge-cleanup beside this skill"
+# shellcheck source=../merge-cleanup/delegation-record.sh
+. "$DELEGATION_HELPER"
+
+# Merged PRs whose merge-cleanup hasn't finished, oldest first. Anything
+# that isn't a PR number is skipped rather than trusted into the JSON.
+pending_cleanup() { # sets cleanup_json
+  local num listed seen=","
+  cleanup_json=""
+  if [ -f "$CLEANUP_FILE" ]; then
+    listed=$(cat -- "$CLEANUP_FILE" 2>/dev/null) \
+      || lookup_failed cleanup-pending "could not read $CLEANUP_FILE"
+    while IFS= read -r num; do
+      case "$num" in ''|0*|*[!0-9]*) continue ;; esac
+      case "$seen" in *",$num,"*) continue ;; esac
+      seen+="$num,"
+      cleanup_json+=",$num"
+    done <<< "$listed"
+  fi
+  if [ -n "$cleanup_json" ]; then
+    echo "cleanup pending: #$(printf '%s' "${cleanup_json#,}" | sed 's/,/, #/g')"
+  else
+    echo "cleanup pending: (none)"
+  fi
+}
+
+# --- status mode ----------------------------------------------------------
+
+if [ "$STATUS" = true ]; then
+  read_delegation_record "$REPO" gh_read api
+  read_lock
+  delegation_summary
+  if [ -n "$LOCK_OID" ]; then
+    echo "lock: held $LOCK_REF by run $LOCK_RUN on $LOCK_HOST (heartbeat $LOCK_AGE minutes ago, PR ${LOCK_PR:-none})"
+    lock_json="\"held\",$(lock_fields)"
+  else
+    echo "lock: absent $LOCK_REF"
+    lock_json='"absent"'
+  fi
+  pending_cleanup
+  echo "OK status {$(delegation_fields),\"lock\":$lock_json,\"cleanup_pending\":[${cleanup_json#,}]}"
+  exit 0
+fi
+
+# --- pending-cleanup modes --------------------------------------------------
+
+drop_pending() { # drop_pending <pr>: sets removed
+  local tmp
+  removed=false
+  if [ -f "$CLEANUP_FILE" ]; then
+    grep -qxF -- "$1" "$CLEANUP_FILE" && removed=true
+    # A temporary file in the same directory, so the mv replaces the file
+    # in one step and a killed run leaves the old list whole.
+    tmp=$(mktemp "$CLEANUP_FILE.XXXXXX") || lookup_failed cleanup-pending "mktemp failed"
+    { grep -vxF -- "$1" "$CLEANUP_FILE" > "$tmp"; [ $? -le 1 ]; } \
+      && mv -f -- "$tmp" "$CLEANUP_FILE" \
+      || { rm -f -- "$tmp"; lookup_failed cleanup-pending "could not rewrite $CLEANUP_FILE"; }
+  fi
+  echo "cleanup pending: PR $1 $([ "$removed" = true ] && echo removed || echo was not listed)"
+}
+
+if [ -n "$CLEANED" ]; then
+  read_delegation_record "$REPO" gh_read api
+  [ "$DELEGATION_CLEANUP" = standalone ] \
+    || stop cleanup-delegated "$DELEGATION_REF assigns cleanup to '$DELEGATION_CLEANUP_TO'; PR $CLEANED stays pending until --transferred finds the delegate's transfer record"
+  drop_pending "$CLEANED"
+  echo "OK cleaned {\"pr\":$CLEANED,\"removed\":$removed}"
+  exit 0
+fi
+
+if [ -n "$TRANSFERRED" ]; then
+  read_delegation_record "$REPO" gh_read api
+  facts=$(gh_read pr view "$TRANSFERRED" --repo "$REPO" --json state,headRefOid \
+    --jq '[.state, .headRefOid] | @tsv') \
+    || lookup_failed pr-view "could not read PR $TRANSFERRED"
+  IFS=$'\t' read -r state head <<< "$facts"
+  case "$head" in *[!0-9a-f]*|'') lookup_failed pr-view "PR $TRANSFERRED reported head '$head'" ;; esac
+  read_transfer_record "$REMOTE" cleanup "$TRANSFERRED" "$head"
+  if [ "$TRANSFER_STATE" = current ] && [ "$state" != MERGED ]; then
+    TRANSFER_STATE=stale TRANSFER_DETAIL="the transfer record names PR $TRANSFERRED, which reads $state, not MERGED"
+  fi
+  case "$TRANSFER_STATE" in
+    current) ;;
+    missing) stop transfer-missing "no transfer record says a delegate took over PR $TRANSFERRED's cleanup; it stays pending" ;;
+    *) stop transfer-stale "$TRANSFER_DETAIL; PR $TRANSFERRED stays pending" ;;
+  esac
+  drop_pending "$TRANSFERRED"
+  echo "OK transferred {\"pr\":$TRANSFERRED,\"removed\":$removed}"
+  exit 0
+fi
+
 DEFAULT=$(gh_read api "repos/$REPO" --jq .default_branch) \
   || lookup_failed repo "could not read $REPO's default branch"
 [ -n "$DEFAULT" ] || lookup_failed repo "$REPO reported no default branch"
@@ -481,6 +590,12 @@ LANDING_RECORD_HELPER="$(cd "$(dirname "$0")" && pwd)/landing-record.sh"
 # shellcheck source=landing-record.sh
 . "$LANDING_RECORD_HELPER"
 read_landing_record "refs/remotes/$REMOTE/$DEFAULT" "$DEFAULT"
+require_landing_here() {
+  read_delegation_record "$REPO" gh_read api
+  [ "$DELEGATION_LANDING" = standalone ] \
+    || stop landing-delegated "$DELEGATION_REF assigns landing to '$DELEGATION_LANDING_TO'; nothing was listed or recorded, and the lock was not taken or refreshed"
+}
+require_landing_here
 
 # Repository roles from lowest to highest. The approval label counts when
 # its actor's role is at or above the recorded Approver permission.
@@ -901,6 +1016,7 @@ fi
 
 FIRST=$(awk -F'\t' 'NR == 1 { print $2 }' "$TMPD/final")
 if [ -n "$FIRST" ]; then
+  require_landing_here
   hold_lock "$FIRST"
 else
   release_lock "$RUN"
@@ -923,20 +1039,6 @@ while IFS=$'\t' read -r num filter detail; do
 done < <(sort -t $'\t' -k1,1n "$TMPD/excluded")
 [ -n "$excluded_json" ] || echo "  (none)"
 echo "lock: $LOCK_STATE $LOCK_REF for run $RUN${FIRST:+ (PR $FIRST)}"
-# Merged PRs whose merge-cleanup hasn't finished, oldest first. Anything
-# that isn't a PR number is skipped rather than trusted into the JSON.
-cleanup_json="" cleanup_seen=","
-if [ -f "$CLEANUP_FILE" ]; then
-  while IFS= read -r num; do
-    case "$num" in ''|0*|*[!0-9]*) continue ;; esac
-    case "$cleanup_seen" in *",$num,"*) continue ;; esac
-    cleanup_seen+="$num,"
-    cleanup_json+=",$num"
-  done < "$CLEANUP_FILE"
-fi
-if [ -n "$cleanup_json" ]; then
-  echo "cleanup pending: #$(printf '%s' "${cleanup_json#,}" | sed 's/,/, #/g')"
-else
-  echo "cleanup pending: (none)"
-fi
-echo "OK list {\"run\":\"$RUN\",\"lock\":\"$LOCK_STATE\",\"ready\":[${ready_json#,}],\"excluded\":[${excluded_json#,}],\"cleanup_pending\":[${cleanup_json#,}]}"
+delegation_summary
+pending_cleanup
+echo "OK list {\"run\":\"$RUN\",\"lock\":\"$LOCK_STATE\",\"ready\":[${ready_json#,}],\"excluded\":[${excluded_json#,}],\"cleanup_pending\":[${cleanup_json#,}],$(delegation_fields)}"

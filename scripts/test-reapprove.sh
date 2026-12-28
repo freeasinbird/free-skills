@@ -9,6 +9,8 @@
 #
 # Set REAPPROVE_SCRIPT to test a different copy of the script.
 set -u
+export DELEGATION_SHIM="$(cd "$(dirname "$0")" && pwd)/fixtures/delegation-api.sh"
+export WORK
 
 SCRIPT="${REAPPROVE_SCRIPT:-$(cd "$(dirname "$0")/.." && pwd)/skills/fix-handed-back-prs/reapprove.sh}"
 [ -f "$SCRIPT" ] || { echo "not found: $SCRIPT" >&2; exit 1; }
@@ -57,6 +59,19 @@ new_remote() { # new_remote <name> [record]
 new_remote base
 MAIN_WORK="$WORK"
 
+roles_remote() { # roles_remote <name> <landing> <cleanup>: a clone with that delegation record
+  new_remote "$1"
+  local srv="$TMP/$1/srv/owner/name.git" oid
+  oid=$(printf 'format 1\ngeneration 3\nlanding %s\ncleanup %s\n' "$2" "$3" | git -C "$srv" hash-object -w --stdin)
+  git -C "$srv" update-ref refs/land/delegation "$oid"
+}
+release() { # release <name> [head] [generation]: the delegate releases PR 1 for repair
+  local srv="$TMP/$1/srv/owner/name.git" c
+  c=$(printf 'land transfer\n\nformat: 1\nrole: landing\npr: 1\nhead: %s\ngeneration: %s\nto: standalone\n' "${2:-$H1}" "${3:-3}" \
+    | git -C "$srv" commit-tree "$(git -C "$srv" mktree < /dev/null)")
+  git -C "$srv" update-ref refs/land/transfer/landing/1 "$c"
+}
+
 cat > "$SHIMD/sleep" <<'SHIMEOF'
 #!/bin/bash
 echo "sleep $*" >> "$FIX/calls.log"
@@ -64,6 +79,7 @@ SHIMEOF
 cat > "$SHIMD/gh" <<'SHIMEOF'
 #!/bin/bash
 echo "$*" >> "$FIX/calls.log"
+. "$DELEGATION_SHIM" "$WORK/../srv/owner/name.git" "$@"
 count() { echo x >> "$FIX/n-$1"; N=$(wc -l < "$FIX/n-$1" | tr -d ' '); }
 mutate() { jq "$1" "$FIX/prs.json" > "$FIX/prs.tmp" && mv "$FIX/prs.tmp" "$FIX/prs.json"; }
 sub='' verb='' api='' jqval='' prev='' num='' remove='' add=''
@@ -91,6 +107,7 @@ case "$sub:$verb:$api" in
     case "$mode" in ok|lost-reply|drop-only) mutate "$drop" ;; esac
     case "$mode" in ok|lost-reply|add-only) mutate "$put" ;; esac
     [ ! -f "$FIX/edit-$N.jq" ] || mutate "$(cat "$FIX/edit-$N.jq")"
+    [ ! -f "$FIX/edit-$N.sh" ] || bash "$FIX/edit-$N.sh" >/dev/null 2>&1
     [ "$mode" = ok ] && exit 0
     echo "gh: edit refused" >&2; exit 1 ;;
   pr:view:*)
@@ -110,6 +127,7 @@ case "$sub:$verb:$api" in
   api::*/check-runs*)
     count checks
     [ ! -f "$FIX/checks-$N.jq" ] || mutate "$(cat "$FIX/checks-$N.jq")"
+    [ ! -f "$FIX/checks-$N.sh" ] || bash "$FIX/checks-$N.sh" >/dev/null 2>&1
     fixture="$FIX/checks.json"; [ ! -f "$FIX/checks-$N.json" ] || fixture="$FIX/checks-$N.json" ;;
   api::*/status*) fixture="$FIX/status.json" ;;
   api::*/collaborators/*/permission*)
@@ -393,6 +411,65 @@ new_case; checks checks.json '["queued",null,"check"]'
 echo "map(.headRefOid = \"$H2\")" > "$FIX/checks-1.jq"
 ra --pending-ok; refused changed "--pending-ok still rereads before the edit"
 
+# --- delegated roles ---
+
+n=0
+for landing in standalone 'delegated freeside'; do
+  for cleanup in standalone 'delegated freeside'; do
+    n=$((n + 1)); roles="landing $landing, cleanup $cleanup"
+    roles_remote "roles$n" "$landing" "$cleanup"; roles_work="$WORK"
+    [ "$landing" = standalone ] || release "roles$n"
+    in_roles() { new_case; WORK="$roles_work"; }
+    in_roles; echo '{"login":"bot1"}' > "$FIX/user.json"; role bot1 triage
+    ra; refused actor-role "$roles: an account below the permission"
+    in_roles; pr_set ".headRefOid = \"$H2\""
+    ra; refused head-mismatch "$roles: the head isn't the verified one"
+    in_roles; ra; expect_result "OK reapproved" 0 "$roles: a releasable PR"
+    expect_edits 1 "$roles: one edit"
+  done
+done
+
+roles_remote slot 'delegated freeside' standalone; slot_work="$WORK"
+SLOT_SRV="$TMP/slot/srv/owner/name.git"
+in_slot() { new_case; WORK="$slot_work"; }
+in_slot; ra; refused repair-slot-held "the delegate released nothing"
+release slot "$H2"; in_slot; ra; refused transfer-stale "a release of another head"
+release slot "$H1" 2; in_slot; ra; refused transfer-stale "a release from another generation"
+release slot; in_slot; pr_set '.labels = []'
+ra; refused no-hand-back-label "a released slot stands in for no hand-back"
+
+during() { # during <desc> <command>: the command runs with the second checks read
+  release slot; in_slot
+  printf '%s\n' "$2" > "$FIX/checks-2.sh"
+  ra; refused changed "$1"
+}
+during "the delegate takes the slot back during the checks" \
+  "git -C '$SLOT_SRV' update-ref -d refs/land/transfer/landing/1"
+other=$(printf 'land transfer\n\nformat: 1\nrole: landing\npr: 1\nhead: %s\ngeneration: 3\nto: standalone\n' "$H1" \
+  | GIT_COMMITTER_DATE='2026-01-01T00:00:00Z' git -C "$SLOT_SRV" commit-tree "$(git -C "$SLOT_SRV" mktree < /dev/null)")
+during "the slot is taken back and released again during the checks" \
+  "git -C '$SLOT_SRV' update-ref refs/land/transfer/landing/1 $other"
+release slot; in_slot
+echo "git -C '$SLOT_SRV' update-ref -d refs/land/transfer/landing/1" > "$FIX/edit-1.sh"
+ra; expect_result "OK reapproved" 0 "the delegate takes the slot back once the approval is on"
+expect_edits 1 "and nothing is undone"
+
+roles_remote late standalone standalone; late_work="$WORK"
+new_case; WORK="$late_work"
+new_role=$(printf 'format 1\ngeneration 4\nlanding delegated freeside\ncleanup standalone\n' | git -C "$TMP/late/srv/owner/name.git" hash-object -w --stdin)
+echo "git -C '$TMP/late/srv/owner/name.git' update-ref refs/land/delegation $new_role" > "$FIX/checks-2.sh"
+ra; refused changed "landing is delegated during the checks"
+new_case; WORK="$late_work"; ra; refused repair-slot-held "and the next run holds"
+roles_remote switched standalone standalone; switched_work="$WORK"
+git -C "$TMP/switched/seed" checkout -q -b trunk
+git -C "$TMP/switched/seed" push -q "$TMP/switched/srv/owner/name.git" trunk
+new_case; WORK="$switched_work"
+echo "echo '{\"default_branch\":\"trunk\"}' > '$FIX/repo.json'" > "$FIX/checks-2.sh"
+echo "git -C '$TMP/switched/srv/owner/name.git' update-ref refs/land/delegation $(printf 'format 1\ngeneration 4\nlanding standalone\ncleanup standalone\n' | git -C "$TMP/switched/srv/owner/name.git" hash-object -w --stdin)" >> "$FIX/checks-2.sh"
+ra; refused changed "a generation change during a default branch switch still stops the swap"
+roles_remote unread 'delegated Freeside' standalone; bad_work="$WORK"
+new_case; WORK="$bad_work"; ra; refused bad-delegation "a delegation record with a bad name"
+
 # --- failed reads ---
 
 for what in collaborators:permission user:actor check-runs:check-runs /status:commit-status timeline:timeline; do
@@ -408,6 +485,12 @@ mkdir -p "$TMP/bare/fix-handed-back-prs"; cp "$SCRIPT" "$TMP/bare/fix-handed-bac
 new_case
 (cd "$WORK" && PATH="$SHIMD:$PATH" bash "$TMP/bare/fix-handed-back-prs/reapprove.sh" --repo owner/name --pr 1 --head "$H1") > "$TMP/out" 2>/dev/null
 RC=$?; LAST=$(tail -n 1 "$TMP/out"); unread lib "the shared library is missing"
+skills="$(cd "$(dirname "$SCRIPT")/.." && pwd -P)"
+cp "$skills/fix-handed-back-prs/handed-back-lib.sh" "$TMP/bare/fix-handed-back-prs/"
+cp -R "$skills/land-approved-prs" "$TMP/bare/land-approved-prs"
+new_case
+(cd "$WORK" && PATH="$SHIMD:$PATH" bash "$TMP/bare/fix-handed-back-prs/reapprove.sh" --repo owner/name --pr 1 --head "$H1") > "$TMP/out" 2>/dev/null
+RC=$?; LAST=$(tail -n 1 "$TMP/out"); unread delegation "merge-cleanup's reader is missing"
 
 # --- after the edit ---
 

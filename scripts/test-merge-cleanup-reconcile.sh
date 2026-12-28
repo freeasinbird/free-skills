@@ -189,6 +189,13 @@ case "$path" in
     [ "$t" != fail ] || { echo "HTTP 502" >&2; exit 1; }
     echo "$t"; exit ;;
   repos/*/commits/*) exit 1 ;;
+  repos/acme/app/git/matching-refs/land/delegation)
+    [ ! -f "$FIX/ref-fails" ] || { echo "HTTP 502" >&2; exit 1; }
+    if [ -f "$FIX/refs" ]; then cat "$FIX/refs"
+    elif [ -f "$FIX/delegation" ]; then
+      echo '[{"ref":"refs/land/delegation","object":{"type":"blob","sha":"dddddddddddddddddddddddddddddddddddddddd"}}]'
+    else echo '[]'; fi | jq -r "$jqf"; exit ;;
+  repos/acme/app/git/blobs/dddddddddddddddddddddddddddddddddddddddd) exec cat "$FIX/delegation" ;;
 esac
 if [ "$sub" = issue ]; then
   r="${repo#*/}"
@@ -394,6 +401,52 @@ plan "policy|$A|complete|initial" "plan|#1|write|$IN"
     --plan plan --trace - </dev/null >"$TMP/out" 2>"$TMP/err" )
 RC=$? OUT="$TMP/out" ERR="$TMP/err" TRACE="$TMP/-"
 want_rc 0; want_result complete; want_ledger_ok
+
+refuses_owner() {
+  want_rc 3; want_writes 0; want_no_trace; want_err "$1"
+  [ -s "$OUT" ] && bad "printed to stdout: $(cat "$OUT")" || ok
+  grep -q '^issue ' "$FIX/calls.log" && bad "a tracker was read: $(cat "$FIX/calls.log")" || ok
+}
+
+CASE="landing alone delegated: reconciliation runs"
+stale 1; tips "$A"
+plan "policy|$A|complete|initial" "plan|#1|write|$IN"
+printf 'format 1\ngeneration 3\nlanding delegated freeside\ncleanup standalone\n' >"$FIX/delegation"
+go
+want_rc 0; want_result complete; want_writes 1; want_ledger_ok
+
+CASE="cleanup delegated: no tracker write"
+stale 1
+printf 'format 1\ngeneration 3\nlanding standalone\ncleanup delegated freeside\n' >"$FIX/delegation"
+go
+refuses_owner "STOP cleanup-delegated"
+
+CASE="a prefix neighbor cannot hide the real assignment"
+echo '[{"ref":"refs/land/delegation-old"},{"ref":"refs/land/delegation","object":{"type":"blob","sha":"dddddddddddddddddddddddddddddddddddddddd"}}]' >"$FIX/refs"
+go
+refuses_owner "STOP cleanup-delegated"
+rm -f "$FIX/refs"
+
+CASE="malformed delegation record: no tracker write"
+printf 'format 2\n' >"$FIX/delegation"
+go
+refuses_owner "STOP bad-delegation"
+
+CASE="a malformed ref listing cannot establish absence"
+echo '[{}]' >"$FIX/refs"
+go
+refuses_owner "LOOKUP_FAILED delegation"
+CASE="a listed delegation blob cannot be read"
+echo '[{"ref":"refs/land/delegation","object":{"type":"blob","sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}}]' >"$FIX/refs"
+go
+refuses_owner "LOOKUP_FAILED delegation"
+rm -f "$FIX/refs"
+
+CASE="unread delegation record: no tracker write"
+rm -f "$FIX/delegation"; : >"$FIX/ref-fails"
+go
+refuses_owner "LOOKUP_FAILED delegation"
+rm -f "$FIX/ref-fails"
 
 CASE="absent policy records only final"
 tips "$A"

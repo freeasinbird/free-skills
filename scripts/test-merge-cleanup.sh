@@ -12,6 +12,8 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+export DELEGATION_SHIM="$ROOT/scripts/fixtures/delegation-api.sh"
+export ORIGIN
 SCRIPT="${MERGE_CLEANUP_SCRIPT:-$ROOT/skills/merge-cleanup/merge-cleanup.sh}"
 [ -x "$SCRIPT" ] || { echo "not executable: $SCRIPT" >&2; exit 1; }
 REAL_GIT=$(command -v git)
@@ -91,6 +93,8 @@ cat >"$SHIMD/gh" <<'GH'
 #!/usr/bin/env bash
 set -u
 echo "$*" >>"$FIX/calls.log"
+case "$*" in *'/git/matching-refs/'*) [ ! -f "$FIX/ref-fails" ] || exit 1 ;; esac
+. "$DELEGATION_SHIM" "$ORIGIN" "$@"
 [ "${GH_FAIL_PR:-}" != 1 ] || {
   case " $* " in *" pr view "*"headRefName"*) exit 1 ;; esac
 }
@@ -271,6 +275,84 @@ if grep -q -- 'pr view 7 --repo=github.invalid/acme/repo' "$FIX/calls.log" \
 else
   bad "forge calls did not preserve the explicitly pinned host"
 fi
+
+delegate_with() {
+  setup_same merge
+  RUN_REPO=acme/repo; HEAD_REMOTE_ARG="--head-remote origin"
+  local oid
+  oid=$(printf "$1" | git -C "$SEED" hash-object -w --stdin)
+  git -C "$SEED" push -q origin "$oid:refs/land/delegation"
+}
+all_refs() { git --git-dir="$ORIGIN" show-ref; git -C "$WORK" show-ref; git -C "$WORK" symbolic-ref HEAD; }
+want_untouched() {
+  [ "$REFS_BEFORE" = "$(all_refs)" ] && ok || bad "a refused cleanup changed a ref"
+  grep -q '^pr edit' "$FIX/calls.log" && bad "a refused cleanup retargeted a PR" || ok
+}
+refuses_record() {
+  SCENARIO="delegation record: $1"
+  delegate_with "$3"
+  printf '[{"number":9}]\n' >"$FIX/stacked.json"
+  REFS_BEFORE=$(all_refs)
+  run_cleanup
+  want_rc 2; want_out "STOP $2 "; want_untouched
+}
+accepts_record() {
+  SCENARIO="delegation record: $1"
+  delegate_with "$2"
+  run_cleanup
+  want_rc 0; want_no_ref "$ORIGIN" refs/heads/feature
+}
+accepts_record "both standalone, with a comment, a blank line, and no final newline" \
+  '# rolled back\n\nformat 1\ngeneration 4\nlanding standalone\ncleanup standalone'
+accepts_record "landing alone delegated" \
+  'format 1\ngeneration 3\nlanding delegated freeside\ncleanup standalone\n'
+refuses_record "cleanup alone delegated" cleanup-delegated \
+  'format 1\ngeneration 3\nlanding standalone\ncleanup delegated freeside\n'
+refuses_record "both delegated" cleanup-delegated \
+  'cleanup delegated a-1\nlanding delegated a-1\ngeneration 3\nformat 1\n'
+STANDALONE='generation 3\nlanding standalone\ncleanup standalone\n'
+refuses_record "unknown format" bad-delegation "format 2\n$STANDALONE"
+refuses_record "unknown key" bad-delegation "format 1\n${STANDALONE}sweep standalone\n"
+refuses_record "unknown role" bad-delegation \
+  'format 1\ngeneration 3\nlanding standalone\ncleanup paused\n'
+refuses_record "unnamed delegate" bad-delegation \
+  'format 1\ngeneration 3\nlanding standalone\ncleanup delegated\n'
+refuses_record "uppercase delegate" bad-delegation \
+  'format 1\ngeneration 3\nlanding standalone\ncleanup delegated Freeside\n'
+refuses_record "generation zero" bad-delegation \
+  'format 1\ngeneration 0\nlanding standalone\ncleanup standalone\n'
+refuses_record "repeated line" bad-delegation "format 1\n${STANDALONE}cleanup standalone\n"
+refuses_record "missing line" bad-delegation 'format 1\ngeneration 3\nlanding standalone\n'
+refuses_record "empty blob" bad-delegation ''
+refuses_record "carriage return" bad-delegation "format 1\r\n$STANDALONE"
+refuses_record "NUL byte" bad-delegation "format 1\n${STANDALONE}#\\0\n"
+
+SCENARIO="delegation record: a commit instead of a blob"
+setup_same merge
+RUN_REPO=acme/repo; HEAD_REMOTE_ARG="--head-remote origin"
+git -C "$SEED" push -q origin HEAD:refs/land/delegation
+REFS_BEFORE=$(all_refs)
+run_cleanup
+want_rc 2; want_out 'STOP bad-delegation '; want_untouched
+
+SCENARIO="delegation record: unread on the remote, not absent"
+delegate_with "format 1\n$STANDALONE"
+touch "$FIX/ref-fails"
+REFS_BEFORE=$(all_refs)
+run_cleanup
+rm -f "$FIX/ref-fails"
+want_rc 4; want_out 'LOOKUP_FAILED delegation '; want_untouched
+
+SCENARIO="delegation record: applies even to a PR targeting a release branch"
+delegate_with 'format 1\ngeneration 3\nlanding standalone\ncleanup delegated freeside\n'
+git -C "$SEED" branch release HEAD^
+git -C "$SEED" push -q origin release
+git -C "$WORK" fetch -q origin
+git -C "$WORK" branch release origin/release
+jq '.baseRefName = "release"' "$FIX/pr.json" >"$FIX/pr.tmp" && mv "$FIX/pr.tmp" "$FIX/pr.json"
+REFS_BEFORE=$(all_refs)
+run_cleanup
+want_rc 2; want_out 'STOP cleanup-delegated '; want_untouched
 
 SCENARIO="dirty preflight preserves refs"
 setup_same merge
@@ -1129,6 +1211,7 @@ RUN_REPO=acme/repo; HEAD_REMOTE_ARG="--head-remote head"
 run_cleanup
 rm "$SHIMD/git"
 unset SHIM_ORIGIN SHIM_OTHER
+[ -e "$FIX/url-rewrite-raced" ] && ok || bad "the head URL race did not run"
 want_rc 0
 want_no_ref "$ORIGIN" refs/heads/feature
 want_ref "$OTHER" refs/heads/feature

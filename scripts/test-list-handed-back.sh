@@ -13,6 +13,8 @@
 #
 # Set LIST_HANDED_BACK_SCRIPT to test a different copy of the script.
 set -u
+export DELEGATION_SHIM="$(cd "$(dirname "$0")" && pwd)/fixtures/delegation-api.sh"
+export SRV
 
 SCRIPT="${LIST_HANDED_BACK_SCRIPT:-$(cd "$(dirname "$0")/.." && pwd)/skills/fix-handed-back-prs/list-handed-back.sh}"
 [ -f "$SCRIPT" ] || { echo "not found: $SCRIPT" >&2; exit 1; }
@@ -80,6 +82,7 @@ new_repo() { # new_repo [record-body]: a fresh remote, clone, and fixtures
 cat > "$SHIMD/gh" <<'SHIMEOF'
 #!/bin/bash
 echo "$*" >> "$FIX/calls.log"
+. "$DELEGATION_SHIM" "$SRV" "$@"
 sub='' verb='' api='' jqval='' prev='' branch='' num=''
 for a in "$@"; do
   case "$prev" in
@@ -172,6 +175,18 @@ handed_back() { # handed_back <num> <branch> <oid>
   comment "$1" 2026-10-03T00:00:00Z "h$1"
   event "$1" unlabeled 2026-10-03T00:00:02Z approved
   event "$1" labeled 2026-10-03T00:00:02Z needs-rework
+}
+
+delegate() {
+  local oid
+  oid=$(printf 'format 1\ngeneration 3\nlanding %s\ncleanup %s\n' "$1" "$2" | git -C "$SRV" hash-object -w --stdin)
+  git -C "$SRV" update-ref refs/land/delegation "$oid"
+}
+release() { # release <num> <head>: the delegate releases that PR for repair
+  local c
+  c=$(printf 'land transfer\n\nformat: 1\nrole: landing\npr: %s\nhead: %s\ngeneration: 3\nto: standalone\n' "$1" "$2" \
+    | git -C "$SRV" commit-tree "$(git -C "$SRV" mktree < /dev/null)")
+  git -C "$SRV" update-ref "refs/land/transfer/landing/$1" "$c"
 }
 
 # --- runner and assertions ---
@@ -460,6 +475,46 @@ swap_case 2026-10-03T00:00:00Z 2026-10-03T00:01:01Z
 expect_left 1 no-paired-swap "61 seconds apart doesn't pair" "within 60 seconds"
 swap_case 2026-10-03T00:01:01Z 2026-10-03T00:00:00Z
 expect_left 1 no-paired-swap "61 seconds apart the other way doesn't pair" "within 60 seconds"
+
+app_swap() { # app_swap <first-event> <second-event-at>: an App's swap that starts at 00:00:00
+  new_repo
+  pr_add 1 feat/one "$H1"
+  event 1 labeled 2026-10-02T00:00:00Z approved
+  case "$1" in
+    removal)
+      event 1 unlabeled 2026-10-03T00:00:00Z approved 'landing-app[bot]'
+      event 1 labeled "$2" needs-rework 'landing-app[bot]' ;;
+    addition)
+      event 1 labeled 2026-10-03T00:00:00Z needs-rework 'landing-app[bot]'
+      event 1 unlabeled "$2" approved 'landing-app[bot]' ;;
+  esac
+  lh
+}
+for first in removal addition; do
+  app_swap "$first" 2026-10-03T00:01:00Z
+  expect_listed 1 "an App's split requests 60 seconds apart, $first first"
+  expect '.handed_back[0].handed_back_by' '"landing-app[bot]"' "and the App is named"
+  app_swap "$first" 2026-10-03T00:01:01Z
+  expect_left 1 no-paired-swap "an App's split requests 61 seconds apart, $first first" "within 60 seconds"
+done
+app_swap removal 2026-10-03T06:00:00Z
+comment 1 2026-10-03T00:00:00Z late 'landing-app[bot]' 'Handed back: the label follows'
+lh; expect_left 1 no-paired-swap "a label hours late, with a comment that announced it" "within 60 seconds"
+
+new_repo
+handed_back 1 feat/one "$H1"
+event 1 unlabeled 2026-10-04T00:00:00Z needs-rework
+event 1 labeled 2026-10-04T00:00:05Z approved
+event 1 unlabeled 2026-10-05T00:00:00Z approved 'landing-app[bot]'
+event 1 labeled 2026-10-05T00:02:00Z needs-rework 'landing-app[bot]'
+lh; expect_left 1 no-paired-swap "an older pair behind a newer, unpaired hand-back" "within 60 seconds"
+
+new_repo
+pr_add 1 feat/one "$H1"
+event 1 unlabeled 2026-10-03T00:00:00Z approved
+event 1 labeled 2026-10-03T00:00:10Z approved
+event 1 labeled 2026-10-03T00:00:20Z needs-rework
+lh; expect_left 1 no-paired-swap "an approval added only after the removal" "after the removal"
 
 new_repo
 pr_add 1 feat/one "$H1"
@@ -807,6 +862,25 @@ state() { git -C "$WORK" for-each-ref; git -C "$WORK" worktree list; git -C "$SR
 before=$(state)
 lh
 if [ "$before" = "$(state)" ]; then ok; else bad "a ref or a worktree changed"; fi
+
+# --- delegated roles ---
+
+ROLES='[.delegation_format, .generation, .landing, .cleanup]'
+new_repo
+handed_back 1 feat/one "$H1"
+lh; expect "$ROLES" '[1,null,"standalone","standalone"]' "no delegation record reads as both standalone"
+expect '.handed_back[0].repair_slot' null "and a hand-back needs no slot"
+delegate standalone 'delegated freeside'
+lh; expect "$ROLES" '[1,3,"standalone","delegated"]' "cleanup alone delegated"
+expect '.handed_back[0].repair_slot' null "and a hand-back still needs no slot"
+delegate 'delegated freeside' standalone
+handed_back 2 feat/two "$H2"
+handed_back 3 feat/three "$H1"
+release 1 "$H1"; release 2 "$H1"
+lh; expect "$ROLES" '[1,3,"delegated","standalone"]' "landing alone delegated"
+expect '[.handed_back[] | [.number, .repair_slot]]' '[[1,"released"],[2,"stale"],[3,"missing"]]' "each hand-back's slot"
+delegate 'delegated Freeside' standalone
+lh; expect_stop bad-delegation "a delegation record with a bad name"
 
 echo "list-handed-back: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

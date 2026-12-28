@@ -24,6 +24,10 @@
 #   pr-not-open, no-hand-back-label, approval-present, no-paired-swap
 #                   the PR doesn't qualify (check_handed_back)
 #   head-mismatch   the forge's head is not --head
+#   repair-slot-held, transfer-stale
+#                   the delegation record gives landing to a delegate, and
+#                   the PR has no transfer record releasing it for repair, or
+#                   has one that isn't about --head and the current record
 #   actor-role      the account gh acts as is below the record's Approver
 #                   permission, so its label would not count
 #   checks-failed, checks-missing, checks-pending, checks-unconfirmed
@@ -31,8 +35,13 @@
 #                   on it must have finished as success, neutral, or
 #                   skipped, with at least one, and two reads --interval
 #                   seconds apart must agree, as land.sh's ci_wait requires
-#   changed         the PR's state, labels, swap, or head changed during the
-#                   checks
+#   changed         the PR's state, labels, swap, or head, the delegation
+#                   record, or the PR's transfer record changed during the
+#                   checks. A transfer record that goes after the edit undoes
+#                   nothing: the delegate deletes it when it takes the new
+#                   approval.
+# STOP bad-delegation, for a delegation record this version can't read, comes
+# before all of them.
 #
 # After the edit it rereads the labels and the head:
 #   OK reapproved   both labels are right and the head is --head
@@ -136,6 +145,12 @@ check_handed_back
 [ -z "$REASON" ] || stop "$REASON" "$DETAIL" "$(facts)"
 [ "$PR_HEAD" = "$HEAD" ] \
   || stop head-mismatch "PR $PR's head is $PR_HEAD, not the verified $HEAD" "$(facts)"
+read_repair_slot "$HEAD"
+case "$REPAIR_SLOT" in
+  missing) stop repair-slot-held "$SLOT_DETAIL" "$(facts)" ;;
+  stale) stop transfer-stale "$SLOT_DETAIL" "$(facts)" ;;
+esac
+slot="$(delegation_summary) $REPAIR_SLOT ${TRANSFER_OID:-}"
 
 ACTOR=$(gh_read api user --jq .login) \
   || lookup_failed actor "could not read the account gh acts as"
@@ -177,6 +192,10 @@ check_handed_back
 if [ -n "$REASON" ] || [ "$SWAP_AT $SWAP_REMOVED_AT" != "$pair" ] || [ "$PR_HEAD" != "$HEAD" ]; then
   stop changed "PR $PR changed while its checks were read" "$(facts)"
 fi
+read_roles
+read_repair_slot "$HEAD"
+[ "$(delegation_summary) $REPAIR_SLOT ${TRANSFER_OID:-}" = "$slot" ] \
+  || stop changed "who may land or repair PR $PR changed while its checks were read" "$(facts)"
 
 # --- the swap ----------------------------------------------------------------
 

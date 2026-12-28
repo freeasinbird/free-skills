@@ -342,6 +342,18 @@ case "$sub" in
           commits/*) jq -n --arg s "$sha" '{sha:$s}' >"$tmp" ;;
           *) jq -n --arg b "$b" --arg s "$sha" '{ref:("refs/heads/"+$b), object:{sha:$s, type:"commit"}}' >"$tmp" ;;
         esac ;;
+      git/matching-refs/land/delegation)
+        git --git-dir="$ORIGIN" for-each-ref --format='%(refname) %(objecttype) %(objectname)' refs/land/delegation \
+          | jq -Rn '[inputs | split(" ") | {ref:.[0], object:{type:.[1],sha:.[2]}}]' >"$tmp" ;;
+      git/blobs/*)
+        blob="${rest#git/blobs/}"
+        git --git-dir="$ORIGIN" cat-file -e "$blob^{blob}" 2>/dev/null \
+          || die "HTTP 404: Not Found (https://api.$HOST/${path})"
+        case "$*" in
+          *application/vnd.github.raw*) git --git-dir="$ORIGIN" cat-file blob "$blob"; exit ;;
+        esac
+        git --git-dir="$ORIGIN" cat-file blob "$blob" \
+          | jq -Rs --arg s "$blob" '{sha:$s, encoding:"base64", content:(@base64)}' >"$tmp" ;;
       contents/*)
         file="${rest#contents/}"
         ref=$(printf '%s' "$query" | tr '&' '\n' | sed -n 's/^ref=//p' | head -n 1)
