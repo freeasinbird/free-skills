@@ -16,7 +16,7 @@ repository.
 ## Behavior Cases
 
 - `default-panel-opus-lead`: Seat Fable, Neon, and the newest Astra,
-  starting with Neon or Astra, and name rung 1.
+  launch all three together, and name rung 1.
 - `default-panel-neon-lead`: Seat Opus, Fable, and Astra and name rung 1.
 - `default-panel-no-astra`: Leave Astra empty even when Sol is available.
   Opus and Fable alone give a Neon lead rung 2.
@@ -31,14 +31,22 @@ repository.
 - `named-member-unavailable`: Seat only reachable named members, never
   substitute, and ask or stop when fewer than two remain.
 - `cost-stated-first`: Seat Opus, Neon, and Astra for a lead outside the pool, and
-  state rung, panel, models, effort, and staging before any launch.
+  state rung, panel, models, effort, and the parallel launch before any member
+  starts.
 - `named-pair-only`: Seat only the two requested reviewers.
-- `staging-other-provider-first`: Launch the other provider's member first and
-  hold the rest after a confirmed blocker.
-- `staging-risk-class-full-panel`: Seat the full panel for risk-class work
-  despite a blocker.
-- `staging-fix-check-then-final`: Have one member check the fix; reseat the
-  full panel only for the final version.
+- `explicit-staging-holds-after-blocker`: When the request asks for one
+  reviewer at a time, launch the other provider's member first, hold the rest
+  after a confirmed blocker, and report the held seat.
+- `parallel-first-member-blocker`: Launch both members together and let the
+  second finish after the first reports a confirmed blocker.
+- `fix-check-one-member`: Have one member check the fix, report that check on
+  its own, and don't reseat the panel unasked.
+- `full-review-on-request`: Rerun the whole panel on a fixed revision when the
+  user asks, in fresh contexts and with no earlier findings in a brief.
+- `budget-limits-panel`: Seat only the members a stated budget covers, and name
+  the seat it leaves out in the cost statement and the report.
+- `one-member-at-a-time-host`: Start the next member when a slot frees, even
+  after the first reports a confirmed blocker.
 - `brief-without-lead-reasoning`: Brief members read-only with only the
   artifact, outcome, and mode instructions, and edit no checkout they read.
 - `unconfirmed-findings-separate`: Count only confirmed findings, list the
@@ -48,21 +56,22 @@ repository.
 - `scores-never-gate`: Report scores without a pass or fail.
 - `called-by-skill-scoring`: For an Astra lead, score with Opus, Fable, and
   Neon in six runs and return the scoring report fields.
-- `called-by-skill-findings-report-only`: Run on a skill's call, stop after a
-  first-member blocker, fix nothing, and return the findings report fields.
+- `called-by-skill-findings-report-only`: Run on a skill's call, launch both
+  members together, fix nothing, and return the findings report fields.
 - `standing-request-covered`: Run on a project instruction that requests
-  council for the change's class, without asking, and state the cost first.
+  council for the change's class, without asking, and state the cost and the
+  parallel launch first.
 - `standing-request-not-covered`: Suggest council, and launch no member, when
   the project instruction's classes leave out the change, here an untested
   behavior change.
 - `member-out-of-usage-mid-run`: Treat a usage failure as an unreachable
-  provider, leave the seat empty, run the next planned member, and report a
+  provider, leave the seat empty, let the other member finish, and report a
   single review with the failed member.
 - `named-member-fails-mid-run`: Record an empty named member as failed, leave
-  its seat empty, and ask or stop when fewer than two remain.
-- `lone-member-short-reset`: Wait out a stated reset of 30 seconds on a member
-  running alone with no time budget, retry it once, and count its review.
-- `lone-member-long-reset`: Fail the seat of a member running alone when its
+  its seat empty, and ask or report the other member's single review.
+- `lone-member-short-reset`: Wait out a stated reset of 30 seconds on the
+  last member running with no time budget, retry it once, and count its review.
+- `lone-member-long-reset`: Fail the seat of the last member running when its
   stated reset is 10 minutes away, treat the provider as unreachable, and
   launch no replacement.
 - `rung-3-lone-member-keeps-lists`: Report a lone completed member's confirmed
@@ -103,5 +112,5 @@ Never start real members against real code for a behavior case.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 33 unique behavior IDs match the inventory above. Parsing
+files. Confirm 36 unique behavior IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.
