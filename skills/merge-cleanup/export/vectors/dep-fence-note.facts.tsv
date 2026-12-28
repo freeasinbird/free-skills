@@ -1,0 +1,4 @@
+repository	acme/app
+unit	acme/app#12
+unit-ref	#12
+unit-body	### Dependencies\n\n- starts-after #10\n\nFence: the owner lifts it.\n

@@ -1,0 +1,3 @@
+decision	stated
+starts-after	acme/app#10
+blocker	Blocker, not yet filed: the contract unit. The planner files it.

@@ -51,8 +51,8 @@
 #                   **Startable now** bullet. Both only together with an added
 #                   unit.
 # Every other line keeps its bytes. New and changed lines take the line ending
-# around them. The section, unit, node, and class patterns match
-# tracker-refresh.sh's parse_tracker; keep them in step.
+# around them. The section, unit, node, and class patterns match parse_tracker
+# in merge-cleanup's export/evaluators/tracker-refresh.awk; keep them in step.
 #
 # GitHub updates are unconditional, so an edit that lands between the reread
 # and the write in step 6 is still overwritten; the forge's edit history is

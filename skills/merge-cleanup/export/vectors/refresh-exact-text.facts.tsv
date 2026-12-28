@@ -1,0 +1,7 @@
+repository	acme/app
+tracker-state	open
+tracker-text	﻿**Flat tracker.** No lanes.\n\n## Status\n\n```mermaid\nflowchart LR\n  i20[["#20 Step"]]\n  i21["#21 Step"]\n  i20 --> i21\n  classDef startable stroke:#15803d,stroke-width:3px\n  class i21 startable\n```\n\n- **Startable now:** #21.\n\n## Units\n\n- [x] #20\n- [ ] #21\n\n## Notes\n\n\tA tab, a path C:\\new\\temp, `\\\\` and \\t.  \nAn accent é, a dash –, and 日本語.\r\n<b>a & b</b> $1 %s "quotes"\n\n\n
+issue-states	acme/app#20\tmerged\nacme/app#21\topen
+dependency-records	acme/app#21\tdecision\tstated\nacme/app#21\tstarts-after\tacme/app#20
+stack-rule	hold
+stack-evidence	none

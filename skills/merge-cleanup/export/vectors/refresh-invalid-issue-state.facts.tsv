@@ -1,0 +1,7 @@
+repository	acme/app
+tracker-state	open
+tracker-text	**Flat tracker.** No lanes.\n\n## Status\n\n```mermaid\nflowchart LR\n  i20["#20 Step"]\n  i21["#21 Step"]\n  i20 --> i21\n  classDef startable stroke:#15803d,stroke-width:3px\n```\n\n- **Startable now:** x.\n\n## Units\n\n- [ ] #20\n- [ ] #21\n
+issue-states	acme/app#20\tdone\nacme/app#21\topen
+dependency-records	acme/app#20\tdecision\tstated\nacme/app#21\tdecision\tstated
+stack-rule	hold
+stack-evidence	none

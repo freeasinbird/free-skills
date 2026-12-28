@@ -1,0 +1,4 @@
+repository	acme/app
+unit	acme/app#11
+unit-ref	#11
+unit-body	### Dependencies\n\n- `starts-after` #10: the reader needs the schema.\n- merges-after #13\n- `exclusive-with` other open contract units.\n

@@ -205,8 +205,8 @@ Run each suite when its stated trigger applies.
   (`./scripts/test-check-skill-structure.sh`)
 - README Needs matrix green when `check-readme-needs.sh` changed
   (`./scripts/test-check-readme-needs.sh`)
-- Behavior-export matrix green when `check-behavior-export.sh` or its sample
-  changed (`./scripts/test-check-behavior-export.sh`)
+- Behavior-export matrix green when `check-behavior-export.sh`, its sample, or
+  a skill's `export/` changed (`./scripts/test-check-behavior-export.sh`)
 - Prompt-verification matrix green when the documented snippets or their
   regression script changed (`./scripts/test-prompt-verification.sh`)
 - Capture validation matrix green when visual-evidence's `capture.mjs`
@@ -245,12 +245,14 @@ Run each suite when its stated trigger applies.
   `merge-cleanup.sh` or `delegation-record.sh` changed
   (`./scripts/test-merge-cleanup.sh`)
 - Refresh validation matrix green when merge-cleanup's
-  `tracker-refresh.sh` changed (`./scripts/test-merge-cleanup-refresh.sh`)
-- Write validation matrix green when merge-cleanup's `tracker-write.sh` or
-  `tracker-refresh.sh` changed (`./scripts/test-merge-cleanup-write.sh`)
+  `tracker-refresh.sh`, or an evaluator or vector under its `export/`, changed
+  (`./scripts/test-merge-cleanup-refresh.sh`)
+- Write validation matrix green when merge-cleanup's `tracker-write.sh`,
+  `tracker-refresh.sh`, or `export/evaluators/` changed
+  (`./scripts/test-merge-cleanup-write.sh`)
 - Reconcile validation matrix green when merge-cleanup's
   `tracker-reconcile.sh`, `tracker-write.sh`, `tracker-refresh.sh`,
-  `reconciliation-ledger.sh`, `delegation-status.sh`, or
+  `export/evaluators/`, `reconciliation-ledger.sh`, `delegation-status.sh`, or
   `delegation-record.sh` changed
   (`./scripts/test-merge-cleanup-reconcile.sh`)
 - Scored-eval runner matrix green when `run-scored-eval.sh` changed
@@ -269,8 +271,8 @@ Run each suite when its stated trigger applies.
 - Tracker close-rule test green when the template's close sentence or the
   owner-run definition in `tracker-format.md` changed
   (`./scripts/test-tracker-close-rule.sh`)
-- Exit-edit matrix green when standup's `tracker-exit-edit.sh` or
-  merge-cleanup's `tracker-refresh.sh` changed
+- Exit-edit matrix green when standup's `tracker-exit-edit.sh`, or
+  merge-cleanup's `tracker-refresh.sh` or `export/evaluators/`, changed
   (`./scripts/test-tracker-exit-edit.sh`)
 - Council rung 3 contract test green when the Rung 3 Contract in
   `skills/council/SKILL.md` changed

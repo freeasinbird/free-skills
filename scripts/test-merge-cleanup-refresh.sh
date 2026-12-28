@@ -1618,5 +1618,216 @@ body_parity "body ending in blank lines" $'### Dependencies\n\nnone\n\n\n'
 body_parity "CRLF body" $'### Dependencies\r\n\r\n- starts-after #10\r\n\r\n'
 body_parity "no trailing newline" $'### Dependencies\n\nnone'
 
+
+# --- export vectors ------------------------------------------------------------
+# Each tracker-refresh vector the script can reach is served through the gh
+# shim. An open unit's body comes from the unit-dependencies vector whose
+# output the scenario's records repeat.
+SKILL_DIR="$ROOT/skills/merge-cleanup"
+VEC="$TMP/vectors"
+mkdir "$VEC"
+vectors() { # vectors <evaluator>: ID, facts file, and expected file, exit 0 only
+  awk -F '\t' -v evaluator="$1" -v root="$SKILL_DIR/" \
+    '$1 == "vector" && $3 == evaluator && $4 == 0 { print $2 "\t" root $5 "\t" root $7 }' \
+    "$SKILL_DIR/export/manifest.tsv"
+}
+value() { # value <id> <file>: the decoded value
+  LC_ALL=C awk -F '\t' -v id="$1" '
+    BEGIN { plain["n"] = "\n"; plain["t"] = "\t"; plain["r"] = "\r" }
+    $1 == id {
+      total = split($2, part, /\\/)
+      printf "%s", part[1]
+      for (i = 2; i <= total; i++)
+        if (part[i] == "") printf "\\%s", part[++i]
+        else printf "%s%s", plain[substr(part[i], 1, 1)], substr(part[i], 2)
+    }' "$2"
+}
+body_for() { printf '%s/body.%s' "$VEC" "$(cksum <"$1" | tr ' ' '.')"; }
+while IFS=$'\t' read -r id facts expected; do
+  sed "s|^|$(value unit "$facts")"$'\t|' "$expected" >"$VEC/records"
+  found=$(body_for "$VEC/records")
+  [ -f "$found" ] || value unit-body "$facts" >"$found"
+done < <(vectors unit-dependencies)
+
+serve_vector() { # serve_vector <facts>: the scenario as gh fixtures
+  local key state text
+  value tracker-text "$1" >"$VEC/tracker.md"
+  tracker "$VEC/tracker.md" "$(value tracker-state "$1" | tr 'a-z' 'A-Z')"
+  { value dependency-records "$1"; echo; } >"$VEC/all-records"
+  while IFS=$'\t' read -r key state; do
+    text="$TMP/dep-none.md"
+    if awk -F '\t' -v key="$key" '$1 == key { found = 1; print } END { exit !found }' \
+      "$VEC/all-records" >"$VEC/records"; then
+      text=$(body_for "$VEC/records")
+      [ -f "$text" ] || { bad "no unit-dependencies vector gives the records of $key"; return 1; }
+    fi
+    case "$state" in
+      open) issue "${key%#*}" "${key#*#}" OPEN "" "$text" ;;
+      merged) issue "${key%#*}" "${key#*#}" CLOSED COMPLETED "$text" ;;
+      closed) issue "${key%#*}" "${key#*#}" CLOSED NOT_PLANNED "$text" ;;
+    esac
+  done < <(value issue-states "$1"; echo)
+}
+want_status() { # want_status <line>: the last stderr line is exactly this
+  [ "$(tail -n 1 "$ERR")" = "$1" ] && ok || bad "last stderr line is not '$1': $(cat "$ERR")"
+}
+replayed=0
+while IFS=$'\t' read -r id facts expected; do
+  decision=$(value decision "$expected")
+  [ "$(value stack-rule "$facts")" = hold ] && [ "$decision" != missing-evidence ] || continue
+  CASE="export vector $id"
+  serve_vector "$facts" || continue
+  replayed=$((replayed + 1))
+  run --repo "$REPO" --issue 1
+  case "$decision" in
+    changed|unchanged)
+      value text "$expected" >"$VEC/want.md"
+      want_rc 0; want_out "$VEC/want.md"
+      want_status "tracker-refresh.sh: OK $(value report "$expected")" ;;
+    closed) want_rc 2; want_status "tracker-refresh.sh: STOP tracker #1 is closed; a closed tracker is never edited" ;;
+    stop) want_rc 2; want_status "tracker-refresh.sh: STOP $(value reason "$expected")" ;;
+    ambiguous) want_rc 4; want_status "tracker-refresh.sh: LOOKUP_FAILED $(value reason "$expected")" ;;
+    *) bad "unknown decision $decision" ;;
+  esac
+  case "$decision" in changed|unchanged) ;; *) [ -s "$OUT" ] && bad "printed text on $decision" || ok ;; esac
+done < <(vectors tracker-refresh)
+CASE="export vectors"
+[ "$replayed" -gt 0 ] && ok || bad "no tracker-refresh vector ran"
+
+CASE="a missing evaluator stops the run before any forge read"
+mkdir "$TMP/partial"
+cp "$SUT" "$TMP/partial/tracker-refresh.sh"
+cp -R "$(dirname "$SUT")/export" "$TMP/partial/export"
+rm "$TMP/partial/export/evaluators/unit-dependencies.awk"
+whole=$SUT SUT="$TMP/partial/tracker-refresh.sh"
+run --repo "$REPO" --issue 1
+SUT=$whole
+want_rc 69; want_err "unit-dependencies.awk"
+[ -s "$FIX/calls.log" ] && bad "called gh" || ok
+
+CASE="an evaluator that gives no decision fails the run"
+cp "$SKILL_DIR/export/evaluators/unit-dependencies.awk" "$TMP/partial/export/evaluators/"
+echo 'BEGIN { print "decision\tchanged\ntext\twrong\nreport\twrong"; exit 1 }' >"$TMP/partial/export/evaluators/tracker-refresh.awk"
+tracker "$TMP/lane-open.md"; units $MERGED $OPEN $OPEN $OPEN $OPEN
+SUT="$TMP/partial/tracker-refresh.sh"
+run --repo "$REPO" --issue 1
+SUT=$whole
+want_rc 4; want_err "LOOKUP_FAILED"
+[ -s "$OUT" ] && bad "printed text without a decision" || ok
+
+CASE="a control character in the tracker text stops the run"
+{ cat "$TMP/lane-open.md"; printf 'bell \007 here\n'; } >"$TMP/control.md"
+tracker "$TMP/control.md"
+run --repo "$REPO" --issue 1
+want_rc 2; want_err "control character"
+[ -s "$OUT" ] && bad "printed text on a stop" || ok
+
+CASE="a control character in a unit body holds that unit"
+tracker "$TMP/lane-open.md"
+printf '### Dependencies\n\nnone \007\n' >"$TMP/control.md"
+issue acme/app 11 OPEN "" "$TMP/control.md"
+run --repo "$REPO" --issue 1
+want_rc 0; want_err "startable now acme/tools#5; left #11 held: the body of #11 holds a control character"
+
+CASE="a NUL in a batched body can't hide what follows it"
+printf '### Dependencies\n\n- starts-after #10\n' >"$TMP/nul.md"
+issue acme/app 11 OPEN "" "$TMP/nul.md"
+jq '.body += "\u0000\n- starts-after #13\n"' "$FIX/issue/acme~app~11.json" >"$TMP/nul.json"
+cp "$TMP/nul.json" "$FIX/issue/acme~app~11.json"
+run --repo "$REPO" --issue 1
+want_rc 0; want_err "startable now acme/tools#5; left #11 held: the body of #11 holds a control character"
+
+CASE="a unit's own read replaces what an earlier prerequisite read saw"
+units $MERGED $OPEN $OPEN $OPEN $OPEN
+body reopened '### Dependencies
+
+- starts-after #12
+'
+issue acme/app 11 OPEN "" "$TMP/reopened.md"
+issue acme/app 12 OPEN "" "$TMP/dep-none.md"
+cp "$FIX/issue/acme~app~12.json" "$TMP/open-12.json"
+issue acme/app 12 CLOSED COMPLETED "$TMP/dep-none.md"
+mv "$SHIMD/gh" "$SHIMD/gh-served"
+cat >"$SHIMD/gh" <<GH
+#!/usr/bin/env bash
+case "\$*" in *"view 12 "*,body*) cp "$TMP/open-12.json" "$FIX/issue/acme~app~12.json" ;; esac
+exec "$SHIMD/gh-served" "\$@"
+GH
+chmod +x "$SHIMD/gh"
+fail_batch
+run --repo "$REPO" --issue 1
+no_fail_batch
+mv "$SHIMD/gh-served" "$SHIMD/gh"
+want_rc 0
+want_call "issue view 12 --repo $REPO --json state,stateReason --jq"
+want_call "issue view 12 --repo $REPO --json state,stateReason,body --jq"
+want_err "OK changed; ticked #10; double-bordered i10; startable now acme/tools#5"
+grep -q '^- \[ \] #12$' "$OUT" && ok || bad "ticked a unit whose own read says it's open"
+
+tracker "$TMP/lane-open.md"; units $MERGED $OPEN $OPEN $OPEN $OPEN
+for cut in text body; do
+  CASE="a failed write of the $cut fact never reaches stdout"
+  cat >"$SHIMD/sed" <<SED
+#!/usr/bin/env bash
+case "\$*" in
+  *'/g -e s/'*"$cut") "$(command -v sed)" "\$@" | head -n 60; exit 1 ;;
+esac
+exec "$(command -v sed)" "\$@"
+SED
+  chmod +x "$SHIMD/sed"
+  run --repo "$REPO" --issue 1
+  rm "$SHIMD/sed"
+  want_rc 4; want_err "LOOKUP_FAILED"
+  [ -s "$OUT" ] && bad "printed text after a failed write" || ok
+done
+
+body two-entries '### Dependencies
+
+- merges-after #12
+- starts-after #13
+'
+issue acme/app 11 OPEN "" "$TMP/two-entries.md"
+cat >"$SHIMD/tail" <<TAIL
+#!/usr/bin/env bash
+case "\$*" in
+  *"\$(sed -n 1p "$FIX/cut-tail")")
+    echo x >>"$FIX/cut-tail"
+    if [ "\$(grep -c x "$FIX/cut-tail")" -le "\$(sed -n 2p "$FIX/cut-tail")" ]; then
+      "$(command -v tail)" "\$@" | head -n 3; exit 1
+    fi ;;
+esac
+exec "$(command -v tail)" "\$@"
+TAIL
+chmod +x "$SHIMD/tail"
+CASE="a body cut short while prefetching is read again"
+printf '.11\n1\n' >"$FIX/cut-tail"
+run --repo "$REPO" --issue 1
+want_rc 0; want_err "startable now acme/tools#5"
+CASE="a body that can't be copied fails the run"
+printf '.11\n9\n' >"$FIX/cut-tail"
+run --repo "$REPO" --issue 1
+want_rc 4; want_err "LOOKUP_FAILED issue acme/app#11"
+[ -s "$OUT" ] && bad "printed text after a failed copy" || ok
+CASE="tracker text that can't be copied fails the run"
+printf '/tracker\n9\n' >"$FIX/cut-tail"
+run --repo "$REPO" --issue 1
+want_rc 4; want_err "LOOKUP_FAILED"
+[ -s "$OUT" ] && bad "printed text after a failed copy" || ok
+rm "$SHIMD/tail"
+
+for scan in -d -cd; do
+  CASE="a control-character scan that fails (tr $scan) fails the run"
+  cat >"$SHIMD/tr" <<TR
+#!/usr/bin/env bash
+case "\$1 \$2" in "$scan "'\'*) exit 1 ;; esac
+exec "$(command -v tr)" "\$@"
+TR
+  chmod +x "$SHIMD/tr"
+  run --repo "$REPO" --issue 1
+  rm "$SHIMD/tr"
+  want_rc 4; want_err "LOOKUP_FAILED"
+  [ -s "$OUT" ] && bad "printed text after a failed scan" || ok
+done
+
 echo "test-merge-cleanup-refresh: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
