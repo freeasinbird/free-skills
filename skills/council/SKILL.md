@@ -15,7 +15,8 @@ description: >-
 
 Council seats independent reviewers on models other than the lead's, so that
 one model's blind spots don't decide a review. Budget one high-effort run
-per member for each findings pass and two for scoring, before retries.
+per member for each findings pass, one more for each fix check, and two per
+member for scoring, before retries.
 
 ## When to Run
 
@@ -32,11 +33,6 @@ Run council only when one of these requests it:
 Never start council on your own initiative for work no request covers, even
 risky work; suggest it instead. A standing request doesn't skip "State the
 Cost First."
-
-Risk-class work, which changes how the panel stages, means work that touches
-a destructive path, a credential-leak surface, or a returned-object trust
-boundary, changes a contract or public interface, or changes behavior without
-tests. Use the project's own list instead when it defines one.
 
 ## Check the Platform
 
@@ -157,33 +153,40 @@ at launch or partway this way:
   unavailable and empty. Every other failure follows the rules here.
 - **Retry once at most.** Retry only a transient error, such as a rate limit
   with a stated reset or a dropped connection, and only when the wait fits the
-  run. It fits within a time budget the user or caller set. With no budget,
-  it fits before the other launched members return. With no budget and no
-  other launched member still running when the error arrives, such as the
-  first member in findings staging, the wait is at most 2 minutes. Retry
-  after a stated reset no more than 2 minutes away, or at once after a
-  dropped connection. Otherwise the seat is failed.
+  run. It fits within a time budget the user or caller set. With no time
+  budget, it fits before the other launched members return. With no time
+  budget and no other launched member still running when the error arrives,
+  such as during a fix check or when every other member has already returned,
+  the wait is at most 2 minutes. Retry after a stated reset no more than 2
+  minutes away, or at once after a dropped connection. Otherwise the seat is
+  failed.
 - **Never re-seat a failed seat.** A failed default or named seat stays empty,
   even when the rung drops, unless the user says to fill it. The remaining
-  planned members finish the run. With one completed member, the result is a
-  single review at rung 3. In scoring mode, once fewer than two members can
-  still complete, launch no further runs.
+  planned members finish the run. With one completed member and no held seat
+  that counts toward the rung below, the result is a single review at rung 3.
+  In scoring mode, once fewer than two members can still complete, launch no
+  further runs.
 
-Report the rung the panel achieved. Count completed members, plus reachable
-seats that staging held back after a completed member found a confirmed
-blocker; never count a failed seat. Count members, not runs: a scoring
-member's two runs are one member. Two or more providers is rung 1, two or more
-members on one provider is rung 2, and fewer than two is rung 3.
+Report the rung the panel achieved. Count completed members. When the user or
+caller requested staging, also count reachable seats it held back after a
+completed member found a confirmed blocker. Never count a failed seat or one a
+budget left out. Count members, not runs: a scoring member's two runs are one
+member. Two or more providers is rung 1, two or more members on one provider
+is rung 2, and fewer than two is rung 3.
 
 ## State the Cost First
 
 Before launching anyone, state the planned rung, the panel size, each member's
 provider and model, any seat on a fallback model and why, the effort level,
 and the number of runs (two per member in scoring mode). Use high effort
-unless the user or caller sets another. For findings mode, also state the
-staging below, since later members may not run. Name any default seat left
-empty and why. Re-state the cost before launching any fallback model chosen
-after the cost statement.
+unless the user or caller sets another. Name any default seat left empty and
+why. Re-state the cost before launching any fallback model chosen after the
+cost statement.
+
+For findings mode, also say how the panel launches: together by default, or
+staged, with the order and what holds later members. Add one run to the count
+for each fix check when fixes are in scope. When a budget limits the panel,
+repeat the budget and name the seats that run and each seat it leaves out.
 
 ## Brief Members
 
@@ -200,7 +203,9 @@ Each member starts read-only in a fresh context and receives only these:
 
 Leave out your reasoning, your earlier findings, and other members' output.
 The one exception is a fix check, whose brief also lists the confirmed
-findings being checked, each with its reproduction or trace.
+findings being checked, each with its reproduction or trace. A requested full
+review of a revised artifact isn't a fix check: brief it like any other
+findings pass, with none of the earlier findings.
 Where the route can enforce read-only access, such as a CLI's read-only
 sandbox, use it; otherwise state it in the brief.
 
@@ -208,32 +213,58 @@ Never edit a checkout a member is still reading. Give each member a separate
 checkout or worktree at the fixed revision, or wait for every member reading
 your checkout to return before you edit it.
 
-## Stage the Findings Panel
+## Launch the Findings Panel
 
-Findings mode seats the panel in stages to spend runs only where they add
-independence:
+By default, findings mode runs the whole panel at once, so no review waits on
+another. The staging and budget rules that end this section are the only
+exceptions. The default works this way:
 
-1. **Other provider first.** A member from a provider other than yours
-   reviews first. When every seat is on one provider, a member on a model
-   other than yours goes first where there is one.
-2. **Expand only when it pays.** Further members join only when the first
-   finds no confirmed blocker, or when the work is risk-class. A blocker is
-   a confirmed finding the change can't ship with, such as a correctness,
-   security, or data-loss defect.
-3. **Check fixes narrowly.** After you fix confirmed findings, one member
-   checks the fixes, preferably the one that found them, at the new fixed
-   revision.
-4. **Full panel for the final version.** The whole panel reviews again only
-   the version you intend to hand off.
+- **Launch every seated member together.** Give them all the same fixed
+  revision, and don't wait for one member's result before starting another.
+- **Queue only for a concurrency limit.** Where the host can't run every
+  member at once, such as a cap on parallel subagents, start the next member
+  as soon as a slot frees, whatever the earlier ones found.
+- **Never let one member's findings gate another.** Don't hold, cancel, or
+  skip a member because of them, even for a confirmed blocker. A blocker is a
+  confirmed finding the change can't ship with, such as a correctness,
+  security, or data-loss defect.
+- **Collect, then confirm.** Wait until every launched member has returned or
+  failed. Then confirm, group, and report the findings in one pass.
+- **Check fixes with one member.** After you fix confirmed findings, have
+  exactly one member check the fixes at the new fixed revision. Prefer the
+  member that raised the finding, or the one that raised the most when the
+  fixed findings came from several. One member's check doesn't make the new
+  revision panel-reviewed, so never report it that way.
+- **Review a revised artifact in full only on request.** When the user or
+  caller asks, run a new findings pass: the whole panel, launched together in
+  fresh contexts, with the ordinary brief and a new cost statement.
 
-A failed member isn't a member that found no confirmed blocker. The next
-planned member takes its place in the stage.
+When the caller wants a report only, fix nothing and run no fix check.
 
-When the caller wants a report only, with no fixes, stop after steps 1 and 2.
+**Stage only on request.** Run members one after another only when the user or
+caller asks for it in words, such as "one at a time" or "stop at the first
+blocker". Never infer staging from the change's risk or the panel's cost. In a
+staged run:
+
+- **Order.** A member from a provider other than yours goes first. When every
+  seat is on one provider, start with a member on a model other than yours
+  where there is one.
+- **Hold.** Confirm each member's findings when it returns. The next member
+  joins, at the same revision, only while no confirmed blocker stands.
+- **Failure.** A failed member isn't a member that found no confirmed blocker.
+  The next planned member takes its place in the order.
+
+**Shrink the panel only for a stated budget.** When a budget the user or
+caller stated can't cover the whole panel, seat the members it covers and
+leave the rest out. Fill the first seat by the staged run's order rule. Launch
+the seated members together unless staging was also requested. A budget that
+covers one run gives a single review at rung 3. Retries and fix checks count
+against the budget too; report any fix check it couldn't cover.
 
 ## Findings Mode
 
-A claimed finding counts only after a reproduction or trace confirms it.
+Start confirming once every launched member has returned or failed. A claimed
+finding counts only after a reproduction or trace confirms it.
 Confirm it yourself: run the failing case, or trace the call path with
 `file:line` references. A claim you can't confirm stays in the unconfirmed
 list; it isn't dropped and isn't counted.
@@ -273,8 +304,8 @@ as the rung it achieved.
 ### Findings Contract
 
 **Inputs:** the artifact at a fixed revision (a diff, commit, or set of
-files) and its intended outcome. Optional: named members, effort level,
-whether the work is risk-class, and whether to report only.
+files) and its intended outcome. Optional: named members, effort level, a
+staging request, a budget, and whether to report only.
 
 **Report:**
 
@@ -283,11 +314,16 @@ whether the work is risk-class, and whether to report only.
   fallback model, with the reason for each.
 - **Failed members.** Each failed member's provider, model, and reason, and
   whether the user had its seat filled.
+- **Seats that didn't run.** Each seat that requested staging held or a budget
+  left out, with that reason. Keep these apart from empty seats and failed
+  members.
 - **Confirmed findings.** Each with the member or members that found it and
   its reproduction or trace.
 - **Agreement.** Where members agreed and where they disagreed.
 - **Unconfirmed claims.** Listed separately, with the member that raised each.
 - **Follow-ups.** Confirmed findings outside the intended outcome.
+- **Fix check.** When one ran, the member, the revision, the findings checked,
+  and the result for each.
 
 ### Scoring Contract
 
