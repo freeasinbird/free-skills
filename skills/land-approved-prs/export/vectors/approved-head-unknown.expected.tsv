@@ -1,0 +1,6 @@
+decision	excluded
+filter	4
+reason	approved-head-unknown
+detail	no CI run or force-push at or before approval at 2026-10-02T00:00:00Z, so the approved head is unknown
+approver	owner1
+operation	hand-back

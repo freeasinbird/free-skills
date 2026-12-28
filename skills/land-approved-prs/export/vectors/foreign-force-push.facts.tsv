@@ -1,0 +1,17 @@
+draft	false
+base-branch	main
+default-branch	main
+cross-repository	false
+labels	approved
+approval-label	approved
+hand-back-label	needs-human
+head	bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+created-at	2026-10-01T00:00:00Z
+approver-permission	write
+reviewer	codexbot
+timeline	labeled\t2026-10-02T00:00:00Z\tapproved\towner1\t-\nhead_ref_force_pushed\t2026-10-03T00:00:00Z\t-\tsomeone\tbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+roles	owner1\tadmin
+ci-runs	2026-10-01T01:00:00Z\taaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+own-pushes	
+open-threads	0
+completed-reviews	bbbbbbb

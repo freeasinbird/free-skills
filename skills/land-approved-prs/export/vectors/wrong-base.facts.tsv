@@ -1,0 +1,17 @@
+draft	false
+base-branch	feat/parent
+default-branch	main
+cross-repository	false
+labels	approved
+approval-label	approved
+hand-back-label	needs-human
+head	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+created-at	2026-10-01T00:00:00Z
+approver-permission	write
+reviewer	codexbot
+timeline	unread
+roles	
+ci-runs	unread
+own-pushes	
+open-threads	unread
+completed-reviews	unread

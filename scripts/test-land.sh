@@ -32,6 +32,20 @@ chmod +x "$SHIM/gh"
 
 pass=0; fail=0; skip=0
 
+# --- published pre-merge guards ---------------------------------------------
+
+guard_count=0
+while IFS= read -r guard; do
+  guard_count=$((guard_count + 1))
+  if grep -qE "(^|[^[:alnum:]_])stop $guard \"|echo \"STOP $guard \{" "$SCRIPT"; then
+    pass=$((pass + 1))
+  else
+    fail=$((fail + 1))
+    echo "FAIL: pre-merge.md names $guard, which land.sh never stops with" >&2
+  fi
+done < <(grep -oE '`[^`]+`' "$ROOT/skills/land-approved-prs/export/guidance/pre-merge.md" | tr -d '`' | sort -u)
+[ "$guard_count" -gt 0 ] || { fail=$((fail + 1)); echo "FAIL: pre-merge.md names no guard" >&2; }
+
 # --- validation half: dead gh shim ------------------------------------------
 # Any input that passes validation reaches the first forge read against the
 # dead shim and exits 4 (LOOKUP_FAILED); rejected input exits 64 first.

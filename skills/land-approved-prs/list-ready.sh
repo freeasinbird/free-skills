@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # list-ready.sh: the lookup half of the land-approved-prs skill. It owns the
 # repository's landing lock and computes which approved PRs are ready, so no
-# agent recomputes a filter or the lock by hand. The skill's prose owns the
-# judgment (whether a ready PR still holds, rework, hand-back); this script
-# decides nothing beyond the filters and the lock.
+# agent recomputes a filter or the lock by hand. It collects each PR's facts,
+# and export/evaluators/readiness.awk, which must sit beside this script,
+# decides every filter from them; export/guidance/readiness-facts.md
+# describes the facts and the output. After the listing, it reads a fact only
+# when that program needs it, and at most once per PR and list. The skill's prose owns the judgment
+# (whether a ready PR still holds, rework, hand-back).
 #
 # Usage:
 #   list-ready.sh --repo owner/name --run <id> [--order N,N,...]
@@ -78,7 +81,10 @@
 #                                failed forge read or git fetch adds
 #                                "stderr", the first 300 bytes of the
 #                                tool's error output; both retry transient
-#                                failures
+#                                failures. "evaluator" means the readiness
+#                                program is missing, failed, or printed
+#                                something outside its rules, so no PR was
+#                                judged
 # Exit codes: 0 OK; 2 STOP; 4 LOOKUP_FAILED; 64 usage error; 69 gh
 # (GitHub CLI) not found on PATH.
 set -u
@@ -614,8 +620,7 @@ HANDBACK=$(record_span Hand-back)
 PERMISSION=$(record_span "Approver permission")
 [ -n "$APPROVAL" ] && [ -n "$HANDBACK" ] && [ -n "$PERMISSION" ] \
   || stop bad-record "the landing record needs Approval, Hand-back, and Approver permission values in backticks; a record naming one Approver login predates this version"
-PERMISSION_RANK=$(permission_rank "$PERMISSION")
-[ "$PERMISSION_RANK" -ge 2 ] \
+[ "$(permission_rank "$PERMISSION")" -ge 2 ] \
   || stop bad-record "Approver permission '$PERMISSION' is not write, maintain, or admin"
 # A bullet present without a backticked value is a mistake, not a request
 # for the default.
@@ -663,12 +668,16 @@ fi
 
 # --- readiness filters -------------------------------------------------------
 
-pushed_by_run() { # pushed_by_run <pr> <oid>
-  [ -f "$PUSHLOG_DIR/pushed-$RUN" ] && grep -qxF -- "$1 $2" "$PUSHLOG_DIR/pushed-$RUN"
+EVALUATOR="$(cd "$(dirname "$0")" && pwd)/export/evaluators/readiness.awk"
+[ -f "$EVALUATOR" ] && [ -r "$EVALUATOR" ] \
+  || lookup_failed evaluator "export/evaluators/readiness.awk is missing or unreadable beside $0"
+
+pushes_by_run() { # pushes_by_run <pr>: prints the heads this run pushed to it
+  [ ! -f "$PUSHLOG_DIR/pushed-$RUN" ] \
+    || sed -nE "s/^$1 ([0-9a-f]{40})\$/\1/p" "$PUSHLOG_DIR/pushed-$RUN"
 }
 
 US=$'\037'
-has_label() { case "$US$2$US" in *"$US$1$US"*) return 0 ;; esac; return 1; }
 
 OWNER="${REPO%%/*}" NAME="${REPO#*/}"
 REPO_LC=$(printf '%s' "$REPO" | tr 'A-Z' 'a-z')
@@ -761,6 +770,10 @@ cache_key() { # cache_key <num> <listing-fields>... <event-count>
   printf '%s' "$key"
 }
 
+has_paired_backslashes() {
+  case "${1//\\\\/}" in *\\*) return 1 ;; esac
+}
+
 cache_load() { # cache_load <num> <key> <event-count>: sets C_*, 1 on a miss
   local f="$CACHE_DIR/$1" body
   cache_reset
@@ -772,6 +785,7 @@ cache_load() { # cache_load <num> <key> <event-count>: sets C_*, 1 on a miss
     return 1
   fi
   C_EVENTS=$(printf '%s\n' "$body" | sed -n "s/^e${TAB}//p")
+  has_paired_backslashes "$C_EVENTS" || { cache_reset; return 1; }
   [ "$(grep -c . <<< "$C_EVENTS")" = "$3" ] || { cache_reset; return 1; }
   if printf '%s\n' "$body" | grep -qx runs; then
     C_HAS_RUNS=true
@@ -837,135 +851,203 @@ batch_entry() { # batch_entry <num>: sets B_OPEN, B_MORE, and B_COUNT, or stops
 
 # --- the filters ----------------------------------------------------------------
 
-# Filters 1, 2, the label half of 3, and 7, from the listing alone. Sets
-# REASON_FILTER and REASON on exclusion.
-cheap_filters() { # cheap_filters <num> <draft> <base> <oid> <cross> <labels>
-  local num="$1" draft="$2" base="$3" oid="$4" cross="$5" labels="$6"
-  REASON_FILTER="" REASON=""
-  if [ "$draft" = true ]; then REASON_FILTER=1 REASON="draft"; return; fi
-  if [ "$base" != "$DEFAULT" ]; then REASON_FILTER=2 REASON="targets $base, not $DEFAULT"; return; fi
-  if ! has_label "$APPROVAL" "$labels"; then REASON_FILTER=3 REASON="no $APPROVAL label"; return; fi
-  if has_label "$HANDBACK" "$labels"; then REASON_FILTER=3 REASON="carries $HANDBACK"; return; fi
-  if [ "$cross" = true ]; then REASON_FILTER=7 REASON="head branch is in another repository"; return; fi
-  # The number goes into the batched query's text, so it gets a strict shape.
-  case "$num" in 0*|*[!0-9]*|'') lookup_failed pr-list "the PR list reported number '$num'" ;; esac
-  case "$oid" in *[!0-9a-f]*|'') lookup_failed pr-list "PR $num reported head '$oid'" ;; esac
-  [ "${#oid}" -eq 40 ] || lookup_failed pr-list "PR $num reported head '$oid'"
+NL=$'\n' CR=$'\r'
+mkdir "$TMPD/facts" || lookup_failed tmp "could not create the facts directory"
+
+escaped() ( # escaped <value>: prints it as one line, escaped as the export contract says
+  set -o pipefail
+  case "$1" in
+    *[\\"$TAB$NL$CR"]*)
+      printf '%s\n' "$1" \
+        | LC_ALL=C sed -e 's/\\/\\\\/g' -e "s/$TAB/\\\\t/g" -e "s/$CR/\\\\r/g" -e '$!s/$/\\n/' \
+        | LC_ALL=C tr -d '\n' ;;
+    *) printf '%s' "$1" ;;
+  esac
+)
+
+put_fact() { # put_fact <id> <value>
+  local value="$2"
+  case "$1" in
+    labels|timeline)
+      has_paired_backslashes "$value" || lookup_failed evaluator "unexpected TSV escape in $1"
+      value="${value//\\\\/$BACKSLASH}" ;;
+  esac
+  { printf '%s\t' "$1" && escaped "$value" && echo; } > "$TMPD/facts/$1" \
+    || lookup_failed evaluator "could not write the $1 fact"
 }
 
-# The rest of filter 3, then 4, 5, and 6, in that order. Reads the timeline
-# and CI runs only on a cache miss; takes filter 5 from the batched read.
-# Sets REASON_FILTER and REASON on exclusion, APPROVED_AT on readiness, and
-# leaves the C_* values for cache_store.
-evaluate() { # evaluate <num> <head> <oid> <created> <key>
-  local num="$1" head="$2" oid="$3" created="$4" key="$5"
-  local events kind at name actor sha t="" t_actor="" h0="" h0_at="" runs n_open sums s
-  REASON_FILTER="" REASON="" APPROVED_AT=""
+BACKSLASH='\'
+MAX_FACT_BYTES=1048576 MAX_FACT_LINES=1000 MAX_EVALUATOR_SECONDS=10
+within_bounds() { # within_bounds <file>: the export contract's size and text rules
+  [ "$(wc -c < "$1")" -le "$MAX_FACT_BYTES" ] \
+    && [ "$(wc -l < "$1")" -le "$MAX_FACT_LINES" ] \
+    && [ "$(LC_ALL=C tr -d '\11\12\40-\176\200-\377' < "$1" | wc -c)" -eq 0 ]
+}
+
+run_evaluator() { # run_evaluator <num> <supplied-evidence>: sets DECISION and its details, or fails the list
+  local num="$1" supplied=" $2 " status id value unpaired evidence reason="" operation="" seen=" "
+  DECISION="" REASON_FILTER="" REASON="" APPROVED_AT="" APPROVER="" NEEDS=""
+  cat "$TMPD"/facts/* > "$TMPD/facts-in" \
+    || lookup_failed evaluator "could not collect PR $num's facts"
+  within_bounds "$TMPD/facts-in" \
+    || lookup_failed evaluator "PR $num's facts are over the evaluator's bounds or hold a control character"
+  {
+    status=0
+    (
+      ulimit -t "$MAX_EVALUATOR_SECONDS"
+      exec env -i PATH="$PATH" LC_ALL=C awk -f "$EVALUATOR" < "$TMPD/facts-in" 2>/dev/null
+    ) || status=$?
+    echo "$status" > "$TMPD/evaluator-status"
+  } | head -c "$((MAX_FACT_BYTES + 1))" > "$TMPD/evaluated"
+  status=$(cat "$TMPD/evaluator-status")
+  [ "$status" = 0 ] || lookup_failed evaluator "the readiness evaluator exited $status on PR $num"
+  within_bounds "$TMPD/evaluated" && [ -z "$(tail -c 1 "$TMPD/evaluated")" ] \
+    || lookup_failed evaluator "the readiness evaluator's output for PR $num is malformed"
+  while IFS= read -r value; do
+    id="${value%%"$TAB"*}"
+    [ "$id" != "$value" ] || lookup_failed evaluator "the readiness evaluator printed a malformed line for PR $num"
+    value="${value#*"$TAB"}"
+    case "$seen" in *" $id "*) lookup_failed evaluator "the readiness evaluator repeated $id for PR $num" ;; esac
+    case "$seen$id" in " decision"|" decision "*) ;; *) lookup_failed evaluator "the readiness evaluator printed no decision first for PR $num" ;; esac
+    seen+="$id "
+    unpaired="${value//\\\\/}"
+    case "$unpaired" in *\\*|*"$TAB"*) lookup_failed evaluator "the readiness evaluator printed a malformed $id for PR $num" ;; esac
+    [ -n "$value" ] || lookup_failed evaluator "the readiness evaluator printed an empty $id for PR $num"
+    value="${value//\\\\/$BACKSLASH}"
+    case "$id" in
+      decision) DECISION="$value" ;;
+      filter) REASON_FILTER="$value" ;;
+      detail) REASON="$value" ;;
+      approved-at) APPROVED_AT="$value" ;;
+      approver) APPROVER="$value" ;;
+      needs) NEEDS="$value" ;;
+      reason) reason="$value" ;;
+      operation) operation="$value" ;;
+      *) lookup_failed evaluator "the readiness evaluator printed an unknown $id line for PR $num" ;;
+    esac
+  done < "$TMPD/evaluated"
+  case "$DECISION $REASON_FILTER $reason $operation$NEEDS" in
+    "ready   land"|"excluded 6 review-incomplete ") evidence="timeline roles ci-runs open-threads completed-reviews" ;;
+    "excluded 5 unresolved-threads "|"undetermined  missing-evidence completed-reviews") evidence="timeline roles ci-runs open-threads" ;;
+    "excluded 4 foreign-force-push hand-back"|"excluded 4 approved-head-unknown hand-back"|"excluded 4 head-not-approved hand-back"|"undetermined  missing-evidence open-threads")
+      evidence="timeline roles ci-runs" ;;
+    "excluded 3 approver-below-permission "|"undetermined  missing-evidence ci-runs") evidence="timeline roles" ;;
+    "excluded 3 no-approval-event "|"undetermined  missing-evidence roles") evidence="timeline" ;;
+    "excluded 1 draft "|"excluded 2 not-default-base "|"excluded 3 no-approval-label "|"excluded 3 handed-back "|"excluded 7 fork-head "|"undetermined  missing-evidence timeline") evidence="" ;;
+    *) lookup_failed evaluator "the readiness evaluator gave no usable decision for PR $num" ;;
+  esac
+  for id in $evidence; do
+    case "$id $REVIEWER $DECISION" in "completed-reviews none ready") continue ;; esac
+    case "$supplied" in *" $id "*) ;; *) lookup_failed evaluator "the readiness evaluator called PR $num $DECISION before its $id were read" ;; esac
+  done
+  case "$evidence $reason" in
+    timeline*" no-approval-event"|" "*) ;;
+    *) [ -n "$APPROVER" ] || lookup_failed evaluator "the readiness evaluator named no approver for PR $num" ;;
+  esac
+  case "$DECISION" in
+    ready)
+      [[ "$APPROVED_AT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] \
+        && [ -z "$REASON$NEEDS" ] ;;
+    excluded)
+      [ -n "$REASON" ] && [ -z "$APPROVED_AT$NEEDS" ] ;;
+    undetermined)
+      case "$supplied" in *" $NEEDS "*) lookup_failed evaluator "the readiness evaluator asked again for PR $num's $NEEDS" ;; esac
+      [ -n "$NEEDS" ] && [ -z "$REASON$APPROVED_AT" ] ;;
+  esac || lookup_failed evaluator "the readiness evaluator gave no usable decision for PR $num"
+}
+
+put_listing_facts() { # put_listing_facts <draft> <base> <oid> <cross> <created> <labels>
+  local id
+  put_fact draft "$1"
+  put_fact base-branch "$2"
+  put_fact head "$3"
+  put_fact cross-repository "$4"
+  put_fact created-at "$5"
+  put_fact labels "${6//$US/$NL}"
+  for id in timeline ci-runs open-threads completed-reviews; do put_fact "$id" unread; done
+  put_fact roles ""
+  put_fact own-pushes ""
+}
+
+read_timeline() { # read_timeline <num> <key>
+  local events
+  events=$(gh_read api --paginate "repos/$REPO/issues/$1/timeline?per_page=100" \
+    --jq '.[] | select(.event == "labeled" or .event == "unlabeled" or .event == "head_ref_force_pushed") | [.event, .created_at, (.label.name // "-"), (.actor.login // "-"), (.commit_id // "-")] | @tsv') \
+    || lookup_failed timeline "could not read PR $1's timeline"
+  C_EVENTS="$events"
+  # A timeline that disagrees with the batched count (one side saw an
+  # event the other hasn't yet) is used for this list but not kept.
+  C_STORE=false
+  if [ -n "$2" ] && [ "$(grep -c . <<< "$events")" = "$B_COUNT" ]; then C_STORE=true; fi
+}
+
+# A pull_request run whose head lives in another repository belongs to a
+# fork's PR from a same-named branch.
+read_ci_runs() { # read_ci_runs <num> <head-branch>
+  C_RUNS=$(gh_read api -X GET --paginate "repos/$REPO/actions/runs" -f event=pull_request \
+    -f branch="$2" -f per_page=100 \
+    --jq ".workflow_runs[] | select((.head_repository.full_name // \"\" | ascii_downcase) == \"$REPO_LC\") | [.created_at, .head_sha] | @tsv") \
+    || lookup_failed actions-runs "could not read PR $1's CI runs"
+  C_HAS_RUNS=true
+}
+
+completed_reviews() { # completed_reviews <num>: prints each completed round's commit
+  gh_read api --paginate "repos/$REPO/issues/$1/comments?per_page=100" \
+    --jq ".[] | select(.user.type == \"Bot\" and (.user.login == \"$REVIEWER\" or .user.login == \"${REVIEWER}[bot]\") and (.body | contains(\"$MARKER\"))) | .body | split(\"\\n\")[] | select(contains(\"**Completed**\") and test(\"\`[0-9a-f]{7,40}\`\")) | capture(\"\`(?<sha>[0-9a-f]{7,40})\`\").sha"
+}
+
+# Filter 5 stays fresh on every list. A PR with more than one page of
+# threads is counted by the paginated read. A reviewer round found complete
+# on this head is kept; a missing round is read again, since the reviewer
+# may edit its summary in place.
+evaluate() { # evaluate <num> <head> <oid> <key>
+  local num="$1" head="$2" oid="$3" key="$4" supplied="" value
   if cache_load "$num" "$key" "$B_COUNT"; then
     C_STORE=true
-  else
-    events=$(gh_read api --paginate "repos/$REPO/issues/$num/timeline?per_page=100" \
-      --jq '.[] | select(.event == "labeled" or .event == "unlabeled" or .event == "head_ref_force_pushed") | [.event, .created_at, (.label.name // "-"), (.actor.login // "-"), (.commit_id // "-")] | @tsv') \
-      || lookup_failed timeline "could not read PR $num's timeline"
-    C_EVENTS="$events"
-    # A timeline that disagrees with the batched count (one side saw an
-    # event the other hasn't yet) is used for this list but not kept.
-    C_STORE=false
-    if [ -n "$key" ] && [ "$(grep -c . <<< "$events")" = "$B_COUNT" ]; then C_STORE=true; fi
+    put_fact timeline "$C_EVENTS"
+    supplied+=" timeline"
+    if [ "$C_HAS_RUNS" = true ]; then put_fact ci-runs "$C_RUNS"; supplied+=" ci-runs"; fi
+    if [ "$C_REVIEWED" = "$oid" ]; then put_fact completed-reviews "$oid"; supplied+=" completed-reviews"; fi
   fi
-  events="$C_EVENTS"
-  : > "$TMPD/evidence"
-  while IFS=$'\t' read -r kind at name actor sha; do
-    [ -n "$kind" ] || continue
-    if [ "$kind" = labeled ] && [ "$name" = "$APPROVAL" ]; then
-      if [ -z "$t" ] || [[ ! "$at" < "$t" ]]; then t="$at" t_actor="$actor"; fi
-    elif [ "$kind" = head_ref_force_pushed ]; then
-      printf '%s\t%s\tforce-push\n' "$at" "$sha" >> "$TMPD/evidence"
-    fi
-  done <<< "$events"
-  if [ -z "$t" ]; then REASON_FILTER=3 REASON="no labeled event for $APPROVAL in the timeline"; return; fi
-  actor_role "$t_actor"
-  if [ "$(permission_rank "$ROLE")" -lt "$PERMISSION_RANK" ]; then
-    REASON_FILTER=3 REASON="$APPROVAL was last added by $t_actor, whose repository permission is $ROLE, below the recorded $PERMISSION"; return
-  fi
-
-  # Filter 4. A pull_request run created before the PR existed belongs to
-  # an earlier PR that reused the branch name, and one whose head lives in
-  # another repository belongs to a fork's PR from a same-named branch.
-  if [ "$C_HAS_RUNS" = true ]; then
-    runs="$C_RUNS"
-  else
-    runs=$(gh_read api -X GET --paginate "repos/$REPO/actions/runs" -f event=pull_request \
-      -f branch="$head" -f per_page=100 \
-      --jq ".workflow_runs[] | select((.head_repository.full_name // \"\" | ascii_downcase) == \"$REPO_LC\") | [.created_at, .head_sha] | @tsv") \
-      || lookup_failed actions-runs "could not read PR $num's CI runs"
-    C_RUNS="$runs" C_HAS_RUNS=true
-  fi
-  while IFS=$'\t' read -r at sha; do
-    [ -n "$at" ] || continue
-    [[ "$at" < "$created" ]] && continue
-    printf '%s\t%s\tci-run\n' "$at" "$sha" >> "$TMPD/evidence"
-  done <<< "$runs"
-  # H0 is the newest evidence at or before T. After T, a force-push this
-  # run didn't make is another actor's, even when the head later returns
-  # to H0; this run's own rebase is the force-push that stays eligible.
-  while IFS=$'\t' read -r at sha kind; do
-    if [[ "$at" > "$t" ]]; then
-      if [ "$kind" = force-push ] && ! pushed_by_run "$num" "$sha"; then
-        REASON_FILTER=4 REASON="force-push to $sha at $at, after approval at $t, was not pushed by this run"; return
-      fi
-    else
-      h0="$sha" h0_at="$at"
-    fi
-  done < <(sort -t $'\t' -k1,1 "$TMPD/evidence")
-  if [ -z "$h0" ]; then
-    REASON_FILTER=4 REASON="no CI run or force-push at or before approval at $t, so the approved head is unknown"; return
-  fi
-  if [ "$oid" != "$h0" ] && ! pushed_by_run "$num" "$oid"; then
-    REASON_FILTER=4 REASON="head $oid is neither the approved head $h0 (seen $h0_at, approval $t) nor a head this run pushed"; return
-  fi
-
-  # Filter 5 stays fresh on every list. A PR with more than one page of
-  # threads is counted by the paginated read.
-  if [ "$B_MORE" = true ]; then
-    n_open=$(open_threads "$num") || lookup_failed review-threads "could not read PR $num's review threads"
-  else
-    n_open="$B_OPEN"
-  fi
-  if [ "$n_open" -gt 0 ]; then REASON_FILTER=5 REASON="$n_open unresolved review thread(s)"; return; fi
-
-  # Filter 6. A round found complete on this head is kept; a missing round
-  # is read again, since the reviewer may edit its summary in place.
-  if [ "$REVIEWER" != none ]; then
-    local done_on_head=false
-    if [ "$C_REVIEWED" = "$oid" ]; then
-      done_on_head=true
-    else
-      sums=$(gh_read api --paginate "repos/$REPO/issues/$num/comments?per_page=100" \
-        --jq ".[] | select(.user.type == \"Bot\" and (.user.login == \"$REVIEWER\" or .user.login == \"${REVIEWER}[bot]\") and (.body | contains(\"$MARKER\"))) | .body | split(\"\\n\")[] | select(contains(\"**Completed**\") and test(\"\`[0-9a-f]{7,40}\`\")) | capture(\"\`(?<sha>[0-9a-f]{7,40})\`\").sha") \
-        || lookup_failed reviewer "could not read PR $num's comments for the reviewer's summary"
-      while IFS= read -r s; do
-        [ -n "$s" ] || continue
-        case "$oid" in "$s"*) done_on_head=true ;; esac
-      done <<< "$sums"
-      [ "$done_on_head" = false ] || C_REVIEWED="$oid"
-    fi
-    if [ "$done_on_head" = false ]; then
-      REASON_FILTER=6 REASON="$REVIEWER has no completed round on head ${oid:0:7}"; return
-    fi
-  fi
-  APPROVED_AT="$t"
+  value=$(pushes_by_run "$num") || lookup_failed evaluator "could not read the pushes run $RUN recorded for PR $num"
+  put_fact own-pushes "$value"
+  if [ "$B_MORE" = false ]; then put_fact open-threads "$B_OPEN"; supplied+=" open-threads"; fi
+  while :; do
+    run_evaluator "$num" "$supplied"
+    [ "$DECISION" = undetermined ] || break
+    case "$NEEDS" in
+      timeline) read_timeline "$num" "$key"; value="$C_EVENTS" ;;
+      roles) actor_role "$APPROVER"; value="$APPROVER$TAB$ROLE" ;;
+      ci-runs) read_ci_runs "$num" "$head"; value="$C_RUNS" ;;
+      open-threads) value=$(open_threads "$num") || lookup_failed review-threads "could not read PR $num's review threads" ;;
+      completed-reviews) value=$(completed_reviews "$num") || lookup_failed reviewer "could not read PR $num's comments for the reviewer's summary" ;;
+    esac
+    put_fact "$NEEDS" "$value"
+    supplied+=" $NEEDS"
+  done
+  if [ "$DECISION" = ready ] && [ "$REVIEWER" != none ]; then C_REVIEWED="$oid"; fi
 }
 
-# Pass 1 runs the cheap filters over every open PR. The batched read covers
-# the survivors, and pass 2 runs the read-backed filters over them.
+put_fact default-branch "$DEFAULT"
+put_fact approval-label "$APPROVAL"
+put_fact hand-back-label "$HANDBACK"
+put_fact approver-permission "$PERMISSION"
+put_fact reviewer "$REVIEWER"
+
+# Pass 1 judges every open PR from the listing alone. The batched read
+# covers the survivors, and pass 2 judges them with the facts it reads.
 : > "$TMPD/survivors"
 while IFS= read -r row; do
   IFS=$'\t' read -r num draft base head oid cross created labels <<< "$row"
   [ -n "$num" ] || continue
   echo "$num" >> "$TMPD/open"
-  cheap_filters "$num" "$draft" "$base" "$oid" "$cross" "${labels:-}"
-  if [ -n "$REASON_FILTER" ]; then
+  # The number goes into the batched query's text, so it gets a strict shape.
+  case "$num" in 0*|*[!0-9]*|'') lookup_failed pr-list "the PR list reported number '$num'" ;; esac
+  case "$oid" in *[!0-9a-f]*|'') lookup_failed pr-list "PR $num reported head '$oid'" ;; esac
+  [ "${#oid}" -eq 40 ] || lookup_failed pr-list "PR $num reported head '$oid'"
+  put_listing_facts "$draft" "$base" "$oid" "$cross" "$created" "${labels:-}"
+  run_evaluator "$num" ""
+  if [ "$DECISION" = excluded ]; then
     exclude "$num" "$REASON_FILTER" "$REASON"
   else
     printf '%s\n' "$row" >> "$TMPD/survivors"
@@ -978,9 +1060,10 @@ while IFS=$'\t' read -r num rest; do batch_entry "$num"; done < "$TMPD/survivors
 while IFS=$'\t' read -r num draft base head oid cross created labels; do
   batch_entry "$num"
   key=$(cache_key "$num" "$draft" "$base" "$head" "$oid" "$cross" "$created" "$labels" "$B_COUNT")
-  evaluate "$num" "$head" "$oid" "$created" "$key"
+  put_listing_facts "$draft" "$base" "$oid" "$cross" "$created" "${labels:-}"
+  evaluate "$num" "$head" "$oid" "$key"
   cache_store "$num" "$key"
-  if [ -n "$REASON_FILTER" ]; then
+  if [ "$DECISION" = excluded ]; then
     exclude "$num" "$REASON_FILTER" "$REASON"
   else
     printf '%s\t%s\t%s\t%s\n' "$APPROVED_AT" "$num" "$oid" "$head" >> "$TMPD/ready"

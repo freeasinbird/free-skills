@@ -1,0 +1,4 @@
+decision	excluded
+filter	2
+reason	not-default-base
+detail	targets feat/parent, not main

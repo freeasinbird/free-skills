@@ -1,0 +1,5 @@
+decision	excluded
+filter	3
+reason	approver-below-permission
+detail	approved was last added by intruder, whose repository permission is none, below the recorded write
+approver	intruder

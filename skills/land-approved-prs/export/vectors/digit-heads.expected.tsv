@@ -1,0 +1,6 @@
+decision	excluded
+filter	4
+reason	head-not-approved
+detail	head 1111111111111111111111111111111111111112 is neither the approved head 1111111111111111111111111111111111111111 (seen 2026-10-01T01:00:00Z, approval 2026-10-02T00:00:00Z) nor a head this run pushed
+approver	owner1
+operation	hand-back

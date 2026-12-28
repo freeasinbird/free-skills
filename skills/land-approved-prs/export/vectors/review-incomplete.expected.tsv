@@ -1,0 +1,5 @@
+decision	excluded
+filter	6
+reason	review-incomplete
+detail	codexbot has no completed round on head aaaaaaa
+approver	owner1

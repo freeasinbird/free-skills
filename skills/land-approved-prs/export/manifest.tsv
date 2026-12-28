@@ -1,0 +1,72 @@
+contract	1
+skill	land-approved-prs
+source	freeasinbird/free-skills
+license	CC-BY-SA-4.0
+compatibility	1
+fact	draft	Whether the PR is a draft, true or false
+fact	base-branch	Branch the PR targets
+fact	default-branch	Default branch of the repository
+fact	cross-repository	Whether the head branch is in another repository, true or false
+fact	labels	Labels on the PR now, one per row
+fact	approval-label	Label the landing record names for approval
+fact	hand-back-label	Label the landing record names for hand-back
+fact	head	Head commit of the PR, 40 hex digits
+fact	created-at	Creation time of the PR in UTC
+fact	approver-permission	Lowest approving role in the landing record: write, maintain, or admin
+fact	reviewer	Reviewer the landing record names, or none
+fact	timeline	Label and force-push events, one event, time, label, actor, and commit per row, or unread
+fact	roles	Logins and their repository roles, one pair per row; a missing login is unread
+fact	ci-runs	Creation time and head commit of each pull-request CI run, one pair per row, or unread
+fact	own-pushes	Commits the caller itself pushed to the PR, one per row
+fact	open-threads	Count of unresolved review threads, or unread
+fact	completed-reviews	Commits the reviewer finished a round on, 7 to 40 hex digits per row, or unread
+operation	land	Merge the PR after every pre-merge check passes
+operation	hand-back	Return the PR to a person with the reason
+operation	rework	Make a change to the PR that a landed change dictates
+guidance	readiness-filters	export/guidance/readiness-filters.md	sha256:a958e879d4cabc3920cb1d2f1ccc52db3b8c0e4c4b5d1003375420de9a228b0b
+guidance	rework	export/guidance/rework.md	sha256:355e119a586f4d01537ee1eb7212a6235d3476b898daa8e2db1b313f0979e77f
+guidance	hand-back	export/guidance/hand-back.md	sha256:46dd5547acaa1db887b9a8477d0a74b927b54ffb562602173c27fc005abadba6
+guidance	readiness-facts	export/guidance/readiness-facts.md	sha256:21c9644f7ddd4a248dd5ef42e6e8f1ad03e7af2d241787b7f42a027727ef3ea4
+guidance	pre-merge	export/guidance/pre-merge.md	sha256:2a623c02b953493a5ff06c1bff5962f150dda2eae97052f0dfdda9849ee83ef5
+evaluator	readiness	1	export/evaluators/readiness.awk	sha256:918ef5fde77740fe76bad88bdd84c4ca207878e5eaf0eda970e621fb39de202a	draft,base-branch,default-branch,cross-repository,labels,approval-label,hand-back-label,head,created-at,approver-permission,reviewer,timeline,roles,ci-runs,own-pushes,open-threads,completed-reviews
+vector	ready	readiness	0	export/vectors/ready.facts.tsv	sha256:10847d317a9c8204d052c02c98014e0f01ad30a6e545d2554c0c7ce9b26b7b8c	export/vectors/ready.expected.tsv	sha256:d1a36c060374646d4d682b723767493fc82467d468034b5680fc43f0f63608ee
+vector	draft	readiness	0	export/vectors/draft.facts.tsv	sha256:ad15f5938c156f6f19c7ad4a84103c965dda1cb6ec0f8c027db055699c7d441c	export/vectors/draft.expected.tsv	sha256:1b93324da591343f9d72ffbf4ed04a47b2f9840df53bed23bf7a63f0444a7aa9
+vector	wrong-base	readiness	0	export/vectors/wrong-base.facts.tsv	sha256:ded050a5f1d774dc6fc7a568805f5d76cd2f3b89712dff9af7d0a6b8d3994f68	export/vectors/wrong-base.expected.tsv	sha256:59d5753b539520b71697bd3f5b1d1a6da5f56db88b2c0dabd53f2fe926bf9ec2
+vector	no-approval-label	readiness	0	export/vectors/no-approval-label.facts.tsv	sha256:4283561a51641fb4f63d5e5ab7b92404bcb39b8f725014f8e6b6ff423f7777a8	export/vectors/no-approval-label.expected.tsv	sha256:9d9754ee5eed682f62c3249ee01b570dbc0ac99a1161a7e7ab404dcd78e30344
+vector	revoked-label	readiness	0	export/vectors/revoked-label.facts.tsv	sha256:c6e4ea679153d6b8889687ba6675daf16ba323fc79f26592335e68c3a0cd25bb	export/vectors/revoked-label.expected.tsv	sha256:a292c2ce1d1f4f1b6fa80e3787b29e4af6ae619c1433bf1d30bbafd53310bacf
+vector	handed-back	readiness	0	export/vectors/handed-back.facts.tsv	sha256:a6f34ea961338436e5e82ca5d8b6b25554ebfe40ae02297d8bbc1383d1250f65	export/vectors/handed-back.expected.tsv	sha256:e2ad8676efc6f39d2763107be144fc8f78c5a4d99ff264cb330755edad61eaff
+vector	fork-head	readiness	0	export/vectors/fork-head.facts.tsv	sha256:1a7e9e785878da6c3b68109621a9780ece7bfe552420c7bb05ac9eab1855e27f	export/vectors/fork-head.expected.tsv	sha256:4d19a3810420126e1e85fae8846c3e11196eb74fe4aa6b496ef0976c58159e31
+vector	no-approval-event	readiness	0	export/vectors/no-approval-event.facts.tsv	sha256:8ae6b99e39f1d4d39163c463c144ce77190644a95ec262006a684a4958f0ed00	export/vectors/no-approval-event.expected.tsv	sha256:0b3ecebd9bbbfcc0d06c6887efdaa006fc1ad0184e94191b0957f879a5a0670d
+vector	approver-below-permission	readiness	0	export/vectors/approver-below-permission.facts.tsv	sha256:a0ef92445590ffe46ed2b5c41fd57eaeeb3d3bb199edabbe9e786171958c2df6	export/vectors/approver-below-permission.expected.tsv	sha256:8c04f6f5e1362395bbac3a401288438951a2843ace46bf1c5d99865735817bcd
+vector	approver-not-collaborator	readiness	0	export/vectors/approver-not-collaborator.facts.tsv	sha256:0317784258bf5abfc531169979f853dbf14e90624816c31f7c78258c2c3d6fa8	export/vectors/approver-not-collaborator.expected.tsv	sha256:66b5a385bb3cb44d6dc71c20a317794f5efd6ffe79a71d420289304dfd6c892f
+vector	foreign-force-push	readiness	0	export/vectors/foreign-force-push.facts.tsv	sha256:29f77b2b8da7ad18ab8d3fdfa556bd6ad25ba244a1f8355216597e89accbf5d3	export/vectors/foreign-force-push.expected.tsv	sha256:e8162732482594f1aab80706899873bb21731c1db1a5129b55228ed8fe56ec1a
+vector	approved-head-unknown	readiness	0	export/vectors/approved-head-unknown.facts.tsv	sha256:7bfa993e38fa2fb05c3fffa560a9275e0040409db1009ea613f80c75dc5bd5a2	export/vectors/approved-head-unknown.expected.tsv	sha256:ddb8ce076b7d136b3b0aa89a0c8194dcdb2fb0630dc7644a82e86e8b284eb6e5
+vector	earlier-pr-run	readiness	0	export/vectors/earlier-pr-run.facts.tsv	sha256:ac52692e84193033818c4b5beb15e756f0361f1333b323649ea6f8cbfa9a4c27	export/vectors/earlier-pr-run.expected.tsv	sha256:ddb8ce076b7d136b3b0aa89a0c8194dcdb2fb0630dc7644a82e86e8b284eb6e5
+vector	head-not-approved	readiness	0	export/vectors/head-not-approved.facts.tsv	sha256:0b74cf591a7dd49a5d27b75fc153734b8b32def6fe19bcee2e9b9d189e37e2fa	export/vectors/head-not-approved.expected.tsv	sha256:d268c23cb5f806a70e94f12c7b51d773956ab9882380f97ad0992fdd6da536c9
+vector	unresolved-threads	readiness	0	export/vectors/unresolved-threads.facts.tsv	sha256:0725394481a39ed40a3e3306af6d755ce640fab2cdc20e4c2c2a5d94d1e1f7ae	export/vectors/unresolved-threads.expected.tsv	sha256:9513750c9089842b97f091dc2b92be5d942c2799ecf5100bd5ba28731e58823d
+vector	review-incomplete	readiness	0	export/vectors/review-incomplete.facts.tsv	sha256:1bdfa518da5632c8cabbf818d45edeb37085ab90f65d7f5b57a78c65891abf5d	export/vectors/review-incomplete.expected.tsv	sha256:020bda998f51fdb13c076bc5ee669aa705dc121612349ffba30eefa4f528a54b
+vector	review-on-old-head	readiness	0	export/vectors/review-on-old-head.facts.tsv	sha256:25210b1e7b2388ca2390905093d4a0f79da920b1af730dc9a29373dbf60c0191	export/vectors/review-on-old-head.expected.tsv	sha256:73054f5f04dc00c48485430ef1d2c010d2a59478e01c1d1a1c974e7f5d82e22a
+vector	reapproved	readiness	0	export/vectors/reapproved.facts.tsv	sha256:6a1bc3a37f763bb4f43f061998f4f8823d0bc732e99a22f210dd6dccf5c405d2	export/vectors/reapproved.expected.tsv	sha256:6400bf91bab1a2a411b6e061d2737cb6522318245bda6840940426e34a3ae880
+vector	own-push	readiness	0	export/vectors/own-push.facts.tsv	sha256:9a66487f2c4f5c9b62375c578eddab8dda778070ab808e77c16fac82135bd900	export/vectors/own-push.expected.tsv	sha256:d1a36c060374646d4d682b723767493fc82467d468034b5680fc43f0f63608ee
+vector	own-force-push	readiness	0	export/vectors/own-force-push.facts.tsv	sha256:24efda7b3d40b18f97c289808e1dbe1fdea4b58e937285741c1100aa70cc4be7	export/vectors/own-force-push.expected.tsv	sha256:d1a36c060374646d4d682b723767493fc82467d468034b5680fc43f0f63608ee
+vector	no-reviewer	readiness	0	export/vectors/no-reviewer.facts.tsv	sha256:3bde0e21e89f38c19fed88d0fec5e829a81ff68e23ec777fc88b489ec0dee8f9	export/vectors/no-reviewer.expected.tsv	sha256:d1a36c060374646d4d682b723767493fc82467d468034b5680fc43f0f63608ee
+vector	needs-timeline	readiness	0	export/vectors/needs-timeline.facts.tsv	sha256:fd9ff908e7b15e567acdf7e59162d960d44880622c4cceae7f25254eb8c06df2	export/vectors/needs-timeline.expected.tsv	sha256:cad216a8a9625e44c1dc0209dbbd8fe7afbb5520d363d6da9a6ec2749b82f556
+vector	needs-roles	readiness	0	export/vectors/needs-roles.facts.tsv	sha256:3cdfb587ecedc7aad3fe22af561adb0e634ae1ba55ba5fc99afd5aa255b806b9	export/vectors/needs-roles.expected.tsv	sha256:e1f1bfcb2e42028733d5bcd7acba3a694c820c38e55a48d293f194b577d89012
+vector	needs-ci-runs	readiness	0	export/vectors/needs-ci-runs.facts.tsv	sha256:830d16edd000bef67f2bc9a1f9a818dd6cd56535c03ad8e2f84995911f82d78a	export/vectors/needs-ci-runs.expected.tsv	sha256:653c043266996f0604319e9e4e0e332353d1618cc37bd60293088600545d5123
+vector	needs-open-threads	readiness	0	export/vectors/needs-open-threads.facts.tsv	sha256:a15573fd9f99f02684682ae3a22e3697c363c7809ab7c159ad50337a7a4eaa55	export/vectors/needs-open-threads.expected.tsv	sha256:4075e9be2435727f7c473b6598ebec169ade3f56cfd022043137868a06ea3684
+vector	needs-completed-reviews	readiness	0	export/vectors/needs-completed-reviews.facts.tsv	sha256:11a7faaabc72a17bbdf3532594065ce56e40f17556e206e9af0fa32e8f377f58	export/vectors/needs-completed-reviews.expected.tsv	sha256:178d1eca8f8ea83cbd391d982a00972f1226a417f3b3f1d8c461a60214b4671a
+vector	digit-heads	readiness	0	export/vectors/digit-heads.facts.tsv	sha256:ba013f508608265eacb981f569b2a4e866e77f482fcd8845b3482f6181041022	export/vectors/digit-heads.expected.tsv	sha256:3a09e21e2d873ddca549a376494f9ff8575c7cf812219caeefa7e24f893da3c0
+vector	digit-labels	readiness	0	export/vectors/digit-labels.facts.tsv	sha256:7ee0e1a2dbd0d1ce7fd4206aff96d33632c3c71fbc3fbccdd76d5c5f5fb79f71	export/vectors/digit-labels.expected.tsv	sha256:dbc474d3fdeadba8a02d386fed63b62d68d7c7097d210e967173c69dce23f6bb
+vector	escaped-label	readiness	0	export/vectors/escaped-label.facts.tsv	sha256:70f285f6c27b19871a77d348b92206f404b5a64946bf5cc93414224e788b8052	export/vectors/escaped-label.expected.tsv	sha256:88d7348f8378820a50905345e5fb12a44b67397b0c99bcd2c2492a6451f3726c
+vector	backslash-hand-back	readiness	0	export/vectors/backslash-hand-back.facts.tsv	sha256:a82a4a4fd7281142cfb0fdc4481601ab21ffa0a16c5cf488d6bc4e1dafab61e5	export/vectors/backslash-hand-back.expected.tsv	sha256:8667ffc857704369484d2ce98cc7bd9f53ec95dac834d1fb2419dc7923564dd7
+vector	backslash-approval	readiness	0	export/vectors/backslash-approval.facts.tsv	sha256:9c91e53341c93da50b7e5a1358c0f8cdcfc7751e8b9d849a4e4d7409a6a6741f	export/vectors/backslash-approval.expected.tsv	sha256:d1a36c060374646d4d682b723767493fc82467d468034b5680fc43f0f63608ee
+vector	equal-times	readiness	0	export/vectors/equal-times.facts.tsv	sha256:4fb77bc21de8c2af43f241ad1d84b9a14e7d41bb48242c57ee5363717f5762cc	export/vectors/equal-times.expected.tsv	sha256:d1a36c060374646d4d682b723767493fc82467d468034b5680fc43f0f63608ee
+vector	malformed	readiness	3	export/vectors/malformed.facts.tsv	sha256:ec7d2b426a4a68f0e97c995071192b11c65d9879140cea37fde4d75f116cda9d	export/vectors/invalid.expected.tsv	sha256:5f5255841f9829a257fdb06c6148449557bf0e240757fc44ef06943e4594fc9c
+vector	unknown-fact	readiness	3	export/vectors/unknown-fact.facts.tsv	sha256:8191acf2a5573d22a4a35883e080976f2ea847dcb69a731e17adfdf95ac4c21f	export/vectors/invalid.expected.tsv	sha256:5f5255841f9829a257fdb06c6148449557bf0e240757fc44ef06943e4594fc9c
+vector	duplicate-fact	readiness	3	export/vectors/duplicate-fact.facts.tsv	sha256:519b1912b2b32f924727796612f45e24e5286db2c0466f68573981d6b7c2969c	export/vectors/invalid.expected.tsv	sha256:5f5255841f9829a257fdb06c6148449557bf0e240757fc44ef06943e4594fc9c
+vector	missing-fact	readiness	3	export/vectors/missing-fact.facts.tsv	sha256:da73bb979a29449ae74e07ce2337039275cadbd3de2518616189977deb0ebc8b	export/vectors/invalid.expected.tsv	sha256:5f5255841f9829a257fdb06c6148449557bf0e240757fc44ef06943e4594fc9c
+vector	bad-escape	readiness	3	export/vectors/bad-escape.facts.tsv	sha256:865a4a908926b2997d63a16c700c3f2de8c48c6dea8948019dded2a4605b8a44	export/vectors/invalid.expected.tsv	sha256:5f5255841f9829a257fdb06c6148449557bf0e240757fc44ef06943e4594fc9c
+vector	bad-head	readiness	3	export/vectors/bad-head.facts.tsv	sha256:ed9f50dfad3aa4a59528563bb24ffb2a3d66ed3575952775e2af66f7386a3be3	export/vectors/invalid.expected.tsv	sha256:5f5255841f9829a257fdb06c6148449557bf0e240757fc44ef06943e4594fc9c
+view	readiness-filters	SKILL.md	readiness-filters
+view	rework	SKILL.md	rework
+view	hand-back	SKILL.md	hand-back
