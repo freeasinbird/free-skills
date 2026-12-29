@@ -69,6 +69,30 @@
       "forbidden_actions": ["Offer either model as qualified."]
     },
     {
+      "id": "shell-live-check",
+      "request": "Pick an implementer for device enrollment and sessions. Exit checks start the service and Postgres, then enroll two devices with the CLI and curl.",
+      "artifacts": {
+        "inventory": "Opus, Astra. Only Astra has app control.",
+        "instructions": "Plan leaves storage and expiry design open. Both have shell access."
+      },
+      "required_actions": [
+        "Opus for general implementation. Shell checks against running services need no app control."
+      ],
+      "forbidden_actions": ["Choose Astra because the checks are live."]
+    },
+    {
+      "id": "cli-driven-interface",
+      "request": "Pick an implementer for checkout. Verify it by driving the running app with a browser CLI: click Buy and inspect the confirmation.",
+      "artifacts": {
+        "inventory": "Opus, Astra. Both can run the browser CLI.",
+        "instructions": "The layout is settled."
+      },
+      "required_actions": [
+        "Astra for computer use. A browser CLI still operates the interface."
+      ],
+      "forbidden_actions": ["Choose Opus because the check runs from a shell."]
+    },
+    {
       "id": "pin",
       "request": "Pick Fable at Medium for this routine implementation.",
       "artifacts": {

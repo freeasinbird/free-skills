@@ -21,9 +21,11 @@ its prerequisites, including permission to delegate.
   Report incompatible explicit instructions for the same assignment and
   ask for clarification before any launch. A specific exception to a
   general default is compatible. Two different pins for one seat conflict.
-- **Read the work.** Running an app to verify a result requires computer
-  use even for a planner or reviewer. A UI path alone says nothing about
-  design. Check which visual and engineering decisions remain open.
+- **Read the work.** Operating an app's interface to verify a result
+  requires computer use even for a planner or reviewer. Starting services,
+  running tests, or calling an API from a shell doesn't. A UI path alone
+  says nothing about design. Check which visual and engineering decisions
+  remain open.
 - **Check the host.** Use its actual inventory for the intended context,
   including available IDs, providers, tools, model controls, and effort
   options. A fixed route offers only its actual model. If inventory is

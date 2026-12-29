@@ -13,7 +13,7 @@ IDs in the host inventory. Council family seats follow the version rule below.
 
 | Role           | Assignment                                                       | Preferred                                    | Next choice                                                                |
 | -------------- | ---------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------- |
-| Any            | Direct application use, including live verification              | Astra                                        | Eligible model with the required tools                                     |
+| Any            | Operating an app's interface, including to verify a change       | Astra                                        | Eligible model with the required tools                                     |
 | Any            | UI design or unresolved visual decisions                         | Astra or Fable                               | Opus                                                                       |
 | Goal planning  | Architecture or large features                                   | Fable or Astra                               | Opus                                                                       |
 | Goal planning  | Empirical, CI, performance, or operational goals                 | Neon                                         | Opus                                                                       |
@@ -29,7 +29,10 @@ IDs in the host inventory. Council family seats follow the version rule below.
 ### Overlapping Tasks
 
 - **Apply review and seat constraints first.** Within the remaining choices,
-  prefer Astra for computer use, including design with live verification.
+  prefer Astra for computer use, including design checked in the running
+  app. Driving the interface through a CLI, such as a browser or simulator
+  tool, counts as computer use. Work whose live checks only start services,
+  run existing tests, or call an API keeps its ordinary row.
   If Astra is ineligible, use the other applicable rows to rank capable
   alternatives. Prefer the design row over ordinary role defaults when
   visual decisions remain.
@@ -78,6 +81,10 @@ neither setting for a run. These are recommendations only.
 - **Implement a specified toolbar.** Choose Claude `claude-opus-5-6` at
   High under the bundled general implementation rule. The layout is
   settled, but state management still needs design. No live check is due.
+- **Build device enrollment and check it against running services.** Choose
+  Claude `claude-opus-5-6` at High under the bundled general implementation
+  rule. The checks start a server and a database from a shell, so none
+  needs app control.
 - **Trim redundant CI tests from an exact list.** Choose Claude
   `claude-opus-5-6` at High under the bundled test removal rule. Test
   trimming excludes Neon even with every edit spelled out.
