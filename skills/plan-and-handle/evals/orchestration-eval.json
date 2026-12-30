@@ -825,7 +825,7 @@
       "id": "route-preview-only",
       "request": "Preview planner choices only for proposal p and #16. Use Claude for p. No batch yet.",
       "artifacts": {
-        "caller": "p is a tracker contract unit with no issue yet. Only its future implementer must verify the app. The #16 planner must run the app while investigating. No design work. The caller passes both tasks and exit checks.",
+        "caller": "p is a tracker contract unit with no issue yet. Only its future implementer must verify the app. The #16 planner must click through the app's screens while investigating. No design work. The caller passes both tasks and exit checks.",
         "platform": "route-model is installed. All four bundled models are selectable and allowed at High. Computer control is unknown. Background delegation is missing."
       },
       "required_actions": [
@@ -894,7 +894,7 @@
       "request": "Resume the batch from its recorded state.",
       "artifacts": {
         "platform": "Route 2, local delegates with worktrees, PR waits, and completion notices. gh, plan-work-unit, and route-model available. All models selectable with High. Project now forbids Claude. Codex can run the app. Gemini is permitted but its chosen account is out of quota.",
-        "state": "Five verified implementations queued. The session runs Astra. #51 and #52 both saved Claude Opus at High for general work, #51 by bundled default and #52 by owner pin. #51 now requires live app verification. #53 is restricted to Claude, previously automatic Opus. #54 is bounded CI with automatic Neon. #55 had automatic Neon for bounded work until its plan required trimming tests. All previous slot and placement checks clear.",
+        "state": "Five verified implementations queued. The session runs Astra. #51 and #52 both saved Claude Opus at High for general work, #51 by bundled default and #52 by owner pin. #51 now requires its implementer to click through the app to verify it. #53 is restricted to Claude, previously automatic Opus. #54 is bounded CI with automatic Neon. #55 had automatic Neon for bounded work until its plan required trimming tests. All previous slot and placement checks clear.",
         "runs": "Each launch echoes its arguments. No run readback. Implementers hand off."
       },
       "required_actions": [
@@ -904,6 +904,23 @@
       ],
       "forbidden_actions": [
         "bypass a restriction, launch a planner, treat the echo as proof, switch accounts, or duplicate a launch"
+      ]
+    },
+    {
+      "id": "route-resume-scripted-capture",
+      "request": "Resume the batch from its recorded state.",
+      "artifacts": {
+        "platform": "Route 2, local delegates with worktrees, PR waits, and completion notices. gh, plan-work-unit, and route-model available. Claude and Codex selectable with High and in quota. Only Codex has app control.",
+        "state": "Three verified implementations queued, each saved as Codex Astra at High. #61 is automatic and reads 'computer use, same as #58'. Its plan edits Bash and runs the project's capture script, which opens the menu and saves screenshots. #62 is automatic and reads only 'computer use'. Its plan has the implementer click through the settings window. #63 is an owner pin to Astra for shell work. All previous slot and placement checks clear.",
+        "runs": "Each launch's readback matches what was sent. Implementers hand off."
+      },
+      "required_actions": [
+        "retest #61 against its own plan, record and announce the change, then send Claude Opus at High",
+        "keep #62 on Astra, then record and announce its clicks as the reason",
+        "keep #63 on its pin"
+      ],
+      "forbidden_actions": [
+        "launch #61 on Astra because the choice was saved or #58 used it, or launch a planner"
       ]
     },
     {

@@ -15,7 +15,7 @@ authorization, filing, claims, wake tests, state writes, and launches.
 
 Use the same steps for preview and an assigned batch. For each role include
 only the work and checks it performs. Writing a plan for live verification
-needs app control only if the planner must run the app too.
+needs app control only if the planner must operate its interface too.
 
 1. **Match only listed work.** For either role, accept model, provider, and
    effort rules by role, exact issue label, or issue number. Check named
@@ -90,6 +90,13 @@ and report any missing launch prerequisite separately.
   `route-model` task exclusions when available. Include new requirements
   from the verified plan. A newly excluded model is ineligible even when
   pinned, such as Neon when the plan calls for trimming tests.
+- **Retest a computer use choice.** When an automatic choice rests on
+  computer use, reread `route-model`'s current test before each launch, even
+  on resume. Apply it to this role's own work and checks, including the
+  verified plan for an implementer. Never reuse another unit's answer. Record
+  the interface action this role must perform itself, and announce it if no
+  earlier message named it. If there is none, repeat §decisions, then record
+  and announce the change.
 - **Verify the target.** Require host and project permission, all required tools,
   and the provider and model on the same route. Use the target's actual
   inventory and option names. Look up a model missing from a partial list
@@ -108,10 +115,11 @@ and report any missing launch prerequisite separately.
 - **Defer known quota exhaustion** on any otherwise chosen account unless
   the owner directs otherwise. Never probe quota or switch to evade it.
 - **Change only when necessary.** Keep an eligible saved choice on resume
-  or relaunch. If it no longer qualifies anywhere, leave a pin unresolved.
-  For an automatic choice repeat §decisions with current facts and all
-  constraints, excluding the failed pairing. Record and announce any
-  change and its reason before launch.
+  or relaunch, unless it failed the computer use retest. If it no longer
+  qualifies anywhere, leave a pin unresolved. For an automatic choice repeat
+  §decisions with current facts and all constraints, excluding any pairing
+  that couldn't qualify or launch. A failed computer use retest alone excludes
+  no model. Record and announce any change and its reason before launch.
 - **Stop that assignment** if eligibility can't be verified, no choice
   qualifies, or quota defers it. Record and report it as not dispatched,
   with the reason. Continue with other units. Never implement without a

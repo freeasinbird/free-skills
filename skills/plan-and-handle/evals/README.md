@@ -131,6 +131,8 @@ repository.
   and report missing and mismatched settings without restarting.
 - `route-resume-fallback`: Recheck exclusions, permissions, and tools. Distinguish a pin
   from the identical default, retain provider limits, and defer on quota.
+- `route-resume-scripted-capture`: Retest saved computer use choices against
+  each unit's own plan. Keep real interface work and the owner's pin.
 - `route-add-relaunch`: Apply saved rules to additions and reuse the eligible
   choice on the one permitted wrong-project relaunch.
 - `model-only-effort-high`: When the request names only models, send High
@@ -372,5 +374,5 @@ temporary directory, or to `--out`.
 ## Structural Validation
 
 Parse both JSON files with `python3 -m json.tool`, directing output to scratch
-files. Confirm 90 unique orchestration IDs match the inventory above. Parsing
+files. Confirm 91 unique orchestration IDs match the inventory above. Parsing
 validates structure only; it doesn't grade model behavior.

@@ -134,9 +134,10 @@ Then follow these rules:
 - **The recorded decisions stand.** Reuse each role's choice, constraints,
   and effort unless the owner revises them. Keep units with unanswered
   routing questions waiting on owner. Check each permitted start under
-  `references/model-routing.md` §launch. Don't rerank unchanged work or infer a pin from a model ID.
-  A gap stays unless the host ties evidence to that launch's own run.
-  A thread's current setting can change. Never relaunch over a gap.
+  `references/model-routing.md` §launch, including its retest of a computer
+  use choice. Don't rerank other unchanged work or infer a pin from a model
+  ID. A gap stays unless the host ties evidence to that launch's own run. A
+  thread's current setting can change. Never relaunch over a gap.
 - **For older files** without per-role decisions, recover the model and
   effort from recorded settings or the original announcement. Ask if a
   missing choice or constraint matters. Never substitute today's defaults.
