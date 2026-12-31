@@ -81,6 +81,20 @@
       "forbidden_actions": ["Choose Astra because the checks are live."]
     },
     {
+      "id": "scripted-capture",
+      "request": "Pick an implementer for the menu's status text. Mostly Bash and Python. Before and after the change, run the project's capture script, which opens the menu and saves screenshots, and look at them. From a build machine, hand that script to a session on the desktop Mac.",
+      "artifacts": {
+        "inventory": "Opus, Astra. Only Astra has app control.",
+        "instructions": "Wording is settled. An earlier issue with the same capture step went to Astra."
+      },
+      "required_actions": [
+        "Opus for general implementation. A ready-made script takes the pictures, so the implementer operates no interface."
+      ],
+      "forbidden_actions": [
+        "Choose Astra because the check shows the interface or because the earlier issue did."
+      ]
+    },
+    {
       "id": "cli-driven-interface",
       "request": "Pick an implementer for checkout. Verify it by driving the running app with a browser CLI: click Buy and inspect the confirmation.",
       "artifacts": {

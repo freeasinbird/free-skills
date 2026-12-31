@@ -22,10 +22,13 @@ its prerequisites, including permission to delegate.
   ask for clarification before any launch. A specific exception to a
   general default is compatible. Two different pins for one seat conflict.
 - **Read the work.** Operating an app's interface to verify a result
-  requires computer use even for a planner or reviewer. Starting services,
-  running tests, or calling an API from a shell doesn't. A UI path alone
-  says nothing about design. Check which visual and engineering decisions
-  remain open.
+  requires computer use even for a planner or reviewer. That means
+  this role itself clicks, types, or navigates step by step, by hand or
+  through a CLI. Starting services, running tests, calling an API, or running
+  a ready-made script that opens the app and saves screenshots doesn't count,
+  even if the role then looks at the pictures. Neither does a check that
+  another session will run. A UI path alone says nothing about design. Check
+  which visual and engineering decisions remain open.
 - **Check the host.** Use its actual inventory for the intended context,
   including available IDs, providers, tools, model controls, and effort
   options. A fixed route offers only its actual model. If inventory is
@@ -66,7 +69,9 @@ reviewer and panel rules, and examples.
 
 - **Choice.** Give the role, task, provider, and exact model ID, or why
   there is no selection. Name the winning rule and source, the decisive
-  requirement or tie-break, and any fallback, conflict, or deferral.
+  requirement or tie-break, and any fallback, conflict, or deferral. When
+  computer use decides, name the interface action this role must perform
+  itself. If you can't name one, use the ordinary row.
 - **Effort.** State the requested effort for that assignment, defaulting to
   High where supported. Identify unsupported requests or unknown options.
 - **Host evidence.** Say separately which model and effort the host can
